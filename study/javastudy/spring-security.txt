@@ -1,0 +1,5500 @@
+In authentication, the principal refers to the entity or subject being identified or authenticated. It could be a user, a device, a service, or any entity seeking access to a system or resources. The principal is usually represented by some form of identity, such as a username, a digital certificate, or other credentials, and it's the entity whose identity is being verified during the authentication process.
+
+인증에서의 principal 은 식별과 인증의 대상으로, 사용자, 디바이스, 서비스 등 시스템이나 자원에 접근하려는 모든 주체가 될 수 있다. 
+
+
+
+<Introduction to Java Config for Spring Security>
+https://www.baeldung.com/java-config-spring-security
+
+1. Overview
+
+-스프링 시큐리티의 자바 설정 방법에 대해 살펴본다.
+
+-자바 설정은 스프링 프레임워크 3.1에 추가됐으며 3.2부터 스프링 시큐리티에도 적용됐다. @Configuration 로 어노테이션된 클래스에 적용된다.
+
+2. Maven Setup
+
+-스프링 시큐리티를 포함하려면 spring-security-core 의존성을 추가한다:
+ex)
+<dependency>
+    <groupId>org.springframework.security</groupId>
+    <artifactId>spring-security-core</artifactId>
+    <version>5.3.3.RELEASE</version>
+</dependency>
+
+
+3. Web Security With Java Configuration
+
+-스프링 시큐리티 설정의 기본 예제를 보자:
+ex)
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Autowired
+    public void configureGlobal(AuthenticationManagerBuilder auth) 
+      throws Exception {
+        auth.inMemoryAuthentication().withUser("user")
+          .password(passwordEncoder().encode("password")).roles("USER");
+    }
+}
+
+-기본 인메모리 인증 설정이다. 스프링 5부터 PasswordEncoder 빈도 필요하다:
+ex)
+@Bean
+public PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder();
+}
+
+4. HTTP Security
+
+-HTTP Security 를 스프링에서 쓰려면 SecurityFilterChain 빈이 필요하다:
+ex)
+@Bean 
+ public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.authorizeRequests()
+      .anyRequest().authenticated()
+      .and().httpBasic();
+    return http.build();
+}
+
+-위 설정은 어플리케이션으로의 모든 요청이 폼 기반 로그인이나 HTTP 기본 인증을 거치도록 한다.
+
+-XML 설정에선 다음과 같다:
+ex)
+<http>
+    <intercept-url pattern="/**" access="isAuthenticated()"/>
+    <form-login />
+    <http-basic />
+</http>
+
+
+5. Form Login
+
+-스프링 시큐리티는 로그인 페이지를 자동으로 생성한다:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.authorizeRequests()
+      .anyRequest().authenticated()
+      .and().formLogin()
+      .loginPage("/login").permitAll();
+    return http.build();
+}
+
+
+6. Authorization With Roles
+
+-각 URL 에 대해 역할을 이용해 간단한 인가를 해보자:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.authorizeRequests()
+      .antMatchers("/", "/home").access("hasRole('USER')")
+      .antMatchers("/admin/**").hasRole("ADMIN")
+      .and()
+      // some more method calls
+      .formLogin();
+    return http.build();
+}
+
+-type-safe API 인 hasRole 과 표현 기반(expression based) API 인 access 를 썼다.
+
+7. Logout
+
+-스프링 시큐리티는 다른 요소들과 마찬가지로 로그아웃에 대해서도 기본 설정을 제공한다.
+
+-기본적으로 로그아웃 요청은 세션을 무효화하고, 인증 캐시를 정리하고, SecurityContextHolder 를 정리한 다음 로그인 페이지로 리다이렉트한다.
+
+-간단한 로그아웃 설정은 다음과 같다:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.logout();
+    return http.build();
+}
+
+
+-핸들러들을 더 잘 활용한  구현 예제는 다음과 같다:
+ex)
+@Bean
+ public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.logout().logoutUrl("/my/logout")
+      .logoutSuccessUrl("/my/index")
+      .logoutSuccessHandler(logoutSuccessHandler) 
+      .invalidateHttpSession(true)
+      .addLogoutHandler(logoutHandler)
+      .deleteCookies(cookieNamesToClear)
+      .and()
+      // some other method calls
+    return http.build();
+}
+
+
+8. Authentication
+
+-스프링 시큐리티를 이용한 인증의 다른 방법은 다음과 같다.
+
+8.1. In-Memory Authentication
+
+-간단한 인메모리 설정부터 시작하자:
+ex)
+@Autowired
+public void configureGlobal(AuthenticationManagerBuilder auth) 
+  throws Exception {
+    auth.inMemoryAuthentication()
+      .withUser("user").password(passwordEncoder().encode("password")).roles("USER")
+      .and()
+      .withUser("admin").password(passwordEncoder().encode("password")).roles("USER", "ADMIN");
+}
+
+8.2. JDBC Authentication
+
+-JDBC 로 옮기려면 어플리케이션 안에 데이터소스를 정의하고 사용하면 된다:
+ex)
+@Autowired
+private DataSource dataSource;
+
+@Autowired
+public void configureGlobal(AuthenticationManagerBuilder auth) 
+  throws Exception {
+    auth.jdbcAuthentication().dataSource(dataSource)
+      .withDefaultSchema()
+      .withUser("user").password(passwordEncoder().encode("password")).roles("USER")
+      .and()
+      .withUser("admin").password(passwordEncoder().encode("password")).roles("USER", "ADMIN");
+}
+
+-두 경우 모두 PasswordEncoder 빈은 정의해야 한다.
+
+9. Conclusion
+
+
+
+
+<Spring Boot Security Auto-Configuration>
+https://www.baeldung.com/spring-boot-security-autoconfiguration
+https://github.com/eugenp/tutorials/tree/master/spring-boot-modules/spring-boot-security
+
+1. Overview
+
+-스프링 부트의 시큐리티를 살펴본다. 기본 시큐리티 설정에 초점을 맞추고 어떻게 비활성화하거나 커스터마이즈하는지 알아본다.
+
+
+2. Default Security Setup
+
+-스프링 부트 어플리케이션 에 시큐리티를 추가하려면 시큐리티 스타터 의존성을 추가한다.
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-security</artifactId>
+</dependency>
+
+-이렇게 하면 초기/기본 보안 설정을 포함하는 SecurityAutoConfiguration 클래스도 포함된다.
+
+-프로젝트가 이미 부트를 부모로 쓴다면 버전을 지정하지 않아도 된다.
+
+-기본적으로 어플리케이션에 인가이 활성화된다. 또한 기본과 formLogin 중 뭘 쓸지 결정하기 위한 content negotiation 이 필요하다.
+
+-미리 정의된 프로퍼티들은 다음과 같다.
+
+spring.security.user.name
+spring.security.user.password
+
+-만약 패스워드를 spring.security.user.password 속성값으로 설정하지 않으면 기본 패스워드가 랜덤하게 생성되어 콘솔 로그에 출력된다.
+ex)
+Using default security password: c8be15de-4488-4490-9dc6-fab3f91435c6
+
+-시큐리티의 다른 기본 속성값은 Spring Boot Common Application Properties reference page 를 참조한다.
+
+
+3. Disabling the Auto-Configuration
+
+-시큐리티의 자동설정을 사용하지 않고 직접 설정하려면 SecurityAutoConfiguration 클래스를 제외해야 한다. 다음과 같이 간단히 처리한다.
+ex)
+@SpringBootApplication(exclude = { SecurityAutoConfiguration.class })
+public class SpringBootSecurityApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(SpringBootSecurityApplication.class, args);
+    }
+}
+
+-또는 application.properties 에 다음과 같이 설정을 추가해도 된다.
+ex)
+spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.SecurityAutoConfiguration
+
+-하지만 이걸론 부족할 때도 있다. 예를 들어 각 스프링 부트 어플리케이션이 클래스패스의 Actuator 와 함께 시작한다. 하지만 다른 자동 설정 클래스가 이번에 제외한 클래스를 필요로 하므로 어플리케이션 기동에 실패한다.
+
+-이 문제를 해결하려면 해당 클래스를 제외하고, 특수한 액추에이터 상황에 따라 ManagementWebSecurityAutoConfiguration 도 제외해야 한다.
+
+
+3.1. Disabling vs Surpassing Security Auto-Configuration
+
+-자동설정을 비활성화하는 것과 억제하는 것엔 차이가 크다.
+
+-비활성화는 그냥 Spring Security 의존성을 추가하고 처음부터 전부 설정하는 것으로, 다음과 같은 경우에 좋다.
+    -어플리케이션 보안을 커스텀 시큐리티 프로바이더와 결합할 때
+    -이미 보안이 적용된 레거시 스프링 어플리케이션을 스프링 부트로 마이그레이션할 때
+
+-하지만 대부분의 경우 자동설정 전체를 비활성화할 필요가 없다. 스프링 부트는 새 커스텀 설정 클래스를 포함해서 자동설정을 억제할 수 있다. 필요한 것만 설정하면 되기 때문에 이게 훨씬 편하다.
+
+4. Configuring Spring Boot Security
+
+-스프링 시큐리티 자동설정을 비활성화하기로 했다면 직접 설정해야 한다. 기본 설정을 가지고 프로퍼티 파일로 커스터마이징한다.
+
+-예를 들어 디펄트 패스워드를 오버라이드하려면 다음과 같이 한다.
+ex)
+spring.security.user.password=password
+
+
+-더 유연한 설정을 하려면 다음과 같이 @Configuration 클래스를 활용하자.
+ex)
+@Configuration
+@EnableWebSecurity
+public class BasicConfiguration {
+
+    @Bean
+    public InMemoryUserDetailsManager userDetailsService(PasswordEncoder passwordEncoder) {
+        UserDetails user = User.withUsername("user")
+            .password(passwordEncoder.encode("password"))
+            .roles("USER")
+            .build();
+
+        UserDetails admin = User.withUsername("admin")
+            .password(passwordEncoder.encode("admin"))
+            .roles("USER", "ADMIN")
+            .build();
+
+        return new InMemoryUserDetailsManager(user, admin);
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.authorizeRequests()
+            .anyRequest()
+            .authenticated()
+            .and()
+            .httpBasic();
+        return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
+        return encoder;
+    }
+}
+
+-기본 시큐리티 설정을 비활성화했다면 @EnableWebSecurity 어노테이션이 필수다. 이게 없으면 어플리케이션은 실행되지 않는다.
+
+-또한 스프링 부트에서 패스워드 설정을 하려면 PasswordEncoder 가 필수다.
+
+-다음과 같이 테스트해본다.
+ex)
+@RunWith(SpringRunner.class)
+@SpringBootTest(webEnvironment = RANDOM_PORT)
+public class BasicConfigurationIntegrationTest {
+
+    TestRestTemplate restTemplate;
+    URL base;
+    @LocalServerPort int port;
+
+    @Before
+    public void setUp() throws MalformedURLException {
+        restTemplate = new TestRestTemplate("user", "password");
+        base = new URL("http://localhost:" + port);
+    }
+
+    @Test
+    public void whenLoggedUserRequestsHomePage_ThenSuccess()
+     throws IllegalStateException, IOException {
+        ResponseEntity<String> response =
+          restTemplate.getForEntity(base.toString(), String.class);
+ 
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().contains("Baeldung"));
+    }
+
+    @Test
+    public void whenUserWithWrongCredentials_thenUnauthorizedPage() 
+      throws Exception {
+ 
+        restTemplate = new TestRestTemplate("user", "wrongpassword");
+        ResponseEntity<String> response =
+          restTemplate.getForEntity(base.toString(), String.class);
+ 
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertTrue(response.getBody().contains("Unauthorized"));
+    }
+}
+
+-스프링 부트 시큐리티의 뒤에 스프링 시큐리티가 있으므로 설정할 수 있는 모든걸 스프링 부트로도 할 수 있다.
+
+6. Spring Boot OAuth2 Auto-Configuration (Using New Stack)
+
+-설정할 것이 무엇인지에 따라 다른 의존성이 필요하다: 인가 서버, 리소스 서버, 클라이언트 어플리케이션
+
+6.1. OAuth2 Authorization Server Support
+
+-스프링 시큐리티 OAuth 스택을 쓰면 인가 서버를 스프링 어플리케이션으로 쓸 수 있다. 
+
+-하지만 해당 프로젝트가 폐기됐으므로 스프링은 더이상 인가 서버를 직접 지원하지 않는다. 그 대신 Okta, Keycloak, ForgeRock 같이 이미 잘 알려진 서버를 사용하도록 추천한다.
+
+-스프링 부트를 쓰면 이런 프로바이더와 통합하기도 쉽다. Keycloak 설정은 다음을 참고해라.
+    https://www.baeldung.com/spring-boot-keycloak
+    https://www.baeldung.com/keycloak-embedded-in-spring-boot-app
+
+6.2. OAuth2 Resource Server Support
+
+-리소스 서버를 지원하려면 다음 의존성을 추가한다.
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>    
+</dependency>
+
+
+-또한 시큐리티 설정에 oauth2ResourceServer() DSL 을 추가해야 한다.
+ex)
+@Configuration
+public class JWTSecurityConfig {
+ 
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+          ...
+          .oauth2ResourceServer(oauth2 -> oauth2.jwt());
+          ...
+	}
+}
+
+-스프링 시큐리티 5를 이용한 OAuth 2.0 리소스 서버에 대해선 다음을 참조한다.
+    https://www.baeldung.com/spring-security-oauth-resource-server
+
+6.3. OAuth2 Client Support
+
+-리소스 서버와 비슷하게 클라이언트 어플리케이션에도 의존성과 DSL 이 필요하다. 의존성은 다음과 같다.
+ex)
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-oauth2-client</artifactId>
+</dependency>
+
+
+-스프링 시큐리티 5는 oath2Login() dsl 로 first-class login 을 지원한다.
+
+-SSO 지원에 대해선 다음을 참조한다.
+    https://www.baeldung.com/sso-spring-security-oauth2
+
+
+7. Conclusion
+
+
+
+<A Custom Filter in the Spring Security Filter Chain>
+https://www.baeldung.com/spring-security-custom-filter
+
+1. Overview
+
+-스프링 시큐리티 필터 체인에 커스텀 필터를 만드는 법을 알아보자.
+
+2. Creating the Filter
+
+-스프링 시큐리티는 기본적으로 여러 필터를 제공하며 대부분의 경우 이걸로 충분하다.
+
+-하지만 새 필터를 만들어서 새로운 기능을 추가해야 할 때도 있다.
+
+-org.springframework.web.filter.GenericFilterBean 을 구현하는 것부터 시작한다.
+
+-GenericFilterBean 은 Spring-aware 한 간단한 javax.servlet.Filter 구현이다.
+
+-메서드 하나만 구현하면 된다:
+ex)
+public class CustomFilter extends GenericFilterBean {
+
+    @Override
+    public void doFilter(
+      ServletRequest request, 
+      ServletResponse response,
+      FilterChain chain) throws IOException, ServletException {
+        chain.doFilter(request, response);
+    }
+}
+
+
+3. Using the Filter in the Security Config
+
+-XML 을 쓰든 자바 설정을 쓰든 해서 필터를 스프링 시큐리티 설정에 포함시키면 된다.
+
+3.1. Java Configuration
+
+-SecurityFilterChain 빈을 만들어서 필터를 프로그래밍으로 등록할 수 있다.
+
+-HttpSecurity 인스턴스의 addFilterAfter 메서드를 쓴다:
+ex)
+@Configuration
+public class CustomWebSecurityConfigurerAdapter {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.addFilterAfter(
+          new CustomFilter(), BasicAuthenticationFilter.class);
+        return http.build();
+    }
+}
+
+-여러가지 방법이 있다:
+    -addFilterBefore(filter, class): 해당 필터 클래스의 앞에 추가한다
+    -addFilterAfter(filter, class): 해당 필터 클래스의 앞에 추가한다
+    -addFilterAt(filter, class): 해당 필터 클래스의 위치에 추가한다
+    -addFilter(filter): 스프링 시큐리티가 제공하는 필터 또는 그 필터를 확장한 필터를 추가한다
+
+3.2. XML Configuration
+ex)
+<http>
+    <custom-filter after="BASIC_AUTH_FILTER" ref="myFilter" />
+</http>
+
+<beans:bean id="myFilter" class="com.baeldung.security.filter.CustomFilter"/>
+after describes the filter immediately after which a custom filter will be placed in the chain.
+before defines the filter before which our filter should be placed in the chain.
+position allows replacing a standard filter in the explicit position by a custom filter.
+
+
+4. Conclusion
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-web-rest-basic-auth
+
+
+
+<Spring Security – @PreFilter and @PostFilter>
+https://www.baeldung.com/spring-security-prefilter-postfilter
+
+
+1. Overview
+
+-@PreFilter 와 @PostFilter 어노테이션으로 스프링 어플리케이션의 동작을 보호하는 방법을 알아보자.
+
+-authenticated principal 정보와 함께 @PreFilter, @PostFilter 를 쓰면 Spring Expression Language 로 잘 정의된 보안 규칙을 만들 수 있다.
+
+2. Introducing @PreFilter and @PostFilter
+
+-간단히 말해 @PreFilter, @PostFilter 어노테이션들은 개발자가 정의한 커스텀 보인 규칙에 따라 객체들의 리스트를 필터링하는데 쓰인다.
+
+-@PostFilter 는 메서드가 리턴한 리스트의 모든 원소에 규칙을 적용한다. 평가값이 true 라면 그 아이템은 리스트에 남고, 아니면 제거된다.
+
+-@PreFilter 도 비슷하게 동작하지만, 어노테이션을 적용한 메서드의 입력 파라미터 리스트에 적용된다.
+
+-두 어노테이션 모두 메서드나 타입(클래스, 인터페이스)에 적용된다. 여기선 메서드에만 적용한다.
+
+-이 어노테이션들은 기본적으로 활성화되지 않았으며, 시큐리티 설정에서 @EnableGlobalMethodSecurity 어노테이션과 prePostEnabled = true 를 써야 사용할 수 있다:
+EX)
+@Configuration
+@EnableWebSecurity
+@EnableGlobalMethodSecurity(prePostEnabled = true)
+public class WebSecurityConfig {
+    // ...
+}
+
+3. Writing Security Rules
+
+-두 어노테이션에 보안 룰을 작성할 때는 Spring-EL 을 쓴다. 또한 검사할 특정 리스트 원소의 참조를 가져올 때는 빌트인 오브젝트인 filterObject 를 쓸 수 있다.
+
+-스프링 시큐리티는 룰을 정의하기 위한 많은 빌트인 객체를 제공한다.
+
+-예를 들면 @PreFilter 로 Task 객체에 할당된 속성값이 현재 인증된 사용자의 이름과 같은지 검사할 수 있다:
+ex)
+@PostFilter("filterObject.assignee == authentication.name")
+List<Task> findAll() {
+    ...
+}
+
+-@PostFilter 를 써서 메서드가 모든 task 를 처리한 다음 모든 task 에 필터 규칙을 적용하도록 했다.
+
+So, if the authenticated user is michael, the final list of tasks returned by the findAll method would only contain the tasks that are assigned to michael, even if the database has tasks assigned to jim and pam.
+
+Now let’s make the rule a little bit more interesting. Assume that if a user is a manager they can see all tasks, regardless of whom they are assigned to:
+ex)
+@PostFilter("hasRole('MANAGER') or filterObject.assignee == authentication.name")
+List<Task> findAll() {
+    // ...
+}
+
+We’ve used the built-in method hasRole to check if the authenticated user has the role of MANAGER. If hasRole returns true, the task will be kept in the final list. So, if the user is a manager, the rule will return true for every item in the list. Thus the final list will contain all items.
+
+Now let’s filter a list passed as a parameter to a save method using @PreFilter:
+
+ex)
+@PreFilter("hasRole('MANAGER') or filterObject.assignee == authentication.name")
+Iterable<Task> save(Iterable<Task> entities) {
+    // ...
+}
+
+
+The security rule is the same as the one we’ve used on the @PostFilter example. The main difference here is that the list items will be filtered before the method executes, thus allowing us to remove some items from the list, preventing them from being saved in the database.
+
+So jim, who is not a manager, may try to save a list of tasks, some of which are assigned to pam. However only those tasks assigned to jim will be included, the other ones will be ignored.
+
+4. Performance on Large Lists
+
+-@PreFilter 는 쓰기 좋지만 리스트가 아주 클 때는 비효율적일 수 있다. fetching 으로 모든 데이터를 먼저 가져오고 나서 필터에 적용하기 때문이다.
+
+-예를 들어 수천개의 task 중 현재 pam 에 할당된 5개만 가져오고 싶은데, @PreFilter 를 쓰면 먼저 db 에서 모든 task 를 가져온 다음 이터레이션을 하게 된다.
+
+5. Conclusion
+
+-스프링 시큐리티의 @PreFilter, @PostFilter 어노테이션 활용법에 대해 알아봤다.
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-core
+
+
+<Introduction to OAuth2RestTemplate>
+https://www.baeldung.com/spring-oauth2resttemplate
+
+1. Overview
+
+-Spring OAuth2RestTemplate 을 써서 OAuth2 REST 콜을 한다.
+
+-예제로 GitHub 계정의 저장소 목록을 나열하는 Spring Web Application 을 만들어본다.
+
+2. Maven Configuration
+
+-spring-boot-starter-security, spring-security-oauth2-autoconfigure 의존성을 추가한다. 웹 어플리케이션을 만들 것이므로 spring-boot-starter-web 과 spring-boot-starter-thymeleaf 아티팩트도 추가한다.
+ex)
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-security</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.security.oauth.boot</groupId>
+    <artifactId>spring-security-oauth2-autoconfigure</artifactId>
+    <version>2.6.8</version>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-thymeleaf</artifactId>
+</dependency>
+
+
+3. OAuth2 Properties
+
+-OAuth 설정을 application.properties 파일에 추가해 GitHub 계정과 연동한다:
+ex)
+github.client.clientId=[CLIENT_ID]
+github.client.clientSecret=[CLIENT_SECRET]
+github.client.userAuthorizationUri=https://github.com/login/oauth/authorize
+github.client.accessTokenUri=https://github.com/login/oauth/access_token
+github.client.clientAuthenticationScheme=form
+
+github.resource.userInfoUri=https://api.github.com/user
+github.resource.repoUri=https://api.github.com/user/repos
+
+-[CLIENT_ID]와 [CLIENT_SECRET] 값은 GitHub OAuth App 로 대체해야 한다. GitHub 의 Creating an OAuth App 가이드를 따라 어플리케이션을 깃헙에 등록한다.
+
+-인가 콜백 URL 은 http://localhost:8080 로 지정해서 OAuth 가 예제 어플리케이션 홈페이지로 리다이렉트하도록 한다.
+
+4. OAuth2RestTemplate Configuration
+
+-이제 시큐리티 설정으로 어플리케이션이 OAuth2 를 지원하게 만들자.
+
+4.1. The SecurityConfig Class
+
+-첫번째로 스프링의 시큐리티 설정을 만들자:
+ex)
+@Configuration
+@EnableOAuth2Client
+public class SecurityConfig {
+    OAuth2ClientContext oauth2ClientContext;
+
+    public SecurityConfig(OAuth2ClientContext oauth2ClientContext) {
+        this.oauth2ClientContext = oauth2ClientContext;
+    }
+
+    ...
+}
+
+
+-@EnableOAuth2Client 는 OAuth2RestTemplate 를 만들 때 필요한 OAuth2 컨텍스트에 접근할 수 있게 해준다.
+
+4.2. OAuth2RestTemplate Bean
+
+-두번째로 OAuth2RestTemplate 빈을 만들자:
+ex)
+@Bean
+public OAuth2RestTemplate restTemplate() {
+    return new OAuth2RestTemplate(githubClient(), oauth2ClientContext);
+}
+
+@Bean
+@ConfigurationProperties("github.client")
+public AuthorizationCodeResourceDetails githubClient() {
+    return new AuthorizationCodeResourceDetails();
+}
+
+-이렇게 하면 OAuth2 프로퍼티와 컨텍스트를 이용해 템플릿 인스턴스를 만들 수 있다.
+
+-@ConfigurationProperties 어노테이션은 모든 github.client 프로퍼티를 AuthorizationCodeResourceDetails 인스턴스에 주입한다.
+
+4.3. Authentication Filter
+
+-세번째로 OAuth2 플로우를 처리하기 위해 인증 필터가 필요하다:
+ex)
+private Filter oauth2ClientFilter() {
+    OAuth2ClientAuthenticationProcessingFilter oauth2ClientFilter = new OAuth2ClientAuthenticationProcessingFilter("/login/github");
+    OAuth2RestTemplate restTemplate = restTemplate();
+    oauth2ClientFilter.setRestTemplate(restTemplate);
+    UserInfoTokenServices tokenServices = new UserInfoTokenServices(githubResource().getUserInfoUri(), githubClient().getClientId());
+    tokenServices.setRestTemplate(restTemplate);
+    oauth2ClientFilter.setTokenServices(tokenServices);
+    return oauth2ClientFilter;
+}
+
+@Bean
+@ConfigurationProperties("github.resource")
+public ResourceServerProperties githubResource() {
+    return new ResourceServerProperties();
+}
+
+-필터가 어플리케이션의 /login/github URL 에서 OAuth2 플로우를 시동하도록 한다.
+
+4.4. Spring Security Configuration
+
+-마지막으로 OAuth2ClientContextFilter 를 등록하고 웹 보안 설정을 만들자:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.authorizeRequests()
+        .antMatchers("/", "/login**", "/error**")
+        .permitAll()
+        .anyRequest()
+        .authenticated()
+        .and()
+        .logout()
+        .logoutUrl("/logout")
+        .logoutSuccessUrl("/")
+        .and()
+        .addFilterBefore(oauth2ClientFilter(), BasicAuthenticationFilter.class);
+    return http.build();
+}
+
+@Bean
+public FilterRegistrationBean<OAuth2ClientContextFilter> oauth2ClientFilterRegistration(OAuth2ClientContextFilter filter) {
+    FilterRegistrationBean<OAuth2ClientContextFilter> registration = new FilterRegistrationBean<>();
+    registration.setFilter(filter);
+    registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+    return registration;
+}
+
+-웹 어플리케이션 패스를 보호하고 OAuth2ClientAuthenticationProcessingFilter 가 BasicAuthenticationFilter 보다 먼저 등록되도록 보장한다.
+
+5. Using the OAuth2RestTemplate
+
+-OAuth2RestTemplate 의 주된 목적은 OAuth2 기반 API 콜에 필요한 코드를 줄이는 것이다. 어플리케이션의 두 가지 요구사항을 충족한다:
+    -OAuth2 인증 플로우를 처리
+    -스프링 RestTemplate 을 확장해 API 요청
+
+-이제 OAuth2RestTemplate 를 웹 컨트롤러에서 오토와이어된 빈으로 쓸 수 있다.
+
+5.1. Login
+
+Let’s create the index.html file with login and home options:
+ex)
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>OAuth2Client</title>
+</head>
+<body>
+<h3>
+    <a href="/login/github" th:href="@{/home}" th:if="${#httpServletRequest?.remoteUser != undefined }">
+        Go to Home
+    </a>
+    <a href="/hello" th:href="@{/login/github}" th:if="${#httpServletRequest?.remoteUser == undefined }">
+        GitHub Login
+    </a>
+</h3>
+</body>
+</html>
+
+
+Unauthenticated users will be presented with the login option, while authenticated users can access the home page.
+
+5.2. Home
+
+-컨트롤러를 만들어 인증된 GitHub 사용자를 맞이하자:
+ex)
+@Controller
+public class AppController {
+
+    OAuth2RestTemplate restTemplate;
+
+    public AppController(OAuth2RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
+    }
+
+    @GetMapping("/home")
+    public String welcome(Model model, Principal principal) {
+        model.addAttribute("name", principal.getName());
+        return "home";
+    }
+}
+
+-welcome 메서드는 시큐리티 Principal 파라미터를 받는다. Principal 의 이름을 UI 모델의 속성으로 쓴다.
+
+Let’s take a look at the home.html template:
+ex)
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Home</title>
+</head>
+<body>
+    <p>
+        Welcome <b th:inline="text"> [[${name}]] </b>
+    </p>
+    <h3>
+        <a href="/repos">View Repositories</a><br/><br/>
+    </h3>
+
+    <form th:action="@{/logout}" method="POST">
+        <input type="submit" value="Logout"/>
+    </form>
+</body>
+</html>
+
+
+In addition, we’re adding a link to view the user’s repository list and a logout option.
+
+5.3. GitHub Repositories
+Now, it’s time to use the OAuth2RestTemplate created in the previous controller to present all the GitHub repositories owned by the user.
+
+First, we need to create the GithubRepo class to represent a repository:
+ex)
+public class GithubRepo {
+    Long id;
+    String name;
+
+    // getters and setters
+
+}
+
+Second, let’s add a repositories mapping to the previous AppController:
+
+@GetMapping("/repos")
+public String repos(Model model) {
+    Collection<GithubRepo> repos = restTemplate.getForObject("https://api.github.com/user/repos", Collection.class);
+    model.addAttribute("repos", repos);
+    return "repositories";
+}
+
+The OAuth2RestTemplate handles all the boilerplate code for making a request to GitHub. Also, it converts the REST response into a GithubRepo collection.
+
+Finally, let’s create the repositories.html template to iterate over the repositories collection:
+ex)
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Repositories</title>
+</head>
+<body>
+    <p>
+        <h2>Repos</h2>
+    </p>
+    <ul th:each="repo: ${repos}">
+        <li th:text="${repo.name}"></li>
+    </ul>
+</body>
+</html>
+
+6. Conclusion
+In this article, we learned how to use OAuth2RestTemplate to simplify REST calls to an OAuth2 resource server like GitHub.
+
+We went through the building blocks of a web application running the OAuth2 flow. Then, we saw how to make a REST API call to retrieve all of a GitHub user’s repositories.
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-oauth2
+
+
+
+
+<Spring Security 5 – OAuth2 Login>
+https://www.baeldung.com/spring-security-5-oauth2-login#setup
+
+1. Overview
+
+-Spring Security 5 는 외부 인가 서버 설정에 사용할 수 있는 OAuth2LoginConfigurer 클래스를 제공한다.
+
+-여기서는 oauth2Login()에 사용할 수 있는 여러가지 설정을 알아본다.
+
+2. Maven Dependencies
+
+-스프링 부트 프로젝트에선 spring-boot-starter-oauth2-client 스타터만 추가하면 된다:
+
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-oauth2-client</artifactId>
+    <version>2.3.3.RELEASE</version>
+</dependency>
+
+-부트가 아닌 프로젝트에선 Spring 과 Spring Security 의존성 말고도 spring-security-oauth2-client 와 spring-security-oauth2-jose 의존성을 추가해야 한다:
+
+<dependency>
+    <groupId>org.springframework.security</groupId>
+    <artifactId>spring-security-oauth2-client</artifactId>
+    <version>5.3.4.RELEASE</version>
+</dependency>
+<dependency>
+    <groupId>org.springframework.security</groupId>
+    <artifactId>spring-security-oauth2-jose</artifactId>
+    <version>5.3.4.RELEASE</version>
+</dependency>
+
+3. Clients Setup
+
+-스프링 부트 프로젝트에서는 설정할 클라이언트마다 몇가지 기본 프로퍼티를 추가해주는 것 뿐이다.
+
+-프로젝트에서 클라이언트를 Google 과 Facebook 인증 프로바이더를 통해 로그인해보자.
+
+3.1. Obtaining Client Credentials
+
+-Google OAuth2 인증에서 클라이언트 크레덴셜을 가져오려면 Google API Console 에 들어가 Credentials 섹션을 본다.
+
+-여기에서 웹 어플리케이션을 위한 OAuth2 Client ID 크레덴셜을 만든다. 이렇게 하면 구글이 클라이언트 id 와 시크릿을 만들어준다.
+
+-또한 구글 콘솔의 인가된 리다이렉트 URI 를 설정해서 사용자가 구글에 성공적으로 로그인했을 때 리다이렉트 되도록 해야 한다.
+
+-기본적으로 스프링 부트는 이 리다이렉트 URI 를 /login/oauth2/code/{registrationId} 로 설정한다.
+
+-따라서 구글에 대해선 다음을 추가한다:
+	http://localhost:8081/login/oauth2/code/google
+
+
+-페이스북에서 클라이언트 크레덴셜을 가져오려면 어플리케이션을 Facebook for Developers 웹사이트에 등록하고, 대응되는 URI 를 Valid OAuth redirect URI 로 지정해야 한다:
+	http://localhost:8081/login/oauth2/code/facebook
+
+3.2. Security Configuration
+
+-다음으로 클라이언트 크레덴셜을 application.properties 파일에 추가한다.
+
+-스프링 시큐리티 프로퍼티들은 spring.security.oauth2.client.registration 가 프리픽스고, 이어서 클라이언트 이름, 그리고 클라이언트 이름의 프로퍼티들이 나온다:
+
+spring.security.oauth2.client.registration.google.client-id=<your client id>
+spring.security.oauth2.client.registration.google.client-secret=<your client secret>
+
+spring.security.oauth2.client.registration.facebook.client-id=<your client id> 
+spring.security.oauth2.client.registration.facebook.client-secret=<your client secret>
+
+-이 프로퍼티들 중 적어도 하나를 추가하면 Oauth2ClientAutoConfiguration 가 활성화돼서 필요한 모든 빈들을 설정한다.
+
+-자동 웹 시큐리티 설정은 간단한 oauth2Login()와 같다:
+ex)
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.authorizeRequests()
+         .anyRequest().authenticated()
+         .and()
+         .oauth2Login();
+        return http.build();
+    }
+}
+
+-oauth2Login() 엘리먼트는 httpBasic(), formLogin()와 비슷하게 쓰인다.
+
+-이제 보호된 URL 에 접근하려고 할 때 어플리케이션은 두 클라이언트로 자동 생성된 로그인 페이지를 보여준다.
+
+3.3. Other Clients
+
+-스프링 시큐리티 프로젝트는 Google, Facebook 말고도 GitHub 과 Okta 에 대한 기본 설정을 포함한다. 이 기본설정은 인증에 필요한 모든 정보를 가지고 있으므로 그냥 클라이언트 크레덴셜만 입력하면 된다.
+
+-스프링 시큐리티에 설정이 없는 다른 인증 프로바이더를 사용하고 싶다면 인가 URI, 토큰 URI 등 전체 설정을 정의해야 한다.
+	-필요한 기본 설정들에 대해선 다음 코드를 참고하자: https://github.com/spring-projects/spring-security/blob/main/config/src/main/java/org/springframework/security/config/oauth2/client/CommonOAuth2Provider.java
+
+
+4. Setup in a Non-Boot Project
+
+4.1. Creating a ClientRegistrationRepository Bean
+
+If we’re not working with a Spring Boot application, we’ll need to define a ClientRegistrationRepository bean that contains an internal representation of the client information owned by the authorization server:
+ex)
+@Configuration
+@EnableWebSecurity
+@PropertySource("classpath:application.properties")
+public class SecurityConfig {
+    private static List<String> clients = Arrays.asList("google", "facebook");
+
+    @Bean
+    public ClientRegistrationRepository clientRegistrationRepository() {
+        List<ClientRegistration> registrations = clients.stream()
+          .map(c -> getRegistration(c))
+          .filter(registration -> registration != null)
+          .collect(Collectors.toList());
+        
+        return new InMemoryClientRegistrationRepository(registrations);
+    }
+}
+
+Here we’re creating an InMemoryClientRegistrationRepository with a list of ClientRegistration objects.
+
+4.2. Building ClientRegistration Objects
+
+Let’s see the getRegistration() method that builds these objects:
+ex)
+private static String CLIENT_PROPERTY_KEY 
+  = "spring.security.oauth2.client.registration.";
+
+@Autowired
+private Environment env;
+
+private ClientRegistration getRegistration(String client) {
+    String clientId = env.getProperty(
+      CLIENT_PROPERTY_KEY + client + ".client-id");
+
+    if (clientId == null) {
+        return null;
+    }
+
+    String clientSecret = env.getProperty(
+      CLIENT_PROPERTY_KEY + client + ".client-secret");
+ 
+    if (client.equals("google")) {
+        return CommonOAuth2Provider.GOOGLE.getBuilder(client)
+          .clientId(clientId).clientSecret(clientSecret).build();
+    }
+    if (client.equals("facebook")) {
+        return CommonOAuth2Provider.FACEBOOK.getBuilder(client)
+          .clientId(clientId).clientSecret(clientSecret).build();
+    }
+    return null;
+}
+
+Here we’re reading the client credentials from a similar application.properties file. Then we use the CommonOauth2Provider enum already defined in Spring Security for the rest of the client properties for Google and Facebook clients.
+
+Each ClientRegistration instance corresponds to a client.
+
+4.3. Registering the ClientRegistrationRepository
+
+Finally, we have to create an OAuth2AuthorizedClientService bean based on the ClientRegistrationRepository bean and register both with the oauth2Login() element:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.authorizeRequests().anyRequest().authenticated()
+      .and()
+      .oauth2Login()
+      .clientRegistrationRepository(clientRegistrationRepository())
+      .authorizedClientService(authorizedClientService());
+    return http.build();
+}
+
+@Bean
+public OAuth2AuthorizedClientService authorizedClientService() {
+ 
+    return new InMemoryOAuth2AuthorizedClientService(
+      clientRegistrationRepository());
+}
+
+As we can see, we can use the clientRegistrationRepository() method of oauth2Login() to register a custom registration repository.
+
+We’ll also have to define a custom login page, as it won’t be automatically generated anymore. We’ll see more information on this in the next section.
+
+Let’s continue with further customization of our login process.
+
+5. Customizing oauth2Login()
+
+-OAuth 2 처리와 관련해 oauth2Login() 메서드로 커스터마이즈할 수 있는 것들이 여럿 있다.
+
+-스프링 부트에는 이 모든 요소들에 기본 설정이 있어서 명시적으로 설정할 필요는 없다.
+
+5.1. Custom Login Page
+
+-스프링 부트가 기본 로그인 페이지를 만들어주긴 하지만, 직접 커스터마이즈한 페이지를 정의할 수도 있다.
+
+-oauth2Login()에 loginPage() 메서드로 URL 을 지정해보자:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.authorizeRequests()
+      .antMatchers("/oauth_login")
+      .permitAll()
+      .anyRequest()
+      .authenticated()
+      .and()
+      .oauth2Login()
+      .loginPage("/oauth_login");
+    return http.build();
+}
+
+-로그인 URL 을 /oauth_login 로 지정했다.
+
+-다음으로 이 URL 에 매핑되는 LoginController 와 메서드를 정의해보자
+ex)
+@Controller
+public class LoginController {
+
+    private static String authorizationRequestBaseUri
+      = "oauth2/authorization";
+    Map<String, String> oauth2AuthenticationUrls
+      = new HashMap<>();
+
+    @Autowired
+    private ClientRegistrationRepository clientRegistrationRepository;
+
+    @GetMapping("/oauth_login")
+    public String getLoginPage(Model model) {
+        // ...
+
+        return "oauth_login";
+    }
+}
+
+-이 메서드는 뷰로 클라이언트들과 그 인가 엔드포인트들의 맵을 보내야 한다. 이건 ClientRegistrationRepository 빈으로 얻는다:
+ex)
+public String getLoginPage(Model model) {
+    Iterable<ClientRegistration> clientRegistrations = null;
+    ResolvableType type = ResolvableType.forInstance(clientRegistrationRepository)
+      .as(Iterable.class);
+    if (type != ResolvableType.NONE && 
+      ClientRegistration.class.isAssignableFrom(type.resolveGenerics()[0])) {
+        clientRegistrations = (Iterable<ClientRegistration>) clientRegistrationRepository;
+    }
+
+    clientRegistrations.forEach(registration -> 
+      oauth2AuthenticationUrls.put(registration.getClientName(), 
+      authorizationRequestBaseUri + "/" + registration.getRegistrationId()));
+    model.addAttribute("urls", oauth2AuthenticationUrls);
+
+    return "oauth_login";
+}
+
+-마지막으로 oauth_login.html 페이지를 정의한다:
+ex)
+<h3>Login with:</h3>
+<p th:each="url : ${urls}">
+    <a th:text="${url.key}" th:href="${url.value}">Client</a>
+</p>
+
+-각 클라이언트를 인증하기 위한 링크를 출력하는 간단한 HTML 페이지다.
+
+5.2. Custom Authentication Success and Failure Behavior
+
+-인증 이후의 동작을 다으 메서드들로 조정할 수 있다.
+	-defaultSuccessUrl(), failureUrl(): 사용자를 지정할 URL 로 리다이렉트
+	-successHandler(), failureHandler(): 인증가 끝난 후 커스텀 로직 실행
+
+-커스텀 url 로 리다이렉트 하는 방법을 살펴보자:
+ex)
+.oauth2Login()
+  .defaultSuccessUrl("/loginSuccess")
+  .failureUrl("/loginFailure");
+
+-사용자가 인증 전에 보호된 페이지를 방문하면 로그인 후에 그 페이지로 리다이렉트된다. 아니면 /loginSuccess 로 보내진다.
+
+-사용자가 방문했던 페이지와 상관없이 항상 /loginSuccess URL 로 보내려면 defaultSuccessUrl(“/loginSuccess”, true)를 준다.
+
+-커스텀 핸들러를 쓰려면 AuthenticationSuccessHandler 나 AuthenticationFailureHandler 인터페이스를 구현하는 클래스를 만들고 메서드를 오버라이드해 빈으로 정의한 다음 successHandler()와 failureHandler()로 지정한다.
+
+5.3. Custom Authorization Endpoint
+
+-스프링 시큐리티는 외부 서버로 인가 요청을 트리거할 때 인가 엔드포인트를 쓴다.
+
+-먼저 인가 엔드포인트에 대한 새로운 프로퍼티를 추가하자:
+ex)
+.oauth2Login() 
+  .authorizationEndpoint()
+  .baseUri("/oauth2/authorize-client")
+  .authorizationRequestRepository(authorizationRequestRepository());
+
+-baseUri 를 기본인 /oauth2/authorization 대신 /oauth2/authorize-client 로 바꿨다.
+
+-또한 authorizationRequestRepository() 빈을 정의하고 명시적으로 설정한다:
+ex)
+@Bean
+public AuthorizationRequestRepository<OAuth2AuthorizationRequest> 
+  authorizationRequestRepository() {
+ 
+    return new HttpSessionOAuth2AuthorizationRequestRepository();
+}
+
+-그동안 스프링이 제공한 빈을 썼지만 여기선 직접 만들어줘야 한다.
+
+5.4. Custom Token Endpoint
+
+-토큰 엔드포인트는 액세스 토큰을 처리한다.
+
+-tokenEndpoint()를 클라이언트 구현의 기본 응답으로 세팅해보자:
+ex)
+.oauth2Login()
+  .tokenEndpoint()
+  .accessTokenResponseClient(accessTokenResponseClient());
+
+-리스폰스 클라이언트 빈은 다음과 같다
+ex)
+@Bean
+public OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> 
+  accessTokenResponseClient() {
+ 
+    return new NimbusAuthorizationCodeTokenResponseClient();
+}
+
+-이 설정은 기본과 마찬가지로 스프링 구현을 쓴다. 프로바이더와 인가 코드를 교환한
+
+-마찬가지로 커스텀 리스폰스 클라이언트로 대체할 수 있다.
+
+5.5. Custom Redirection Endpoint
+
+-외부 프로바이더에서 인증가 끝난 다음 리다이렉트될 엔드포인트다.
+
+-baseUri 를 바꿔주자:
+ex)
+.oauth2Login()
+  .redirectionEndpoint()
+  .baseUri("/oauth2/redirect")
+
+-기본은 login/oauth2/code 이다.
+
+-이걸 바꾸면 각 ClientRegistration 의 redirectUriTemplate 프로퍼티도 바꾸고 새 URI 를 인가된 URI 로 해줘야 한다.
+
+5.6. Custom User Information Endpoint
+
+-사용자 정보 엔드포인트는 사용자 정보를 가져올 때 쓰는 위치다.
+
+-이 엔드포인트는 userInfoEndpoint() 메서드로 커스터마이즈할 수 있다. userService()와 customUserType()로 사용자 정보를 가져오는 방법을 바꿀 수 있다.
+
+6. Accessing User Information
+
+-일반적인 작업은 로그인된 사용자의 정보를 알아내는 것이다. 이를 위해 사용자 정보 엔드포인트에 요청을 보낸다.
+
+-먼저 현재 사용자 토큰에 대응되는 클라이언트를 가져와야 한다.
+ex)
+@Autowired
+private OAuth2AuthorizedClientService authorizedClientService;
+
+@GetMapping("/loginSuccess")
+public String getLoginInfo(Model model, OAuth2AuthenticationToken authentication) {
+    OAuth2AuthorizedClient client = authorizedClientService
+      .loadAuthorizedClient(
+        authentication.getAuthorizedClientRegistrationId(), 
+          authentication.getName());
+    //...
+    return "loginSuccess";
+}
+
+-다음으로 사용자 정보 엔드포인트에 요청해 userAttributes Map 을 가져온다:
+ex)
+String userInfoEndpointUri = client.getClientRegistration()
+  .getProviderDetails().getUserInfoEndpoint().getUri();
+
+if (!StringUtils.isEmpty(userInfoEndpointUri)) {
+    RestTemplate restTemplate = new RestTemplate();
+    HttpHeaders headers = new HttpHeaders();
+    headers.add(HttpHeaders.AUTHORIZATION, "Bearer " + client.getAccessToken()
+      .getTokenValue());
+    HttpEntity entity = new HttpEntity("", headers);
+    ResponseEntity <map>response = restTemplate
+      .exchange(userInfoEndpointUri, HttpMethod.GET, entity, Map.class);
+    Map userAttributes = response.getBody();
+    model.addAttribute("name", userAttributes.get("name"));
+}
+
+-이름 프로퍼티를 Model 어트리뷰트로 지정하면 loginSuccess 뷰에 출력할 수 있다:
+
+-userAttributes Map 은 name 말고도 email, family_name, picture, locale 을 가져올 수 있다.
+
+7. Conclusion
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-oauth2
+
+
+
+<Using JWT with Spring Security OAuth>
+https://www.baeldung.com/spring-security-oauth-jwt
+
+
+1. Overview
+
+-Spring Security OAuth2 구현이 JSON Web Tokens 을 쓰는 방법을 알아본다.
+
+-Spring REST API + OAuth2 + Angular 구현도 계속한다.
+
+2. The OAuth2 Authorization Server
+
+-이전엔 Spring Security OAuth 스택이 스프링 어플리케이션으로 인가 서버를 만들 수 있게 했다. 이게 JwtTokenStore 를 쓰도록 설정하면 JWT 토크을 사용할 수 있었다.
+
+-하지만 OAuth 스택이 스프링에서 폐기돼서 Keycloak 을 인가 서버로 사용한다.
+
+-이번엔 인가 서버를 스프링 부트 앱의 embedded Keycloak 서버로 만든다. 기본적으로 JWT 토큰을 쓰기 때문에 다른 설정은 필요없다.
+
+3. Resource Server
+
+-리소스 서버가 JWT 를 쓰도록 설정해보자.
+
+-application.yml 파일을 수정한다:
+ex)
+server: 
+  port: 8081
+  servlet: 
+    context-path: /resource-server
+
+spring:
+  jpa:
+    defer-datasource-initialization: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8083/auth/realms/baeldung
+          jwk-set-uri: http://localhost:8083/auth/realms/baeldung/protocol/openid-connect/certs
+
+
+-JWT 는 토큰과 관련된 모든 정보를 포함하므로 리소스 서버는 토큰의 서명을 검증해서 데이터가 바뀌지 않았음을 확인해야 한다. jwk-set-uri 는 서버가 쓰는 공개 키를 가리킨다.
+
+-issuer-uri 는 기본 인가 서버 URI 로, 추가적인 보안 수단인 iss claim 을 검증하는 데 쓰인다.
+
+-jwk-set-uri 속성을 설정하지 않으면 리소스 서버는 인가 서버 메타데이터 엔드포인트로 issuer-uri 를 이용해 키의 위치를 결정하려고 한다. to determine the location of this key from the 
+
+-issuer-uri 속성을 포함하면 인가 서버가 리소스 서버에 앞서 실행되고 있어야 함을 강제한다.
+
+-자바 설정에 JWT 지원을 추가하는 방법을 알아보자:
+ex)
+@Configuration
+public class SecurityConfig extends WebSecurityConfigurerAdapter {
+
+    @Override
+    protected void configure(HttpSecurity http) throws Exception {
+        http.cors()
+            .and()
+              .authorizeRequests()
+                .antMatchers(HttpMethod.GET, "/user/info", "/api/foos/**")
+                  .hasAuthority("SCOPE_read")
+                .antMatchers(HttpMethod.POST, "/api/foos")
+                  .hasAuthority("SCOPE_write")
+                .anyRequest()
+                  .authenticated()
+            .and()
+              .oauth2ResourceServer()
+                .jwt();
+    }
+}
+
+-기본 Http 보안 설정을 오버라이드했다. 이 어플리케이션이 리소스 서버로 동작하며 JWT 포맷 액세스 토큰을 쓸 것임을 oauth2ResourceServer()와 jwt()로 설정했다.
+
+-위의 JWT 설정은 기본 스프링 부트 인스턴스가 제공하는 것으로, 필요하다면 바꿀 수도 있다.
+
+4. Custom Claims in the Token
+
+-이제 몇가지 인프라스트럭처를 설정해서 커스텀 클레임을 인가 서버가 리턴한 액세스 토큰에 추가할 수 있게 한다. 프레임워크가 제공하는 기본 클레임도 충분하긴 하지만, 대부분의 경우 클라이언트 쪽에서 필요한 추가 정보를 넣어줘야 한다.
+
+-예시로 커스텀 클레임으로 사용자의 조직 이름을 포함하는 organization 을 보자.
+
+4.1. uthorization Server Configuration
+
+-먼저 realm definition file 인 baeldung-realm.json 에 설정을 추가한다:
+
+ex) organization 속성을 사용자 john@test.com 에 추가:
+"attributes" : {
+  "organization" : "baeldung"
+},
+
+ex) jwtClient 설정에 protocolMapper 추가:
+"protocolMappers": [{
+  "id": "06e5fc8f-3553-4c75-aef4-5a4d7bb6c0d1",
+  "name": "organization",
+  "protocol": "openid-connect",
+  "protocolMapper": "oidc-usermodel-attribute-mapper",
+  "consentRequired": false,
+  "config": {
+    "userinfo.token.claim": "true",
+    "user.attribute": "organization",
+    "id.token.claim": "true",
+    "access.token.claim": "true",
+    "claim.name": "organization",
+    "jsonType.label": "String"
+  }
+}],
+
+-단독 Keycloak 설정에서는 관리자 콘솔에서 할 수 있다.
+
+-위 JSON 설정은 Keycloak 전용이며 OAuth 서버마다 다를 수 있다.
+
+-새 설정을 적용하고 나면 추가 어트리뷰트인 organization = baeldung 이 john@test.com 토큰 페이로드에 추가된다:
+{
+  jti: "989ce5b7-50b9-4cc6-bc71-8f04a639461e"
+  exp: 1585242462
+  nbf: 0
+  iat: 1585242162
+  iss: "http://localhost:8083/auth/realms/baeldung"
+  sub: "a5461470-33eb-4b2d-82d4-b0484e96ad7f"
+  typ: "Bearer"
+  azp: "jwtClient"
+  auth_time: 1585242162
+  session_state: "384ca5cc-8342-429a-879c-c15329820006"
+  acr: "1"
+  scope: "profile write read"
+  organization: "baeldung"
+  preferred_username: "john@test.com"
+}
+
+
+4.2. Use the Access Token in the Angular Client
+
+-토큰 정보를 Angular Client 어플리케이션에서 써보자. angular2-jwt 라이브러리를 쓴다.
+
+We’ll make use of the organization claim in our AppService, and add a function getOrganization:
+ex)
+getOrganization(){
+  var token = Cookie.get("access_token");
+  var payload = this.jwtHelper.decodeToken(token);
+  this.organization = payload.organization; 
+  return this.organization;
+}
+
+This function makes use of JwtHelperService from the angular2-jwt library to decode the Access Token and get our custom claim. Now all we need to do is display it in our AppComponent:
+ex)
+@Component({
+  selector: 'app-root',
+  template: `<nav class="navbar navbar-default">
+  <div class="container-fluid">
+    <div class="navbar-header">
+      <a class="navbar-brand" href="/">Spring Security Oauth - Authorization Code</a>
+    </div>
+  </div>
+  <div class="navbar-brand">
+    <p>{{organization}}</p>
+  </div>
+</nav>
+<router-outlet></router-outlet>`
+})
+
+export class AppComponent implements OnInit {
+  public organization = "";
+  constructor(private service: AppService) { }  
+   
+  ngOnInit() {  
+    this.organization = this.service.getOrganization();
+  }  
+}
+
+
+5. Access Extra Claims in the Resource Server
+
+-리소스 서버 쪽에서 정보를 가져오는 방법을 보자.
+
+5.1. Access Authentication Server Claims
+
+-간단히 org.springframework.security.oauth2.jwt.Jwt 의 AuthenticationPrincipal 에서 가져오면 된다. UserInfoController 에서 처리하자:
+ex)
+@GetMapping("/user/info")
+public Map<String, Object> getUserInfo(@AuthenticationPrincipal Jwt principal) {
+    Map<String, String> map = new Hashtable<String, String>();
+    map.put("user_name", principal.getClaimAsString("preferred_username"));
+    map.put("organization", principal.getClaimAsString("organization"));
+    return Collections.unmodifiableMap(map);
+}
+
+5.2. Configuration to Add/Remove/Rename Claims
+
+-리소스 서버쪽에서 클레임을 추가하거나 삭제하거나 바꾸는 방법을 알아보자.
+
+-여기선 인증 서버에서 오는 organization 클레임의 값을 대문자로 바꾸려고 한다. 하지만 클레임이 사용자에 없다면 unknown 으로 설정해야 한다.
+
+-이를 위해 Converter 인터페이스를 구현하는 클래스를 추가하고 MappedJwtClaimSetConverter 로 클레임을 변환해야 한다:
+ex)
+public class OrganizationSubClaimAdapter implements 
+  Converter<Map<String, Object>, Map<String, Object>> {
+    
+    private final MappedJwtClaimSetConverter delegate = 
+      MappedJwtClaimSetConverter.withDefaults(Collections.emptyMap());
+
+    public Map<String, Object> convert(Map<String, Object> claims) {
+        Map<String, Object> convertedClaims = this.delegate.convert(claims);
+        String organization = convertedClaims.get("organization") != null ? 
+          (String) convertedClaims.get("organization") : "unknown";
+        
+        convertedClaims.put("organization", organization.toUpperCase());
+
+        return convertedClaims;
+    }
+}
+
+-그리고나서 SecurityConfig 클래스에 JwtDecoder 인스턴스를 추가해 스프링 부트가 제공한 버전을 오버라이드하고, OrganizationSubClaimAdapter 를 클레임 컨버터로 설정한다:
+ex)
+@Bean
+public JwtDecoder jwtDecoder(OAuth2ResourceServerProperties properties) {
+    NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(
+      properties.getJwt().getJwkSetUri()).build();
+    
+    jwtDecoder.setClaimSetConverter(new OrganizationSubClaimAdapter());
+    return jwtDecoder;
+}
+
+-/user/info API 를 mike@other.com 에 대해 실행하면 organization 이 UNKNOWN 으로 설정된다.
+
+-스프링 부트가 설정한 기본 JwtDecoder 빈을 오버라이드할 때는 필요한 모든 설정이 포함되도록 주의해야 한다.
+
+
+6. Loading Keys From a Java Keystore
+
+-앞선 설정에선 인가 서버의 기본 퍼블릭 키로 토큰의 integrity 를 검증했다.
+
+-추가적으로 Java Keystore 파일에 저장된 keypair 와 인가서(certificate)를 써서 서명할 수 있다.
+
+6.1. Generate JKS Java KeyStore File
+
+-먼저 커맨드라인 툴 keytool 로 다음과 같이 키, 정확히는 .jks 파일을 생성하자.
+ex)
+keytool -genkeypair -alias mytest 
+                    -keyalg RSA 
+                    -keypass mypass 
+                    -keystore mytest.jks 
+                    -storepass mypass
+
+-이렇게 하면 퍼블릭 키와 프라이빗 키를 포함하는 mytest.jks 파일이 생성된다.
+
+-keypass 와 storepass 는 같아야 한다.
+
+6.2. Export Public Key
+
+-다음으로 JKS 로 생성한 공개키를 내보낸다. 다음 커맨드로 가능하다:
+ex)
+keytool -list -rfc --keystore mytest.jks | openssl x509 -inform pem -pubkey
+
+-결과의 예시는 다음과 같다:
+
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAgIK2Wt4x2EtDl41C7vfp
+OsMquZMyOyteO2RsVeMLF/hXIeYvicKr0SQzVkodHEBCMiGXQDz5prijTq3RHPy2
+/5WJBCYq7yHgTLvspMy6sivXN7NdYE7I5pXo/KHk4nz+Fa6P3L8+L90E/3qwf6j3
+DKWnAgJFRY8AbSYXt1d5ELiIG1/gEqzC0fZmNhhfrBtxwWXrlpUDT0Kfvf0QVmPR
+xxCLXT+tEe1seWGEqeOLL5vXRLqmzZcBe1RZ9kQQm43+a9Qn5icSRnDfTAesQ3Cr
+lAWJKl2kcWU1HwJqw+dZRSZ1X4kEXNMyzPdPBbGmU6MHdhpywI7SKZT7mX4BDnUK
+eQIDAQAB
+-----END PUBLIC KEY-----
+-----BEGIN CERTIFICATE-----
+MIIDCzCCAfOgAwIBAgIEGtZIUzANBgkqhkiG9w0BAQsFADA2MQswCQYDVQQGEwJ1
+czELMAkGA1UECBMCY2ExCzAJBgNVBAcTAmxhMQ0wCwYDVQQDEwR0ZXN0MB4XDTE2
+MDMxNTA4MTAzMFoXDTE2MDYxMzA4MTAzMFowNjELMAkGA1UEBhMCdXMxCzAJBgNV
+BAgTAmNhMQswCQYDVQQHEwJsYTENMAsGA1UEAxMEdGVzdDCCASIwDQYJKoZIhvcN
+AQEBBQADggEPADCCAQoCggEBAICCtlreMdhLQ5eNQu736TrDKrmTMjsrXjtkbFXj
+Cxf4VyHmL4nCq9EkM1ZKHRxAQjIhl0A8+aa4o06t0Rz8tv+ViQQmKu8h4Ey77KTM
+urIr1zezXWBOyOaV6Pyh5OJ8/hWuj9y/Pi/dBP96sH+o9wylpwICRUWPAG0mF7dX
+eRC4iBtf4BKswtH2ZjYYX6wbccFl65aVA09Cn739EFZj0ccQi10/rRHtbHlhhKnj
+iy+b10S6ps2XAXtUWfZEEJuN/mvUJ+YnEkZw30wHrENwq5QFiSpdpHFlNR8CasPn
+WUUmdV+JBFzTMsz3TwWxplOjB3YacsCO0imU+5l+AQ51CnkCAwEAAaMhMB8wHQYD
+VR0OBBYEFOGefUBGquEX9Ujak34PyRskHk+WMA0GCSqGSIb3DQEBCwUAA4IBAQB3
+1eLfNeq45yO1cXNl0C1IQLknP2WXg89AHEbKkUOA1ZKTOizNYJIHW5MYJU/zScu0
+yBobhTDe5hDTsATMa9sN5CPOaLJwzpWV/ZC6WyhAWTfljzZC6d2rL3QYrSIRxmsp
+/J1Vq9WkesQdShnEGy7GgRgJn4A8CKecHSzqyzXulQ7Zah6GoEUD+vjb+BheP4aN
+hiYY1OuXD+HsdKeQqS+7eM5U7WW6dz2Q8mtFJ5qAxjY75T0pPrHwZMlJUhUZ+Q2V
+FfweJEaoNB9w9McPe1cAiE+oeejZ0jq0el3/dJsx3rlVqZN+lMhRJJeVHFyeb3XF
+lLFCUGhA7hxn2xf3x1JW
+-----END CERTIFICATE-----
+
+
+6.3. Maven Configuration
+
+-JKS 파일이 메이븐 필터링 프로세스에 포함되면 안되니 pom.xml 에서 제외하도록 설정한다:
+ex)
+<build>
+    <resources>
+        <resource>
+            <directory>src/main/resources</directory>
+            <filtering>true</filtering>
+            <excludes>
+                <exclude>*.jks</exclude>
+            </excludes>
+        </resource>
+    </resources>
+</build>
+
+-스프링 부트라면 addResources 로 어플리케이션 클래스패스에 추가되도록 한다:
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+            <configuration>
+                <addResources>true</addResources>
+            </configuration>
+        </plugin>
+    </plugins>
+</build>
+
+6.4. Authorization Server
+
+-이제 Keycloak 을 설정해 mytest.jks Keypair 를 사용하도록 한다. realm definition JSON 파일의 KeyProvider 섹션에 추가하면 된다
+ex)
+{
+  "id": "59412b8d-aad8-4ab8-84ec-e546900fc124",
+  "name": "java-keystore",
+  "providerId": "java-keystore",
+  "subComponents": {},
+  "config": {
+    "keystorePassword": [ "mypass" ],
+    "keyAlias": [ "mytest" ],
+    "keyPassword": [ "mypass" ],
+    "active": [ "true" ],
+    "keystore": [
+            "src/main/resources/mytest.jks"
+          ],
+    "priority": [ "101" ],
+    "enabled": [ "true" ],
+    "algorithm": [ "RS256" ]
+  }
+},
+
+-priority 를 101 로 설정해 인가 서버의 모든 다른 Keypair 보다 우선순위가 높게 했고 active 를 true 로 지정했다. 이렇게 해서 리소스 서버가 이 키페어를 앞에서 설정한 jwk-set-uri 프로퍼티에서 가져오도록 보장한다.
+
+-이는 Keycloak 한정이며 다른 구현에선 다를 수 있다.
+
+7. Conclusion
+
+https://github.com/Baeldung/spring-security-oauth/tree/master/oauth-jwt
+
+
+
+
+<Extracting Principal and Authorities using Spring Security OAuth>
+https://www.baeldung.com/spring-security-oauth-principal-authorities-extractor
+
+1. Overview
+
+-스프링 부트와 스프링 시큐리티 OAuth 를 이용해 어플리케이션이 사용자 인증을 서드파티 또는 커스텀 인가 서버에 맡기는 방법을 알아본다.
+
+-스프링의 PrincipalExtractor, AuthoritiesExtractor 인터페이스로 Principal 과 Authorities 를 가져오는 방법을 알아본다.
+
+2. Maven Dependencies
+
+-spring-security-oauth2-autoconfigure 의존성을 추가한다:
+
+<dependency>
+    <groupId>org.springframework.security.oauth.boot</groupId>
+    <artifactId>spring-security-oauth2-autoconfigure</artifactId>
+    <version>2.6.8</version>
+</dependency>
+
+3. OAuth Authentication Using Github
+
+-어플리케이션에 보안 설정을 추가한다:
+ex)
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.antMatcher("/**")
+            .authorizeRequests()
+            .antMatchers("/login**")
+            .permitAll()
+            .anyRequest()
+            .authenticated()
+            .and()
+            .formLogin()
+            .disable()
+            .oauth2Login();
+        return http.build();
+    }
+}
+
+-In short, we’re saying that anyone can access the /login endpoint and that all other endpoints will require user authentication.
+
+Adding below properties for at least one client will enable the Oauth2ClientAutoConfiguration class, which sets up all the necessary beans.
+
+spring.security.oauth2.client.registration.github.client-id=89a7c4facbb3434d599d
+spring.security.oauth2.client.registration.github.client-secret= 
+    9b3b08e4a340bd20e866787e4645b54f73d74b6a
+spring.security.oauth2.client.registration.github.scope=read:user,user:email
+
+spring.security.oauth2.client.provider.github.token-uri=
+    https://github.com/login/oauth/access_token
+spring.security.oauth2.client.provider.github.authorization-uri=
+    https://github.com/login/oauth/authorize
+spring.security.oauth2.client.provider.github.user-info-uri=https://api.github.com/user
+Copy
+Instead of dealing with user account management, we’re delegating it to a third party – in this case, Github – thus enabling us to focus on the logic of our application.
+
+4. Extracting Principal and Authorities
+When acting as an OAuth client and authenticating users through a third party there are three steps we need to consider:
+
+User authentication – the user authenticates with the third party
+User authorization – follows authentication, it’s when the user allows our application to perform certain operations on their behalf; this is where scopes come in
+Fetch user data – use the OAuth token we’ve obtained to retrieve user’s data
+Once we retrieve the user’s data, Spring is able to automatically create the user’s Principal and Authorities.
+
+While that may be acceptable, more often than not we find ourselves in a scenario where we want to have complete control over them.
+
+To do so, Spring gives us two interfaces we can use to override its default behavior:
+
+PrincipalExtractor – Interface we can use to provide our custom logic to extract the Principal
+AuthoritiesExtractor – Similar to PrincipalExtractor, but it’s used to customize Authorities extraction instead
+By default, Spring provides two components – FixedPrincipalExtractor and FixedAuthoritiesExtractor – that implement these interfaces and have a pre-defined strategy to create them for us.
+
+4.1. Customizing Github’s Authentication
+In our case, we’re aware of how Github’s user data looks like and what we can use to tailor them according to our needs.
+
+As such, to override Spring’s default components we just need to create two Beans that also implement these interfaces.
+
+For our application’s Principal we’re simply going to use the user’s Github username:
+
+public class GithubPrincipalExtractor 
+  implements PrincipalExtractor {
+
+    @Override
+    public Object extractPrincipal(Map<String, Object> map) {
+        return map.get("login");
+    }
+}
+Copy
+Depending on our user’s Github subscription – free, or otherwise – we’ll give them a GITHUB_USER_SUBSCRIBED, or a GITHUB_USER_FREE authority:
+
+public class GithubAuthoritiesExtractor 
+  implements AuthoritiesExtractor {
+    List<GrantedAuthority> GITHUB_FREE_AUTHORITIES
+     = AuthorityUtils.commaSeparatedStringToAuthorityList(
+     "GITHUB_USER,GITHUB_USER_FREE");
+    List<GrantedAuthority> GITHUB_SUBSCRIBED_AUTHORITIES 
+     = AuthorityUtils.commaSeparatedStringToAuthorityList(
+     "GITHUB_USER,GITHUB_USER_SUBSCRIBED");
+
+    @Override
+    public List<GrantedAuthority> extractAuthorities
+      (Map<String, Object> map) {
+ 
+        if (Objects.nonNull(map.get("plan"))) {
+            if (!((LinkedHashMap) map.get("plan"))
+              .get("name")
+              .equals("free")) {
+                return GITHUB_SUBSCRIBED_AUTHORITIES;
+            }
+        }
+        return GITHUB_FREE_AUTHORITIES;
+    }
+}
+Copy
+Then, we also need to create beans using these classes:
+
+@Configuration
+public class SecurityConfig {
+    
+    // ...
+
+    @Bean
+    public PrincipalExtractor githubPrincipalExtractor() {
+        return new GithubPrincipalExtractor();
+    }
+
+    @Bean
+    public AuthoritiesExtractor githubAuthoritiesExtractor() {
+        return new GithubAuthoritiesExtractor();
+    }
+}
+Copy
+4.2. Using a Custom Authorization Server
+We can also use our own Authorization Server for our users – instead of relying on a third party.
+
+Despite the authorization server we decide to use, the components we need to customize both Principal and Authorities remain the same: a PrincipalExtractor and an AuthoritiesExtractor.
+
+We just need to be aware of the data returned by the user-info-uri endpoint and use it as we see fit.
+
+Let’s change our application to authenticate our users using the authorization server described in this article:
+
+spring.security.oauth2.client.registration.baeldung.client-id=SampleClientId
+spring.security.oauth2.client.registration.baeldung.client-secret=secret
+
+spring.security.oauth2.client.provider.baeldung.token-uri=http://localhost:8081/auth/oauth/token
+spring.security.oauth2.client.provider.baeldung.authorization-uri=
+    http://localhost:8081/auth/oauth/authorize
+spring.security.oauth2.client.provider.baeldung.user-info-uri=http://localhost:8081/auth/user/me
+Copy
+Now that we’re pointing to our authorization server we need to create both extractors; in this case, our PrincipalExtractor is going to extract the Principal from the Map using the name key:
+
+public class BaeldungPrincipalExtractor 
+  implements PrincipalExtractor {
+
+    @Override
+    public Object extractPrincipal(Map<String, Object> map) {
+        return map.get("name");
+    }
+}
+Copy
+As for authorities, our Authorization Server is already placing them in its user-info-uri‘s data.
+
+As such, we’re going to extract and enrich them:
+
+public class BaeldungAuthoritiesExtractor 
+  implements AuthoritiesExtractor {
+
+    @Override
+    public List<GrantedAuthority> extractAuthorities
+      (Map<String, Object> map) {
+        return AuthorityUtils
+          .commaSeparatedStringToAuthorityList(asAuthorities(map));
+    }
+
+    private String asAuthorities(Map<String, Object> map) {
+        List<String> authorities = new ArrayList<>();
+        authorities.add("BAELDUNG_USER");
+        List<LinkedHashMap<String, String>> authz = 
+          (List<LinkedHashMap<String, String>>) map.get("authorities");
+        for (LinkedHashMap<String, String> entry : authz) {
+            authorities.add(entry.get("authority"));
+        }
+        return String.join(",", authorities);
+    }
+}
+Copy
+Then we’ll add the beans to our SecurityConfig class:
+
+@Configuration
+public class SecurityConfig {
+
+    // ...
+
+    @Bean
+    public PrincipalExtractor baeldungPrincipalExtractor() {
+        return new BaeldungPrincipalExtractor();
+    }
+
+    @Bean
+    public AuthoritiesExtractor baeldungAuthoritiesExtractor() {
+        return new BaeldungAuthoritiesExtractor();
+    }
+}
+Copy
+5. Conclusion
+In this article, we’ve implemented an application that delegates user authentication to a third party, as well as to a custom authorization server, and demonstrated how to customize both Principal and Authorities.
+
+As usual, the implementation of this example can be found over on Github.
+
+When running locally, you can run and test the application at localhost:8082
+
+
+<Spring WebClient and OAuth2 Support>
+https://www.baeldung.com/spring-webclient-oauth2
+
+1. Overview
+
+-Spring Security 5 는 Spring Webflux 의 논블로킹 WebClient 클래스에 대해 OAuth2 를 지원한다.
+
+-여기서는 이 클래스를 이용해 보안이 적용된 리소스에 대해 접근하는 방법을 다룰 것이다. 또한 스프링이 OAuth2 인증 프로세스를 어떻게 처리하는지에 대해 살펴본다.
+
+2. Setting up the Scenario
+
+-OAuth2 명세에선 먼저 인증 서버(Authorization Server)와 자원 서버(Resource Server)가 필요하다.
+
+-Google 이나 Github 같은 잘 알려진 프로바이더를 써도 된다. OAuth2 Client 의 역할을 더 자세히 알기 위해 직접 서버를 만들어도 된다. 여기선 자세히 다루지 않는다.
+	https://github.com/Baeldung/spring-security-oauth
+
+-인증 서버는 다음과 같다.
+	-포트 8081로 실행
+	-기능을 /oauth/authorize, /oauth/token, /oauth/check_token 엔드포인트로 제공
+	-샘플 유저(john/123)와 단일  OAuth client(fooClientIdPassword/secret)로 설정
+
+-리소스 서버는 다음과 같이 인증 서버와 분리되어 있다.
+	포트 8082로 실행
+	-보호되는 Foo 리소스를 /foos/{id} 엔드포인트로 제공
+
+-여러가지 스프링 프로젝트가 OAuth 관련 기능과 구현들을 서로 다른 방식으로 제공한다. 다음에서 확인할 수 있다.
+	https://github.com/spring-projects/spring-security/wiki/OAuth-2.0-Features-Matrix
+
+-Spring Security 5 프로젝트엔 WebClient 와 리액티브 Webflux 가 포함돼있다. 따라서 여기선 이 프레임워크를 사용한다.
+
+
+3. Spring Security 5 Under the Hood
+
+-예제를 살펴보기에 앞서 Spring Security 가 OAuth2 를 내부적으로 처리하는 방법에 대해 살펴보자.
+
+-이 프레임워크는 다음 기능을 제공한다.
+	-OAuth2 제공자 계정에 기반해 사용자를 어플리케이션에 로그인
+	-서비스를 OAuth2 클라이언트로 설정
+	-인증 프로세스 처리
+	-토큰을 자동으로 갱신
+	-필요하다면 인가 정보(credential)을 저장
+
+-스프링 시큐리티의 OAuth2 컨셉은 원본 페이지의 다이어그램 참조.
+
+3.1. Providers
+
+-스프링은 OAuth2 Provider 의 역할을 OAuth 2.0 으로 보호되는 리소스를 노출하는 것으로 규정한다.
+
+-예제에서는 인증 서비스가 프로바이더 역할을 한다.
+
+3.2. Client Registrations
+
+-ClientRegistration 은 OAuth2(또는 OpenID)에 등록된 특정한 클라이언트가 가진 인가과 관련된 모든 정보를 포함하는 엔티티다.
+
+-이번 시나리오에는 인증 서버에 등록된 클라이언트로 bael-client-id id 로 구분된다.
+
+3.3. Authorized Clients
+
+-엔드 유저(Resource Owner)가 클라이언트에게 리소스 접근 권한을 부여하면, OAuth2AuthorizedClient 엔티티가 생성된다.
+
+-액세스 토큰을 클라이언트 등록(client registrations), 리소스 소유자(Principal 로 표현)와 연관짓는 역할을 한다.
+
+3.4. Repositories
+
+-더 나아가 스프링 시큐리티는 위 엔티티들에 접근하기 위한 리포지터리 클래스를 제공한다.
+
+-각각 ReactiveClientRegistrationRepository 와 ServerOAuth2AuthorizedClientRepository 클래스들이 리액티브 스택에서 쓰이며, 기본적으로 인메모리 스토리지를 쓴다.
+
+-Spring Boot 2.x는 자동으로 이런 리포지터리 클래스 빈들을 생성해 컨텍스트에 추가한다.
+
+3.5. Security Web Filter Chain
+
+-Spring Security 5 의 키 컨셉 중 하나는 리액티브 SecurityWebFilterChain 엔티티다.
+
+-이름대로 WebFilter 객체들이 연쇄된 컬렉션이다.
+
+-OAuth2 기능을 어플리케이션에서 활성화하면 스프링 시큐리티는 두 필터를 체인에 추가한다.
+	-하나는 인증 요청(/oauth2/authorization/{registrationId} URI)에 응답하거나 ClientAuthorizationRequiredException 을 던진다. ReactiveClientRegistrationRepository 에 대한 참조를 포함하며, 인증 요청을 유저 에이전트(user-agent)로 리다이렉트하는 책임이 있다.
+	-다른 하나는 어떤 기능을 추가할지(OAuth2 클라이언트의 기능 또는 OAuth2 로그인 기능)에 따라 달라진다. 두 경우 모두 이 필터의 주된 책임은 OAuth2AuthorizedClient 인스턴스를 생성하고 ServerOAuth2AuthorizedClientRepository 를 통해 저장하는 것이다.
+
+3.6. Web Client
+
+-웹 클라이언트는 리포지터리에 대한 참조를 포함하는 ExchangeFilterFunction 와 함께 설정된다.
+
+-이걸 사용해서 액세스 토큰을 얻고 요청에 자동으로 추가한다.
+
+4. Spring Security 5 Support – the Client Credentials Flow
+
+-스프링 시큐리티를 쓰면 어플리케이션을 OAuth2 클라이언트로 만들 수 있다.
+
+-여기에선 WebClient 인스턴스를 이용해 리소스를 가져온다. 클라이언트 크레덴셜 그랜트 타입(Client Credentials grant type)을 쓰고, 인증 코드(Authorization Code) 흐름을 따른다.
+
+-가장 먼저 클라이언트 등록과 액세스 토큰을 얻을 프로바이더를 설정해야 한다.
+
+4.1. Client and Provider Configurations
+
+-OAuth2 로그인 예제에서 봤듯, 직접 프로그래밍하거나 프로퍼티를 이용한 스프링 부트 자동 설정으로 처리할 수있다. 
+	https://www.baeldung.com/spring-security-5-oauth2-login#setup
+
+	spring.security.oauth2.client.registration.bael.authorization-grant-type=client_credentials
+	spring.security.oauth2.client.registration.bael.client-id=bael-client-id
+	spring.security.oauth2.client.registration.bael.client-secret=bael-secret
+	spring.security.oauth2.client.provider.bael.token-uri=http://localhost:8085/oauth/token
+
+-client_credentials 플로우로 리소스를 가져오는 데 필요한 설정은 이게 전부다.
+
+4.2. Using the WebClient
+
+-이 그랜트 타입을 엔드 유저 인터랙션이 없는 machine-to-machine communications 에 사용한다.
+
+-예를 들어 WebClient 를 이용해 보호되는 리소스를 가져오는 크론 잡을 생각해보자.
+ex)
+@Autowired
+private WebClient webClient;
+
+@Scheduled(fixedRate = 5000)
+public void logResourceServiceResponse() {
+
+    webClient.get()
+      .uri("http://localhost:8084/retrieve-resource")
+      .retrieve()
+      .bodyToMono(String.class)
+      .map(string 
+        -> "Retrieved using Client Credentials Grant Type: " + string)
+      .subscribe(logger::info);
+}
+
+4.3. Configuring the WebClient
+
+-다음으로 스케줄링 잡에 오토와이어한 웹클라이언트 인스턴스를 설정한다.
+ex)
+@Bean
+WebClient webClient(ReactiveClientRegistrationRepository clientRegistrations) {
+    ServerOAuth2AuthorizedClientExchangeFilterFunction oauth =
+      new ServerOAuth2AuthorizedClientExchangeFilterFunction(
+        clientRegistrations,
+        new UnAuthenticatedServerOAuth2AuthorizedClientRepository());
+    oauth.setDefaultClientRegistrationId("bael");
+    return WebClient.builder()
+      .filter(oauth)
+      .build();
+}
+
+-클라이언트 등록 리포지터리(client registration repository)는 스프링 부트가 자동으로 생성하고 컨텍스트에 추가해준다.
+
+-다음으로 봐야할 것은 여기서 UnAuthenticatedServerOAuth2AuthorizedClientRepository 인스턴스를 사용한다. 엔드유저가 프로세스에 참여하지 않는 machine-to-machine 커뮤니케이션이기 때문이. 마지막으로, bael client registration 을 기본으로 사용한다.
+
+-아니면 크론 잡에서 요청을 정의할 때 직접 명시해야 한다.
+ex)
+webClient.get()
+  .uri("http://localhost:8084/retrieve-resource")
+  .attributes(
+    ServerOAuth2AuthorizedClientExchangeFilterFunction
+      .clientRegistrationId("bael"))
+  .retrieve()
+  // ...
+
+4.4. Testing
+
+-DEBUG 로깅 레벨로 어플리케이션을 실행하면 스프링 시큐리티가 무엇을 요청하는지 볼 수 있다:
+ex)
+o.s.w.r.f.client.ExchangeFunctions:
+  HTTP POST http://localhost:8085/oauth/token
+o.s.http.codec.json.Jackson2JsonDecoder:
+  Decoded [{access_token=89cf72cd-183e-48a8-9d08-661584db4310,
+    token_type=bearer,
+    expires_in=41196,
+    scope=read
+    (truncated)...]
+o.s.w.r.f.client.ExchangeFunctions:
+  HTTP GET http://localhost:8084/retrieve-resource
+o.s.core.codec.StringDecoder:
+  Decoded "This is the resource!"
+c.b.w.c.service.WebClientChonJob:
+  We retrieved the following resource using Client Credentials Grant Type: This is the resource!
+
+
+-두번째로 태스크가 실행됐을 땐 앞에서 받은 토큰이 아직 만료되지 않아서 바로 리소스 요청을 한다.
+
+5. Spring Security 5 Support – Implementation Using the Authorization Code Flow
+
+-이 그랜트 타입은 보통 신뢰성 낮은(less-trusted) 서드파티 어플리케이션이 리소스에 접근해야 할 때 쓴다.
+
+5.1. Client and Provider Configurations
+
+-인증 코드 플로우를 써서 OAuth2 프로세스를 실행하려면 클라이언트 등록과 프로바이더 설정에 몇가지 프로퍼티를 추가해야 한다:
+ex)
+spring.security.oauth2.client.registration.bael.client-name=bael
+spring.security.oauth2.client.registration.bael.client-id=bael-client-id
+spring.security.oauth2.client.registration.bael.client-secret=bael-secret
+spring.security.oauth2.client.registration.bael.authorization-grant-type=authorization_code
+spring.security.oauth2.client.registration.bael.redirect-uri=http://localhost:8080/login/oauth2/code/bael
+spring.security.oauth2.client.provider.bael.token-uri=http://localhost:8085/oauth/token
+spring.security.oauth2.client.provider.bael.authorization-uri=http://localhost:8085/oauth/authorize
+spring.security.oauth2.client.provider.bael.user-info-uri=http://localhost:8084/user
+spring.security.oauth2.client.provider.bael.user-name-attribute=name
+
+-이전 섹션에서 쓴 프로퍼티 말고도 이번엔 다음을 추가해야 한다:
+	-인증 서버에서 인증을 받을 엔드 포인트
+	-사용자 정보를 포함하는 엔드포인트 URL
+	-인증 후 사용자 에이전트가 리다이렉트 될 어플리케이션의 엔드포인트 URL
+
+-물론 잘 알려진 프로바이더에 대해선 처음 둘은 지정할 필요가 필요없다.
+
+-리다이렉트 엔드포인트는 스프링 시큐리티가 자동으로 만들어준다.
+
+-기본으로 설정되는 URL 은 /[action]/oauth2/code/[registrationId] 로, 인가과 로그인 동작만 허용된다(무한루프를 피하기 위함). avoid an infinite loop).
+
+-이 엔드포인트는 다음을 책임진다:
+	-인증 코드를 쿼리 파라미터로 받기
+	-이를 사용해서 액세스 토큰 얻기
+	-Authorized Client 인스턴스 생성하기
+	-사용자 에이전트를 원래 엔드포인트로 리다이렉트하기
+
+5.2. HTTP Security Configurations
+
+-다음으로 SecurityWebFilterChain 을 설정해야 한다.
+
+-가장 흔한 시나리오는 스프링 시큐리티의 OAuth2 로그인 기능으로 유저를 인증하고 엔드포인트와 리소스에 대한 접근 권한을 주는 것이다.
+
+-그러려면, 단순히 oauth2Login 디렉티브를 ServerHttpSecurity 정의에 포함시키는 것만으로 어플리케이션을 OAuth2 클라이언트로 만들 수 있다.
+ex)
+@Bean
+public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
+    http.authorizeExchange()
+      .anyExchange()
+      .authenticated()
+      .and()
+      .oauth2Login();
+    return http.build();
+}
+
+5.3. Configuring the WebClient
+
+-이제 WebClient 인스턴스를 끼워넣자:
+ex)
+@Bean
+WebClient webClient(
+  ReactiveClientRegistrationRepository clientRegistrations,
+  ServerOAuth2AuthorizedClientRepository authorizedClients) {
+    ServerOAuth2AuthorizedClientExchangeFilterFunction oauth =
+      new ServerOAuth2AuthorizedClientExchangeFilterFunction(
+        clientRegistrations,
+        authorizedClients);
+    oauth.setDefaultOAuth2AuthorizedClient(true);
+    return WebClient.builder()
+      .filter(oauth)
+      .build();
+}
+
+-이번엔 클라이언트 등록 리포지터리(client registration repository)와 인가된 클라이언트 리포지터리(authorized client repository)를 컨텍스트에 함께 주입한다.
+
+-또한 setDefaultOAuth2AuthorizedClient 옵션을 활성화한다. 이렇게 하면 프레임워크는 스프링 시큐리티가 관리하는 Authentication 객체에서 클라이언트 정보를 가져온다.
+
+-모든 HTTP 요청이 액세스 토큰을 포함하게 되지만 이게 바람직한 동작은 아니라는 것을 알아두자.
+
+-다음으로 클라이언트가 구체적인 WebClient 트랜잭션을 사용하도록 하는 대안에 대해 알아보자.
+
+5.4. Using the WebClient
+
+-인가 코드(Authorization Code)는 사용자 에이전트가 리다이렉션해서 프로시저를 실행할 수 있어야 한다(ex: 브라우저).
+
+-그러므로 사용자가 어플리케이션과 인터랙트할 때 이 그랜트 타입을 쓸 수 있다. 보통은 HTTP 엔드포인트를 부른다.
+ex)
+@RestController
+public class ClientRestController {
+
+    @Autowired
+    WebClient webClient;
+
+    @GetMapping("/auth-code")
+    Mono<String> useOauthWithAuthCode() {
+        Mono<String> retrievedResource = webClient.get()
+          .uri("http://localhost:8084/retrieve-resource")
+          .retrieve()
+          .bodyToMono(String.class);
+        return retrievedResource.map(string ->
+          "We retrieved the following resource using Oauth: " + string);
+    }
+}
+
+5.5. Testing
+
+-마지막으로 엔드포인트를 부르고 무슨 일이 일어나는지 로그를 분석한다.
+
+-엔드포인트를 부르면 어플리케이션은 아직 인증되지 않았다는 것을 출력한다:
+ex)
+o.s.w.s.adapter.HttpWebHandlerAdapter: HTTP GET "/auth-code"
+...
+HTTP/1.1 302 Found
+Location: /oauth2/authorization/bael
+
+
+-어플리케이션 은 인가 서비스의 엔드포인트로 리다이렉트해서 프로바이더의 레지스트리에 있는 크레덴셜로 인증한다.(예제에선 bael-user/bael-password):
+ex)
+HTTP/1.1 302 Found
+Location: http://localhost:8085/oauth/authorize
+  ?response_type=code
+  &client_id=bael-client-id
+  &state=...
+  &redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Flogin%2Foauth2%2Fcode%2Fbael
+
+-인증가 끝나면 사용자 에이전트는 쿼리 파라미터 코드, 처음 보낸 상태 값(CSRF 공격을 피하기 위함)와 함께 리다이렉트 URI 로 되돌아간다:
+ex)
+o.s.w.s.adapter.HttpWebHandlerAdapter:HTTP GET "/login/oauth2/code/bael?code=...&state=...
+
+-이제 어플리케이션은 코드로 액세스 토큰을 얻는다:
+ex)
+o.s.w.r.f.client.ExchangeFunctions:HTTP POST http://localhost:8085/oauth/token
+
+-사용자 정보를 가져온다:
+ex)
+o.s.w.r.f.client.ExchangeFunctions:HTTP GET http://localhost:8084/user
+
+-그리고 사용자 에이전트를 원래 엔드포인트로 리다이렉트한다:
+ex)
+HTTP/1.1 302 Found
+Location: /auth-code
+
+-마지막으로 WebClient 인스턴스는 보호된 리소스를 성공적으로 요청할 수 있다:
+ex)
+o.s.w.r.f.client.ExchangeFunctions:HTTP GET http://localhost:8084/retrieve-resource
+o.s.w.r.f.client.ExchangeFunctions:Response 200 OK
+o.s.core.codec.StringDecoder :Decoded "This is the resource!"
+
+6. An Alternative – Client Registration in the Call
+
+-지금까지 setDefaultOAuth2AuthorizedClient 를 사용하면 어플리케이션이 클라이언트의 모든 요청에 액세스 토큰을 포함할 것임을 알아봤다.
+
+-이 커맨드를 설정에서 삭제하면, 요청을 정의할 때 클라이언트 등록을 직접적으로 지정해야 한다.
+
+-한 가지 방법은 클라이언트 크레덴셜 플로우에서 했던 것처럼 clientRegistrationId 를 사용하는 것이다.
+
+-Principal 을 인가된 클라이언트와 연관지었으니, @RegisteredOAuth2AuthorizedClient 어노테이션으로 OAuth2AuthorizedClient 인스턴스를 얻을 수 있다:
+ex)
+@GetMapping("/auth-code-annotated")
+Mono<String> useOauthWithAuthCodeAndAnnotation(
+  @RegisteredOAuth2AuthorizedClient("bael") OAuth2AuthorizedClient authorizedClient) {
+    Mono<String> retrievedResource = webClient.get()
+      .uri("http://localhost:8084/retrieve-resource")
+      .attributes(
+        ServerOAuth2AuthorizedClientExchangeFilterFunction.oauth2AuthorizedClient(authorizedClient))
+      .retrieve()
+      .bodyToMono(String.class);
+    return retrievedResource.map(string -> 
+      "Resource: " + string 
+        + " - Principal associated: " + authorizedClient.getPrincipalName() 
+        + " - Token will expire at: " + authorizedClient.getAccessToken()
+          .getExpiresAt());
+}
+
+
+7. Avoiding the OAuth2 Login Features
+
+-가장 흔한 시나리오는 OAuth2 인가 프로바이더에 의존해서 사용자가 어플리케이션에 로그인하도록 하는 것이다.
+
+-하지만 만약 이걸 하지 않고도 OAuth2 프로토콜로 보호되는 리소스에 액세스 하고 싶다면 설정을 수정해야 한다.
+
+-리다이렉트 URI 프로퍼티를 정의할 때 인가를 로그인 대신 수행할 수 있다.
+ex)
+spring.security.oauth2.client.registration.bael.redirect-uri=http://localhost:8080/login/oauth2/code/bael
+
+-또한 어플리케이션에서 Principal 을 생성할 때 쓰지 않을 것이므로 사용자 관련 프로퍼티들을 삭제할 수 있다.
+
+-SecurityWebFilterChain 을 oauth2Login 커맨드 대신 oauth2Client 를 포함해서 설정한다.
+
+-OAuth2 로그인을 사용하지 않더라도 여전히 사용자가 엔드포인트에 접근하기 전에 인증해야 한다. 이를 위해 formLogin 디렉티브도 추가한다:
+ex)
+@Bean
+public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
+    http.authorizeExchange()
+      .anyExchange()
+      .authenticated()
+      .and()
+      .oauth2Client()
+      .and()
+      .formLogin();
+    return http.build();
+}
+
+-이제 어플리케이션을 실행하고 /auth-code-annotated 엔드포인트에 접근해보자.
+
+-가장 먼저 폼 로그인을 통해 어플리케이션에 로그인해야 한다.
+
+-그리고 나서 어플리케이션은 인가 서비스 로그인으로 리다이렉트해서 리소스에 대한 권한을 주여한다.
+	-Note: 이걸 하고 나면 다시 불렀던 원래 엔드포인트로 리다이렉트되어 돌아가야 한다. 하지만 스프링 시큐리티는 루트 패스인 "/"로 보내는데 버그로 보인다. OAuth2 를 트리거한 요청의 다음 요청부터는 제대로 동작한다.
+
+-엔드포인트 응답에서 인가된 클라이언트가 bael-user 대신 bael-client-id 이름의 principal 과 연결되어 있는 것을 볼 수 있다.
+
+8. Spring Framework Support – Manual Approach
+
+-다 싫다면, 스프링 5는 Bearer 토큰 헤더를 리퀘스트에 쉽게 포함할 수 있는 하나의 OAuth2 관련 서비스 메서드를 제공한다. HttpHeaders#setBearerAuth 메서드다.
+
+-이걸로 어떻게 OAuth2 인증(OAuth2 dance)를 하고 보호된 리소스를 얻을 수 있는지 보자.
+
+-간단히 두 개의 HTTP 요청을 연쇄해야한다. 하나는 인가 서버로부터 인증 토큰을 가져오고, 다른 하나는 이 토큰으로 리소스를 가져온다:
+ex)
+@Autowired
+WebClient client;
+
+public Mono<String> obtainSecuredResource() {
+    String encodedClientData = 
+      Base64.getEncoder().encodeToString("bael-client-id:bael-secret".getBytes());
+    Mono<String> resource = client.post()
+      .uri("localhost:8085/oauth/token")
+      .header("Authorization", "Basic " + encodedClientData)
+      .body(BodyInserters.fromFormData("grant_type", "client_credentials"))
+      .retrieve()
+      .bodyToMono(JsonNode.class)
+      .flatMap(tokenResponse -> {
+          String accessTokenValue = tokenResponse.get("access_token")
+            .textValue();
+          return client.get()
+            .uri("localhost:8084/retrieve-resource")
+            .headers(h -> h.setBearerAuth(accessTokenValue))
+            .retrieve()
+            .bodyToMono(String.class);
+        });
+    return resource.map(res ->
+      "Retrieved the resource using a manual approach: " + res);
+}
+
+-이 예제를 통해 OAuth2 인가를 직접 하는게 얼마나 복잡한지(cumbersome) 알 수 있다.
+
+-실제 시나리오에선 이전 섹션처럼 그냥 스프링 시큐리티가 이 모든 것을 처리하도록 하는게 좋다.
+
+9. Conclusion
+
+-어떻게 어플리케이션을 OAuth2 클라이언트로 만들고, WebClient 를 설정해 보호된 자원을 완전한 리액티브로 가져오는 방법을 알아봤다.
+
+-스프링 시큐리티 5 OAuth2 메커니즘이 어떻게 동작하는지 알아봤다.
+
+https://github.com/eugenp/tutorials/tree/master/spring-reactive-modules/spring-reactive-oauth
+
+
+
+
+<Spring Security OAuth Login with WebFlux>
+https://www.baeldung.com/spring-oauth-login-webflux
+
+1. Overview
+
+-스프링 시큐리티는 WebFlux 의 OAuth 를 5.1.x GA 부터 지원한다.
+
+-OAuth2 로그인 지원을 이용하도록 WebFlux 어플리케이션을 구성하는 방법을 알아본다. 또한 WebClient 로 OAuth2 로 보호되는 자원에 접근하는 방법을 알아본다.
+
+-WebFlux 를 위한 OAuth 로그인 설정은 일반적인 웹 MVC 어플리케이션의 경우와 비슷하다.
+	-자세한 내용은 https://www.baeldung.com/spring-security-5-oauth2-login 참조
+
+2. Maven Configuration
+
+-의존성은 다음과 같다: spring-boot-starter-security, spring-boot-starter-webflux, spring-security-oauth2-client
+
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-security</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-webflux</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.security</groupId>
+    <artifactId>spring-security-oauth2-client</artifactId>
+</dependency>
+
+3. Main Controller
+
+-다음으로 홈 페이지에 사용자 이름을 출력하는 간단한 컨트롤러를 만든다.
+ex)
+@RestController
+public class MainController {
+    
+    @GetMapping("/")
+    public Mono<String> index(@AuthenticationPrincipal Mono<OAuth2User> oauth2User) {
+       return oauth2User
+        .map(OAuth2User::getName)
+        .map(name -> String.format("Hi, %s", name));
+    }
+}
+
+-OAuth2 클라이언트의 UserInfo 엔드포인트로부터 얻은 사용자 이름을 출력할 것이다.
+
+4. Login Using Google
+
+-어플리케이션이 Google 을 통해 로그인을 지원하도록 설정한다.
+
+-먼저 Google Developer Console 에서 새 프로젝트를 만든다.
+
+-이제 OAuth2 크레덴셜을 추가한다 (Create Credentials > OAuth Client ID).
+
+-이어서 "Authorized Redirect URIs"에 다음 주소를 추가한다:
+	http://localhost:8080/login/oauth2/code/google
+
+-그리고 나서 application.yml 이 클라이언트 ID 와 시크릿을 쓰도록 설정한다:
+ex)
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: YOUR_APP_CLIENT_ID
+            client-secret: YOUR_APP_CLIENT_SECRET
+
+-spring-security-oauth2-client 를 패스에 추가했으므로 어플리케이션은 보호된다.
+
+-사용자들은 이제 홈페이지에 접근하기 전에 구글 로그인을 하도록 리다이렉트된다.
+
+5. Login Using Auth Provider
+
+-어플리케이션이 커스텀 인가 서버로부터 로그인하도록 할 수도 있다.
+
+-다음 예제에선 다른 예제에서 만든 인가 서버를 사용하도록 한다.
+	https://www.baeldung.com/rest-api-spring-oauth2-angular
+
+-이번엔 ClientID 와 Client Secret 말고도 더 많은 프로퍼티를 설정해야 한다:
+ex)
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          custom:
+            client-id: fooClientIdPassword
+            client-secret: secret
+            scopes: read,foo
+            authorization-grant-type: authorization_code
+            redirect-uri-template: http://localhost:8080/login/oauth2/code/custom
+        provider:
+          custom:
+            authorization-uri: http://localhost:8081/spring-security-oauth-server/oauth/authorize
+            token-uri: http://localhost:8081/spring-security-oauth-server/oauth/token
+            user-info-uri: http://localhost:8088/spring-security-oauth-resource/users/extra
+            user-name-attribute: user_name
+
+
+-이번엔 OAuth2 클라이언트에 대해 scope, grant type, redirect URI 를 기술해야 한다. 또한 인가 서버의 authorization URI, token URI 를 기술해야 한다.
+
+-마지막으로 사용자 인증 상세 정보를 가져올 UserInfo 엔드포인트를 설정해야 한다.
+
+6. Security Configuration
+
+-기본적으로 스프링 시큐리티는 모든 경로를 보호한다. 따라서 OAuth 클라이언트가 하나만 있다면 이 클라이언트를 인가하고 로그인하도록 리다이렉트 된다.
+
+-만약 여러 개의 클라이언트가 등록된다면, 로그인 방법을 선택하도록 로그인 페이지가 자동으로 생성된다.
+
+-더 자세한 보안 설정을 원한다면 바꿀 수도 있다.
+ex)
+@EnableWebFluxSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityWebFilterChain configure(ServerHttpSecurity http) throws Exception {
+        return http.authorizeExchange()
+          .pathMatchers("/about").permitAll()
+          .anyExchange().authenticated()
+          .and().oauth2Login()
+          .and().build();
+    }
+}
+
+-예제에선 "/about"를 제외한 모든 경로를 보호했다.
+
+7. WebClient
+
+-OAuth2 로 사용자를 인증하는 것보다 더 나아갈 수도 있다. OAuth2AuthorizedClient 를 쓰면 WebClient 를 써서 OAuth2 로 보호된 자원에 접근할 수 있다.
+
+-WebClient 를 설정해보자:
+ex)
+@Bean
+public WebClient webClient(ReactiveClientRegistrationRepository clientRegistrationRepo, 
+  ServerOAuth2AuthorizedClientRepository authorizedClientRepo) {
+    ServerOAuth2AuthorizedClientExchangeFilterFunction filter = 
+      new ServerOAuth2AuthorizedClientExchangeFilterFunction(clientRegistrationRepo, authorizedClientRepo);
+    
+    return WebClient.builder().filter(filter).build();
+}
+
+-그러면 OAuth2 로 보호되는 자원을 가져올 수 있다.
+ex)
+@Autowired
+private WebClient webClient;
+
+@GetMapping("/foos/{id}")
+public Mono<Foo> getFooResource(@RegisteredOAuth2AuthorizedClient("custom") 
+  OAuth2AuthorizedClient client, @PathVariable final long id){
+    return webClient
+      .get()
+      .uri("http://localhost:8088/spring-security-oauth-resource/foos/{id}", id)
+      .attributes(oauth2AuthorizedClient(client))
+      .retrieve()
+      .bodyToMono(Foo.class); 
+}
+
+-OAuth2AuthorizedClient 의 AccessToken 을 사용해 원격 자원인 Foo 를 가져왔다.
+
+8. Conclusion
+
+-이번 예제에선 OAuth2 로그인 지원을 사용해 WebFlux 어플리케이션을 설정하고 WebClient 로 OAuth2 보호 자원에 접근하는 방법을 알아봤다.
+
+
+
+
+
+
+
+
+<Control the Session with Spring Security>
+https://www.baeldung.com/spring-security-session
+
+1. Overview
+
+-스프링 시큐리티가 HTTP 세션을 처리하는 방법에 대해 알아본다.
+
+-세션 타임아웃, 동시 세션 등을 다룬다.
+
+
+2. When Is the Session Created? 
+
+-언제 세션이 생성되고 스프링 시큐리티가 어떻게 처리할지를 조작할 수 있다:
+	-always: 세션이 없으면 항상 새로 만든다.
+	-ifRequired: 필요할 때만 만든다(기본값).
+	-never: 프레임워크는 절대 세션을 만들지 않지만, 이미 있을 때는 쓴다.
+	-stateless: 스프링 시큐리티가 어떤 세션도 만들거나 쓰지 않는다.
+
+ex) <http create-session="ifRequired">...</http>
+
+-자바 설정은 다음과 같다:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.sessionManagement()
+        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+    return http.build();
+}
+
+-이 설정은 스프링 시큐리티에만 영향을 주며, 전체 어플리케이션 대상이 아니다. 스프링 시큐리티가 세션을 만들지 않더라도 앱은 만들 수 있다.
+
+-기본적으로 스프링 시큐리티는 필요할 때 세션을 만든다: ifRequired
+
+-조금 더 무상태(stateless) 어플리케이션이라면 never 를 지정해서 스프링 시큐리티가 세션을 만들지 않게 할 수 있다. 하지만 어플리케이션이 세션을 만들었다면 스프링 시큐리티도 그걸 쓴다.
+
+-마지막으로, 가장 엄격한 세션 생성 옵션인 stateless 는 어떤 경우에도 세션을 생성하지 않도록 한다.
+
+-이는 스프링 3.1에 도입됐으며, 스프링 시큐리티 필터 체인의 일부, 주로 세션과 관련된 HttpSessionSecurityContextRepository, SessionManagementFilter, RequestCacheFilter 를 무시하도록 해준다.
+
+-이 메커니즘은 쿠키를 사용하지 않기 때문에 모든 요청은 매번 재인증 받아야한다.
+
+-이 무상태 아키텍처는 REST API 및 그 무상태성(Statelessness) 제약조건과 잘 들어맞는다. 또한 인증 메커니즘인 Basic 과 Digest Authentication 에도 잘 맞는다.
+
+3. Under the Hood
+
+-인증 프로세스를 시작하기 전에 스프링 시큐리티는 요청 사이의 시큐리티 컨텍스트를 저장하는 필터를 실행한다. 이게 SecurityContextPersistenceFilter 다.
+
+-컨텍스트는 기본적으로 HttpSessionSecurityContextRepository 전략에 따르며 HTTP 세션을 저장소로 쓴다.
+
+-stateless 속성이라면 NullSecurityContextRepository 로 대체되며 컨텍스트를 저장하기 위한 세션을 만들지도 사용하지도 않는다.
+
+
+4. Concurrent Session Control
+
+-이미 인증된 사용자가 다시 인증을 시도하면 어플리케이션은 그 이벤트를 여러가지 방식으로 처리할 수 있다. 활성화된 세션을 무효화하고 새 세션으로 인증하거나, 아니면 두 세션을 동시에 허용하는 것이다.
+
+-동시 세션 컨트롤을 지원하려면 가장 먼저 다음 리스너를 web.xml 에 추가해야 한다:
+ex)
+<listener>
+    <listener-class>
+      org.springframework.security.web.session.HttpSessionEventPublisher
+    </listener-class>
+</listener>
+
+-빈으로 정의할 수도 있다:
+ex)
+@Bean
+public HttpSessionEventPublisher httpSessionEventPublisher() {
+    return new HttpSessionEventPublisher();
+}
+
+-세션이 소멸됐을 때 스프링 시큐리티 세션 레지스트리가 알도록 하기 위해서 필요하다.
+
+-같은 사용자에 대해 여러 개의 동시 세션을 지원하려면 <session-management> 이 XML 설정에 필요하다:
+ex)
+<http ...>
+    <session-management>
+        <concurrency-control max-sessions="2" />
+    </session-management>
+</http>
+
+-자바로는 다음과 같다:
+ex)
+@Override
+protected void configure(HttpSecurity http) throws Exception {
+    http.sessionManagement().maximumSessions(2)
+}
+
+
+5. Session Timeout
+
+5.1. Handling the Session Timeout
+
+-세션이 타임아웃되고나서 사용자가 만료된 세션 id 로 요청을 보내면 네임스페이스로 설정할 수 있는 URL 로 리다이렉트된다:
+ex)
+<session-management>
+    <concurrency-control expired-url="/sessionExpired.html" ... />
+</session-management>
+
+-비슷하게 만약 사용자가 완전히 잘못된 id 를 쓰면 설정 가능한 URL 로 리다이렉트할 수 있다:
+ex)
+<session-management invalid-session-url="/invalidSession.html">
+    ...
+</session-management>
+
+-자바는 다음과 같다:
+ex)
+http.sessionManagement()
+  .expiredUrl("/sessionExpired.html")
+  .invalidSessionUrl("/invalidSession.html");
+
+5.2. Configure the Session Timeout With Spring Boot
+
+-임베디드 서버의 세션 타임아웃값은 프로퍼티로 간단히 설정할 수 있다:
+ex)
+server.servlet.session.timeout=15m
+
+-단위를 주지 않으면 스프링은 초로 간주한다.
+
+-이렇게 하면 세션은 15분동안 아무것도 하지 않고 있으면 만료된다. 이 시간이 지나면 잘못된 것으로 간주된다.
+
+-프로젝트가 Tomcat 을 쓸 경우 톰캣은 타임아웃을 분 단위로만(최소 1분) 지원한다.(ex: 170s => 2분)
+
+-마지막으로, Spring Session 이 비슷한 프로퍼티를 제공하지만(spring.session.timeout), 이를 명시하지 않을 경우 자동설정은 위에서 정한 값을 쓰게 된다.
+
+6. Prevent Using URL Parameters for Session Tracking
+
+-세션 정보를 URL 에 노출하는 것은 보안적으로 위험하다.
+
+-스프링 3.0부터 jsessionid 를 URL 에 포함시키는 로직을 <http> 네임스페이스에 disable-url-rewriting=true 를 지정해 비활성화할 수 있다.
+
+-Servlet 3.0부터 세션 트래킹 메커니즘도 web.xml 에 지정할 수 있다:
+
+<session-config>
+     <tracking-mode>COOKIE</tracking-mode>
+</session-config>
+
+-프로그래밍으론 다음과 같다:
+ex)
+servletContext.setSessionTrackingModes(EnumSet.of(SessionTrackingMode.COOKIE));
+
+-이렇게 하면 JSESSIONID 를 쿠키에 저장할지 URL 파라미터로 저장할지 정할 수 있다.
+
+7. Session Fixation Protection With Spring Security
+
+-프레임워크는 이미 존재하는 세션으로 사용자가 다시 인증할 때 처리를 이용해 Session Fixation 공격에 대응할 수 있다:
+ex)
+<session-management session-fixation-protection="migrateSession"> ...
+
+-자바 설정은 다음과 같다:
+ex)
+http.sessionManagement()
+  .sessionFixation().migrateSession()
+
+-기본적으로 스프링 시큐리티는 이 보안 설정을 활성화한다(migrateSession). 인증할 때 새 HTTP 세션이 생기면 기존 세션은 무효화되고 속성들은 복사된다.
+
+-두 가지 다른 옵션은 다음과 같다:
+	-none: 기존 세션이 무효화되지 않는다
+	-newSession: 새 세션을 만들며 기존 속성을 복사하지 않는다
+
+8. Secure Session Cookie
+
+-다음으로 세션 쿠키를 보호하는 방법을 알아보자.
+
+-httpOnly 와 secure 플래그들을 적용해서 세션 쿠키를 보호할 수 있다:
+	-httpOnly: true 면 브라우저 스크립트가 쿠키에 접근할 수 없게 된다
+	-secure: true 면 쿠키는 오직 HTTPS 연결로만 전송된다
+
+-web.xml 에 다음과 같이 지정할 수 있다:
+ex)
+<session-config>
+    <session-timeout>1</session-timeout>
+    <cookie-config>
+        <http-only>true</http-only>
+        <secure>true</secure>
+    </cookie-config>
+</session-config>
+
+-이 설정은 Java 서블렛 3부터 지원된다. 기본값은 http-only true, secure false 다.
+
+-자바 설정은 다음과 같다:
+ex)
+public class MainWebAppInitializer implements WebApplicationInitializer {
+    @Override
+    public void onStartup(ServletContext sc) throws ServletException {
+        // ...
+        sc.getSessionCookieConfig().setHttpOnly(true);        
+        sc.getSessionCookieConfig().setSecure(true);        
+    }
+}
+
+-스프링 부트라면 application.properties 에서 지정하면 된다:
+ex)
+server.servlet.session.cookie.http-only=true
+server.servlet.session.cookie.secure=true
+
+-필터로 수동으로 지정해도 된다:
+ex)
+public class SessionFilter implements Filter {
+    @Override
+    public void doFilter(
+      ServletRequest request, ServletResponse response, FilterChain chain)
+      throws IOException, ServletException {
+        HttpServletRequest req = (HttpServletRequest) request;
+        HttpServletResponse res = (HttpServletResponse) response;
+        Cookie[] allCookies = req.getCookies();
+        if (allCookies != null) {
+            Cookie session = 
+              Arrays.stream(allCookies).filter(x -> x.getName().equals("JSESSIONID"))
+                    .findFirst().orElse(null);
+
+            if (session != null) {
+                session.setHttpOnly(true);
+                session.setSecure(true);
+                res.addCookie(session);
+            }
+        }
+        chain.doFilter(req, res);
+    }
+}
+
+
+9. Working With the Session
+
+9.1. Session Scoped Beans
+
+-빈은 @Scope 어노테이션으로 세션 스코프로 정의할 수 있다:
+ex)
+@Component
+@Scope("session")
+public class Foo { .. }
+
+-XML 은 다음과 같다:
+ex)
+<bean id="foo" scope="session"/>
+
+-그러면 빈은 다른 빈에 주입될 수 있다:
+ex)
+@Autowired
+private Foo theFoo;
+
+-스프링은 새 빈을 HTTP 세션의 생명주기에 묶는다
+
+9.2. Injecting the Raw Session Into a Controller
+
+-HTTP 세션 자체도 컨트롤러 메서드에 직접 주입할 수 있다:
+ex)
+@RequestMapping(..)
+public void fooMethod(HttpSession session) {
+    session.setAttribute(Constants.FOO, new Foo());
+    //...
+    Foo foo = (Foo) session.getAttribute(Constants.FOO);
+}
+
+9.3. Obtaining the Raw Session
+
+-현재 HTTP 세션은 Servlet API 로 가져올 수 있다:
+ex)
+ServletRequestAttributes attr = (ServletRequestAttributes) 
+    RequestContextHolder.currentRequestAttributes();
+HttpSession session= attr.getRequest().getSession(true); // true == allow create
+
+10. Conclusion
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-web-mvc
+
+
+
+
+
+<Shared Secret Authentication in Spring Boot Application>
+https://www.baeldung.com/spring-boot-shared-secret-authentication
+
+1. Overview
+
+-인증는 안전한 마이크로서비스의 기초 요건이다. 여기선 서비스 사이 커뮤니케이션에서 어떻게 인증을 처리하는지에 대해 알아본다.
+
+2. Introduction to Custom Authentication
+
+-id 제공자나 패스워드 데이터베이스를 쓰는게 항상 가능한건 아니다. 프라이빗 마이크로서비스는 사용자 인터랙션이 없기 때문이다. 하지만 네트워크 보안에만 의지하지 않고 잘못된 요청으로부터 어플리케이션을 보호할 필요가 있다.
+
+-그런 시나리오에선 커스텀 공유 시크릿 헤더를 이용한 간단한 인증을 고안할 수 있다. 그럼 어플리케이션이 미리 정의된 요청 헤더를 이용해 요청을 검증할 것이다.
+
+-어플리케이션에 TLS 를 적용해 네트워크로 공유되는 시크릿을 보호할 수도 있다.
+
+-또한 헬스체크나 에러 엔드포인트처럼 몇몇 엔드포인트는 인증 없이도 접근할 수 있도록 보장해야 한다.
+
+3. Example Application
+
+-몇가지 REST API 를 이용해 마이크로서비스를 만들어보자.
+
+3.1. Maven Dependencies
+
+-몇가지 스프링 의존성을 이용해 스프링 부트 웹 프로젝트를 만들 것이다.
+
+-spring-boot-starter-web, spring-boot-starter-security, spring-boot-starter-test 를 포함한다:
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-security</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-test</artifactId>
+    <scope>test</scope>
+</dependency>
+
+
+3.2. Implement the REST Controllers
+
+-예제 어플리케이션에는 앤드포인트가 두개다. 하나는 공유 시크릿 헤더로 접근할 수 있고, 다른 하나는 네트워크의 모두가 접근할 수 있다.
+
+-먼저 APIController 클래스에 /hello 엔드포인트를 구현한다:
+ex)
+@GetMapping(path = "/api/hello")
+public String hello(){
+    return "hello";
+}
+
+-다음으로 HealthCheckController 클래스에서 /health 엔드포인트를 구현한다:
+ex)
+@GetMapping(path = "/health")
+public String getHealthStatus() {
+   return "OK";
+}
+
+4. Implement the Custom Authentication With Spring Security
+
+-스프링 시큐리티는 여러가지 사전 빌드된 필터 클래스로 인증을 구현한다. 또한 빌트인 필터 클래스를 오버라이드하거나 인증 프로바이더로 커스텀 솔루션을 구현할 수 있다.
+
+-여기선 AuthenticationFilter 를 필터 체인에 등록하도록 설정한다.
+
+4.1. Implement the Authentication Filter
+
+-헤더 기반 인증을 구현하려면 RequestHeaderAuthenticationFilter 클래스를 쓴다. RequestHeaderAuthenticationFilter 는 이미 인증된(pre-authenticated) 필터로 요청 헤더로부터 principal 을 얻는다. 사전 인증(pre-auth) 시나리오에서 인증의 증거(proof of authentication)를 역할(role)을 가진 사용자로 변환해야 한다.
+
+-RequestHeaderAuthenticationFilter 는 Principal 객체를 요청 헤더에 설정한다. 내부적으로 요청 헤더로부터 받은 Principal 과 Credential 을 이용해 PreAuthenticedAuthenticationToken 객체를 생성하고 인증 매니저로 토큰을 보낸다.
+
+-RequestHeaderAuthenticationFilter 빈을 SecurityConfig 클래스에 정의한다:
+ex)
+@Bean
+public RequestHeaderAuthenticationFilter requestHeaderAuthenticationFilter() {
+    RequestHeaderAuthenticationFilter filter = new RequestHeaderAuthenticationFilter();
+    filter.setPrincipalRequestHeader("x-auth-secret-key");
+    filter.setExceptionIfHeaderMissing(false);
+    filter.setRequiresAuthenticationRequestMatcher(new AntPathRequestMatcher("/api/**"));
+    filter.setAuthenticationManager(authenticationManager());
+
+    return filter;
+}
+
+-위 코드에서 x-auth-header-key 헤더가 Principal 객체로 추가된다. 또한 AuthenticationManager 객체는 실제 인증을 처리하도록 포함된다.
+
+-필터는 "/api/**" 경로의 엔드포인트들에 활성화된다.
+
+4.2. Setup the Authentication Manager
+
+-AuthenticationManager 를 생성하고 커스텀 AuthenticationProvider 오브젝트를 전달하자:
+ex)
+@Bean
+protected AuthenticationManager authenticationManager() {
+    return new ProviderManager(Collections.singletonList(requestHeaderAuthenticationProvider));
+}
+
+
+4.3. Configure the Authentication Provider
+
+-커스텀 인증 프로바이더를 구현하려면 AuthenticationProvider 인터페이스를 구현해야한다.
+
+-AuthenticationProvider 인터페이스에 정의된 authenticate 메서드를 오버라이드한다:
+ex)
+public class RequestHeaderAuthenticationProvider implements AuthenticationProvider {
+     
+    @Value("${api.auth.secret}")
+    private String apiAuthSecret;
+
+    @Override
+    public Authentication authenticate(Authentication authentication) throws AuthenticationException {
+        String authSecretKey = String.valueOf(authentication.getPrincipal());
+
+        if(StringUtils.isBlank(authSecretKey) || !authSecretKey.equals(apiAuthSecret) {
+            throw new BadCredentialsException("Bad Request Header Credentials");
+        }
+
+        return new PreAuthenticatedAuthenticationToken(authentication.getPrincipal(), null, new ArrayList<>());
+    }
+}
+
+-위 코드에서 authSecretkey 값은 Principal 과 매칭된다. 헤더가 올바르지 않으면 BadCredentialsException 익셉션을 던진다..
+
+-인증에 성공하면 완전히 인증된 PreAuthenticatedAuthenticationToken 객체를 리턴한다. PreAuthenticatedAuthenticationToken 객체는 역할 기반(role-based) 인가의 사용자로 취급된다.
+
+-또한 AuthenticationProvider 인터페이스에 정의된 supports 메서드도 오버라이드해야 한다:
+ex)
+@Override
+public boolean supports(Class<?> authentication) {
+    return authentication.equals(PreAuthenticatedAuthenticationToken.class);
+}
+
+-supports 메서드는 인증 프로바이더가 지원하는 Authentication 클래스 타입을 검사한다.
+
+4.4. Configure Filter With Spring Security
+
+-스프링 시큐리티를 활성화하려면 @EnableWebSecurity 어노테이션을 쓴다. 또한 SecurityFilterChain 객체를 만들어야 한다.
+
+-스프링 시큐리티는 기본적으로 CORS 와, CSRF 보호를 사용한다. 예제는 오직 내부 마이크로서비스에서만 액세스하기 때문에 CORS 와 CSRF 보호를 비활성화한다.
+
+-위의 RequestHeaderAuthenticationFilter 를 SecurityFilterChain 에 포함하자:
+ex)
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.cors().and()
+          .csrf()
+          .disable()
+          .sessionManagement()
+          .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+          .and()
+          .addFilterAfter(requestHeaderAuthenticationFilter(), HeaderWriterFilter.class)
+          .authorizeHttpRequests()
+          .antMatchers("/api/**").authenticated();
+
+        return http.build();
+    }
+}
+
+-이 어플리케이션에는 내부에서만 접근하기 때문에 세션 관리를 STATELESS 로 설정했다.
+
+4.5. Exclude Health Endpoint From Authentication
+
+-antMatcher 의 permitAll 메서드를 써서 모든 퍼블릭 엔드포인트를 인증/인가 대상에서 뺀다.
+
+-filterchain 메서드에서 /health 엔드포인트를 인증에서 제외해보자:
+ex)
+.antMatchers("/health").permitAll()
+.and()
+.exceptionHandling().authenticationEntryPoint((request, response, authException) ->
+  response.sendError(HttpServletResponse.SC_UNAUTHORIZED));
+
+-익셉션 핸들링은 authenticationEntryPoint 를 추가해서 401 Unauthorized status 를 리턴하도록 했다.
+
+5. Implement Integration Tests for the API
+
+-TestRestTemplate 에서 엔드포인트들에 대한 통합 테스트를 구현한다.
+
+-먼저 올바른 x-auth-secret-key 헤더를 포함해 /hello 엔드포인트에 접근하는 테스트를 만든다:
+ex)
+HttpHeaders headers = new HttpHeaders();
+headers.add("x-auth-secret-key", "test-secret");
+
+ResponseEntity<String> response = restTemplate.exchange(new URI("http://localhost:8080/app/api"),
+  HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+assertEquals(HttpStatus.OK, response.getStatusCode());
+assertEquals("hello", response.getBody());
+
+-다음으로 잘못된 헤더를 보내보자:
+ex)
+HttpHeaders headers = new HttpHeaders();
+headers.add("x-auth-secret-key", "invalid-secret");
+
+ResponseEntity<String> response = restTemplate.exchange(new URI("http://localhost:8080/app/api"),
+  HttpMethod.GET, new HttpEntity<>(headers), String.class);
+assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+
+-마지막으로 /health 엔드포인트에 아무런 헤더 없이 보내보자:
+ex)
+HttpHeaders headers = new HttpHeaders();
+ResponseEntity<String> response = restTemplate.exchange(new URI(HEALTH_CHECK_ENDPOINT),
+  HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+assertEquals(HttpStatus.OK, response.getStatusCode());
+assertEquals("OK", response.getBody());
+
+-인증는 필요한 엔드포인트에서만 일어나고 /health 는 인증 헤더 없이도 접근할 수 있다.
+
+6. Conclusion
+
+-커스텀 헤더와 공유 시크릿 인증로 서비스 사이 통신을 보호하는 방법을 알아봤다.
+
+-RequestHeaderAuthenticationFilter 와 커스텀 인증 프로바이더를 알아봤다.
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-web-boot-5
+
+
+
+
+<The Registration Process With Spring Security>
+https://www.baeldung.com/registration-with-spring-mvc-and-spring-security
+
+1. Overview
+In this tutorial, we’ll implement a basic registration process with Spring Security. We’ll be building on top of the concepts we explored in the previous article, where we looked at login.
+
+The goal here is to add a full registration process that allows a user to sign up, as well as validates and persists user data.
+
+Further reading:
+Servlet 3 Async Support with Spring MVC and Spring Security
+Quick intro to the Spring Security support for async requests in Spring MVC.
+Read more →
+Spring Security with Thymeleaf
+A quick guide to integrating Spring Security and Thymeleaf
+Read more →
+Spring Security - Cache Control Headers
+A guide to controlling HTTP cache control headers with Spring Security.
+Read more →
+2. The Registration Page
+First, we’ll implement a simple registration page displaying the following fields:
+
+name (first and last name)
+email
+password (and password confirmation field)
+The following example shows a simple registration.html page:
+
+Example 2.1.
+
+<html>
+<body>
+<h1 th:text="#{label.form.title}">form</h1>
+<form action="/" th:object="${user}" method="POST" enctype="utf8">
+    <div>
+        <label th:text="#{label.user.firstName}">first</label>
+        <input th:field="*{firstName}"/>
+        <p th:each="error: ${#fields.errors('firstName')}" 
+          th:text="${error}">Validation error</p>
+    </div>
+    <div>
+        <label th:text="#{label.user.lastName}">last</label>
+        <input th:field="*{lastName}"/>
+        <p th:each="error : ${#fields.errors('lastName')}" 
+          th:text="${error}">Validation error</p>
+    </div>
+    <div>
+        <label th:text="#{label.user.email}">email</label>
+        <input type="email" th:field="*{email}"/>
+        <p th:each="error : ${#fields.errors('email')}" 
+          th:text="${error}">Validation error</p>
+    </div>
+    <div>
+        <label th:text="#{label.user.password}">password</label>
+        <input type="password" th:field="*{password}"/>
+        <p th:each="error : ${#fields.errors('password')}" 
+          th:text="${error}">Validation error</p>
+    </div>
+    <div>
+        <label th:text="#{label.user.confirmPass}">confirm</label>
+        <input type="password" th:field="*{matchingPassword}"/>
+    </div>
+    <button type="submit" th:text="#{label.form.submit}">submit</button>
+</form>
+
+<a th:href="@{/login.html}" th:text="#{label.form.loginLink}">login</a>
+</body>
+</html>
+Copy
+3. The User DTO Object
+We need a Data Transfer Object to send all of the registration information to our Spring backend. The DTO object should have all the information we’ll require later on when we create and populate our User object:
+
+public class UserDto {
+    @NotNull
+    @NotEmpty
+    private String firstName;
+    
+    @NotNull
+    @NotEmpty
+    private String lastName;
+    
+    @NotNull
+    @NotEmpty
+    private String password;
+    private String matchingPassword;
+    
+    @NotNull
+    @NotEmpty
+    private String email;
+    
+    // standard getters and setters
+}
+Copy
+Note that we used standard javax.validation annotations on the fields of the DTO object. Later on, we’ll also implement our own custom validation annotations to validate the format of the email address, as well as the password confirmation (see Section 5).
+
+4. The Registration Controller 
+A Sign-Up link on the login page will take the user to the registration page. The back end for that page lives in the registration controller and is mapped to “/user/registration”:
+
+Example 4.1. The showRegistration Method
+
+@GetMapping("/user/registration")
+public String showRegistrationForm(WebRequest request, Model model) {
+    UserDto userDto = new UserDto();
+    model.addAttribute("user", userDto);
+    return "registration";
+}
+Copy
+When the controller receives the request “/user/registration,” it creates the new UserDto object, which backs the registration form, binds it, and returns.
+
+5. Validating Registration Data
+Next, we’ll look at the validations that the controller will perform when registering a new account:
+
+All required fields are filled (No empty or null fields).
+The email address is valid (well-formed).
+The password confirmation field matches the password field.
+The account doesn’t already exist.
+5.1. The Built-In Validation 
+For the simple checks, we’ll use the out of the box bean validation annotations on the DTO object. These are annotations like @NotNull, @NotEmpty, etc.
+
+Then, to trigger the validation process, we’ll simply annotate the object in the controller layer with the @Valid annotation:
+
+public ModelAndView registerUserAccount(@ModelAttribute("user") @Valid UserDto userDto,
+  HttpServletRequest request, Errors errors) {
+    //...
+}
+Copy
+5.2. Custom Validation to Check Email Validity
+Then we’ll validate the email address and make sure it’s well-formed. For this, we’ll build a custom validator, as well as a custom validation annotation; we’ll call it @ValidEmail.
+
+It’s important to note that we’re rolling our own custom annotation instead of Hibernate’s @Email because Hibernate considers the old intranet addresses format, myaddress@myserver, as valid (see Stackoverflow article), which isn’t good.
+
+So here’s the email validation annotation and the custom validator:
+
+Example 5.2.1. The Custom Annotation for Email Validation
+
+@Target({TYPE, FIELD, ANNOTATION_TYPE})
+@Retention(RUNTIME)
+@Constraint(validatedBy = EmailValidator.class)
+@Documented
+public @interface ValidEmail {
+    String message() default "Invalid email";
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
+}
+Copy
+Note that we defined the annotation at the FIELD level, since that’s where it applies conceptually.
+
+Example 5.2.2. The Custom EmailValidator:
+
+public class EmailValidator 
+  implements ConstraintValidator<ValidEmail, String> {
+    
+    private Pattern pattern;
+    private Matcher matcher;
+    private static final String EMAIL_PATTERN = "^[_A-Za-z0-9-+]+
+        (.[_A-Za-z0-9-]+)*@" + "[A-Za-z0-9-]+(.[A-Za-z0-9]+)*
+        (.[A-Za-z]{2,})$"; 
+    @Override
+    public void initialize(ValidEmail constraintAnnotation) {
+    }
+    @Override
+    public boolean isValid(String email, ConstraintValidatorContext context){
+        return (validateEmail(email));
+    } 
+    private boolean validateEmail(String email) {
+        pattern = Pattern.compile(EMAIL_PATTERN);
+        matcher = pattern.matcher(email);
+        return matcher.matches();
+    }
+}
+Copy
+Then we’ll use the new annotation on our UserDto implementation:
+
+@ValidEmail
+@NotNull
+@NotEmpty
+private String email;
+Copy
+5.3. Using Custom Validation for Password Confirmation
+We also need a custom annotation and validator to make sure that the password and matchingPassword fields match up:
+
+Example 5.3.1. The Custom Annotation for Validating Password Confirmation
+
+@Target({TYPE,ANNOTATION_TYPE})
+@Retention(RUNTIME)
+@Constraint(validatedBy = PasswordMatchesValidator.class)
+@Documented
+public @interface PasswordMatches {
+    String message() default "Passwords don't match";
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
+}
+Copy
+Note that the @Target annotation indicates that this is a TYPE level annotation. This is because we need the entire UserDto object to perform the validation.
+
+The custom validator that will be called by this annotation is shown below:
+
+Example 5.3.2. The PasswordMatchesValidator Custom Validator
+
+public class PasswordMatchesValidator
+  implements ConstraintValidator<PasswordMatches, Object> {
+    
+    @Override
+    public void initialize(PasswordMatches constraintAnnotation) {
+    }
+    @Override
+    public boolean isValid(Object obj, ConstraintValidatorContext context){
+        UserDto user = (UserDto) obj;
+        return user.getPassword().equals(user.getMatchingPassword());
+    }
+}
+Copy
+Then the @PasswordMatches annotation should be applied to our UserDto object:
+
+@PasswordMatches
+public class UserDto {
+    //...
+}
+Copy
+All custom validations are, of course, evaluated along with all standard annotations when the entire validation process runs.
+
+5.4. Check That the Account Doesn’t Already Exist
+The fourth check we’ll implement is verifying that the email account doesn’t already exist in the database.
+
+This is performed after the form has been validated, and it’s done with the help of the UserService implementation.
+
+Example 5.4.1. The Controller’s registerUserAccount Method Calls the UserService Object
+
+@PostMapping("/user/registration")
+public ModelAndView registerUserAccount(
+  @ModelAttribute("user") @Valid UserDto userDto,
+  HttpServletRequest request,
+  Errors errors) {
+    
+    try {
+        User registered = userService.registerNewUserAccount(userDto);
+    } catch (UserAlreadyExistException uaeEx) {
+        mav.addObject("message", "An account for that username/email already exists.");
+        return mav;
+    }
+
+    // rest of the implementation
+}
+Copy
+Example 5.4.2. UserService Checks for Duplicate Emails
+
+@Service
+@Transactional
+public class UserService implements IUserService {
+    @Autowired
+    private UserRepository repository;
+    
+    @Override
+    public User registerNewUserAccount(UserDto userDto) throws UserAlreadyExistException {
+        if (emailExists(userDto.getEmail())) {
+            throw new UserAlreadyExistException("There is an account with that email address: "
+              + userDto.getEmail());
+        }
+
+        // the rest of the registration operation
+    }
+    private boolean emailExists(String email) {
+        return userRepository.findByEmail(email) != null;
+    }
+}
+Copy
+The UserService relies on the UserRepository class to check if a user with a given email address already exists in the database.
+
+The actual implementation of the UserRepository in the persistence layer isn’t relevant for the current article; however, one quick way is to use Spring Data to generate the repository layer.
+
+6. Persisting Data and Finishing-Up Form Processing
+Next, we’ll implement the registration logic in our controller layer:
+
+Example 6.1. The RegisterAccount Method in the Controller
+
+@PostMapping("/user/registration")
+public ModelAndView registerUserAccount(
+  @ModelAttribute("user") @Valid UserDto userDto,
+  HttpServletRequest request,
+  Errors errors) {
+    
+    try {
+        User registered = userService.registerNewUserAccount(userDto);
+    } catch (UserAlreadyExistException uaeEx) {
+        mav.addObject("message", "An account for that username/email already exists.");
+        return mav;
+    }
+
+    return new ModelAndView("successRegister", "user", userDto);
+}
+Copy
+Things to notice in the code above:
+
+The controller is returning a ModelAndView object, which is the convenient class for sending model data (user) tied to the view.
+The controller will redirect to the registration form if there are any errors set at validation time.
+7. The UserService – Register Operation 
+Finally, we’ll finish the implementation of the registration operation in the UserService:
+
+Example 7.1. The IUserService Interface
+
+public interface IUserService {
+    User registerNewUserAccount(UserDto userDto);
+}
+Copy
+Example 7.2. The UserService Class
+
+@Service
+@Transactional
+public class UserService implements IUserService {
+    @Autowired
+    private UserRepository repository;
+    
+    @Override
+    public User registerNewUserAccount(UserDto userDto) throws UserAlreadyExistException {
+        if (emailExists(userDto.getEmail())) {
+            throw new UserAlreadyExistException("There is an account with that email address: "
+              + userDto.getEmail());
+        }
+
+        User user = new User();
+        user.setFirstName(userDto.getFirstName());
+        user.setLastName(userDto.getLastName());
+        user.setPassword(userDto.getPassword());
+        user.setEmail(userDto.getEmail());
+        user.setRoles(Arrays.asList("ROLE_USER"));
+
+        return repository.save(user);
+    }
+
+    private boolean emailExists(String email) {
+        return userRepository.findByEmail(email) != null;
+    }
+}
+Copy
+8. Loading User Details for Security Login
+In our previous article, the login used hard-coded credentials. We’ll change that by using the newly registered user information and credentials. Furthermore, we’ll implement a custom UserDetailsService to check the credentials for login from the persistence layer.
+
+8.1. The Custom UserDetailsService
+We’ll start with the custom user details service implementation:
+
+@Service
+@Transactional
+public class MyUserDetailsService implements UserDetailsService {
+ 
+    @Autowired
+    private UserRepository userRepository;
+    
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        User user = userRepository.findByEmail(email);
+        if (user == null) {
+            throw new UsernameNotFoundException("No user found with username: " + email);
+        }
+        boolean enabled = true;
+        boolean accountNonExpired = true;
+        boolean credentialsNonExpired = true;
+        boolean accountNonLocked = true;
+        
+        return new org.springframework.security.core.userdetails.User(
+          user.getEmail(), user.getPassword(), enabled, accountNonExpired,
+          credentialsNonExpired, accountNonLocked, getAuthorities(user.getRoles()));
+    }
+    
+    private static List<GrantedAuthority> getAuthorities (List<String> roles) {
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        for (String role : roles) {
+            authorities.add(new SimpleGrantedAuthority(role));
+        }
+        return authorities;
+    }
+}
+Copy
+8.2. Enable the New Authentication Provider 
+To enable the new user service in the Spring Security configuration, we’ll simply need to add a reference to the UserDetailsService inside the authentication-manager element, and add the UserDetailsService bean:
+
+Example 8.2. The Authentication Manager and the UserDetailsService
+
+<authentication-manager>
+    <authentication-provider user-service-ref="userDetailsService" />
+</authentication-manager>
+ 
+<beans:bean id="userDetailsService" class="com.baeldung.security.MyUserDetailsService" />
+Copy
+Another option is via Java configuration:
+
+@Autowired
+private MyUserDetailsService userDetailsService;
+
+@Override
+protected void configure(AuthenticationManagerBuilder auth) throws Exception {
+    auth.userDetailsService(userDetailsService);
+}
+Copy
+9. Conclusion
+In this article, we demonstrated a complete and almost production-ready registration process implemented with Spring Security and Spring MVC. Next, we’ll discuss the process of activating the newly registered account by verifying the email of the new user.
+
+The implementation of this Spring Security REST article can be found over on GitHub.
+
+<Spring Security – Roles and Privileges>
+https://www.baeldung.com/role-and-privilege-for-spring-security-registration
+
+1. Overview
+This tutorial continues the Registration with Spring Security series with a look at how to properly implement Roles and Privileges.
+
+Further reading:
+Intro to Spring Security Expressions
+Simple and practical guide to Spring Security Expressions.
+Read more →
+Introduction to Spring Method Security
+A guide to method-level security using the Spring Security framework.
+Read more →
+Spring Security - Redirect to the Previous URL After Login
+A short example of redirection after login in Spring Security
+Read more →
+2. User, Role and Privilege
+Let’s start with our entities. We have three main entities:
+
+The User
+The Role represents the high-level roles of the user in the system. Each role will have a set of low-level privileges.
+The Privilege represents a low-level, granular privilege/authority in the system.
+Here’s the user:
+
+@Entity
+public class User {
+ 
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private Long id;
+
+    private String firstName;
+    private String lastName;
+    private String email;
+    private String password;
+    private boolean enabled;
+    private boolean tokenExpired;
+
+    @ManyToMany 
+    @JoinTable( 
+        name = "users_roles", 
+        joinColumns = @JoinColumn(
+          name = "user_id", referencedColumnName = "id"), 
+        inverseJoinColumns = @JoinColumn(
+          name = "role_id", referencedColumnName = "id")) 
+    private Collection<Role> roles;
+}
+Copy
+As we can see, the user contains the roles as well as a few additional details that are necessary for a proper registration mechanism.
+
+Next, here’s the role:
+
+@Entity
+public class Role {
+ 
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private Long id;
+
+    private String name;
+    @ManyToMany(mappedBy = "roles")
+    private Collection<User> users;
+
+    @ManyToMany
+    @JoinTable(
+        name = "roles_privileges", 
+        joinColumns = @JoinColumn(
+          name = "role_id", referencedColumnName = "id"), 
+        inverseJoinColumns = @JoinColumn(
+          name = "privilege_id", referencedColumnName = "id"))
+    private Collection<Privilege> privileges;
+}
+Copy
+Finally, let’s look at the privilege:
+
+@Entity
+public class Privilege {
+ 
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private Long id;
+
+    private String name;
+
+    @ManyToMany(mappedBy = "privileges")
+    private Collection<Role> roles;
+}
+Copy
+As we can see, we’re considering both the User <-> Role as well as the Role <-> Privilege relationships to be many-to-many bidirectional.
+
+3. Setup Privileges and Roles
+Next, let’s focus on doing some early setup of the Privileges and Roles in the system.
+
+We’ll tie this to the startup of the application, and we’ll use an ApplicationListener on ContextRefreshedEvent to load our initial data on server start:
+
+@Component
+public class SetupDataLoader implements
+  ApplicationListener<ContextRefreshedEvent> {
+
+    boolean alreadySetup = false;
+
+    @Autowired
+    private UserRepository userRepository;
+ 
+    @Autowired
+    private RoleRepository roleRepository;
+ 
+    @Autowired
+    private PrivilegeRepository privilegeRepository;
+ 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+ 
+    @Override
+    @Transactional
+    public void onApplicationEvent(ContextRefreshedEvent event) {
+ 
+        if (alreadySetup)
+            return;
+        Privilege readPrivilege
+          = createPrivilegeIfNotFound("READ_PRIVILEGE");
+        Privilege writePrivilege
+          = createPrivilegeIfNotFound("WRITE_PRIVILEGE");
+ 
+        List<Privilege> adminPrivileges = Arrays.asList(
+          readPrivilege, writePrivilege);
+        createRoleIfNotFound("ROLE_ADMIN", adminPrivileges);
+        createRoleIfNotFound("ROLE_USER", Arrays.asList(readPrivilege));
+
+        Role adminRole = roleRepository.findByName("ROLE_ADMIN");
+        User user = new User();
+        user.setFirstName("Test");
+        user.setLastName("Test");
+        user.setPassword(passwordEncoder.encode("test"));
+        user.setEmail("test@test.com");
+        user.setRoles(Arrays.asList(adminRole));
+        user.setEnabled(true);
+        userRepository.save(user);
+
+        alreadySetup = true;
+    }
+
+    @Transactional
+    Privilege createPrivilegeIfNotFound(String name) {
+ 
+        Privilege privilege = privilegeRepository.findByName(name);
+        if (privilege == null) {
+            privilege = new Privilege(name);
+            privilegeRepository.save(privilege);
+        }
+        return privilege;
+    }
+
+    @Transactional
+    Role createRoleIfNotFound(
+      String name, Collection<Privilege> privileges) {
+ 
+        Role role = roleRepository.findByName(name);
+        if (role == null) {
+            role = new Role(name);
+            role.setPrivileges(privileges);
+            roleRepository.save(role);
+        }
+        return role;
+    }
+}
+Copy
+So, what’s happening during this simple setup code? Nothing complicated:
+
+We’re creating the privileges.
+Then we’re creating the roles and assigning the privileges to them.
+Finally, we’re creating a user and assigning a role to it.
+Note how we’re using an alreadySetup flag to determine if the setup needs to run or not. This is simply because the ContextRefreshedEvent may be fired multiple times depending on how many contexts we have configured in our application. And we only want to run the setup once.
+
+Two quick notes here. We’ll first look at terminology. We’re using the Privilege – Role terms here. But in Spring, these are slightly different. In Spring, our Privilege is referred to as Role and also as a (granted) authority, which is slightly confusing.
+
+This is not a problem for the implementation of course, but it’s definitely worth noting.
+
+Second, these Spring Roles (our Privileges) need a prefix. By default, that prefix is “ROLE”, but it can be changed. We’re not using that prefix here, just to keep things simple, but keep in mind that it will be required if we’re not explicitly changing it.
+
+4. Custom UserDetailsService
+Now let’s check out the authentication process.
+
+We’re going to see how to retrieve the user within our custom UserDetailsService and how to map the right set of authorities from the roles and privileges the user has assigned:
+
+@Service("userDetailsService")
+@Transactional
+public class MyUserDetailsService implements UserDetailsService {
+
+    @Autowired
+    private UserRepository userRepository;
+ 
+    @Autowired
+    private IUserService service;
+ 
+    @Autowired
+    private MessageSource messages;
+ 
+    @Autowired
+    private RoleRepository roleRepository;
+
+    @Override
+    public UserDetails loadUserByUsername(String email)
+      throws UsernameNotFoundException {
+ 
+        User user = userRepository.findByEmail(email);
+        if (user == null) {
+            return new org.springframework.security.core.userdetails.User(
+              " ", " ", true, true, true, true, 
+              getAuthorities(Arrays.asList(
+                roleRepository.findByName("ROLE_USER"))));
+        }
+
+        return new org.springframework.security.core.userdetails.User(
+          user.getEmail(), user.getPassword(), user.isEnabled(), true, true, 
+          true, getAuthorities(user.getRoles()));
+    }
+
+    private Collection<? extends GrantedAuthority> getAuthorities(
+      Collection<Role> roles) {
+ 
+        return getGrantedAuthorities(getPrivileges(roles));
+    }
+
+    private List<String> getPrivileges(Collection<Role> roles) {
+ 
+        List<String> privileges = new ArrayList<>();
+        List<Privilege> collection = new ArrayList<>();
+        for (Role role : roles) {
+            privileges.add(role.getName());
+            collection.addAll(role.getPrivileges());
+        }
+        for (Privilege item : collection) {
+            privileges.add(item.getName());
+        }
+        return privileges;
+    }
+
+    private List<GrantedAuthority> getGrantedAuthorities(List<String> privileges) {
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        for (String privilege : privileges) {
+            authorities.add(new SimpleGrantedAuthority(privilege));
+        }
+        return authorities;
+    }
+}
+Copy
+The interesting thing to follow here is how the Privileges (and Roles) are mapped to GrantedAuthority entities.
+
+This mapping makes the entire security configuration highly flexible and powerful. We can mix and match roles and privileges as granular as necessary, and at the end, they’ll be correctly mapped to authorities and returned back to the framework.
+
+5. Role Hierarchy
+Additionally, let’s organize our roles into hierarchies.
+
+We’ve seen how to implement role-based access control by mapping privileges to roles. This allows us to assign a single role to a user rather than having to assign all the individual privileges.
+
+However, as the number of roles increases, users might require multiple roles, leading to role explosion:
+
+role explosion
+To overcome this, we can use Spring Security’s role hierarchies:
+
+role-h
+Assigning the role ADMIN automatically gives the user the privileges of both the STAFF and USER roles.
+
+However, a user with the role STAFF can only perform STAFF and USER role actions.
+
+Let’s create this hierarchy in Spring Security by simply exposing a bean of type RoleHierarchy:
+
+@Bean
+public RoleHierarchy roleHierarchy() {
+    RoleHierarchyImpl roleHierarchy = new RoleHierarchyImpl();
+    String hierarchy = "ROLE_ADMIN > ROLE_STAFF \n ROLE_STAFF > ROLE_USER";
+    roleHierarchy.setHierarchy(hierarchy);
+    return roleHierarchy;
+}
+Copy
+We use the > symbol in the expression to define the role hierarchy. Here, we’ve configured the role ADMIN to include the role STAFF, which in turn includes the role USER.
+
+To include this role hierarchy in Spring Web Expressions, we add the roleHierarchy instance to the WebSecurityExpressionHandler:
+
+@Bean
+public DefaultWebSecurityExpressionHandler customWebSecurityExpressionHandler() {
+    DefaultWebSecurityExpressionHandler expressionHandler = new DefaultWebSecurityExpressionHandler();
+    expressionHandler.setRoleHierarchy(roleHierarchy());
+    return expressionHandler;
+}
+Copy
+Finally, add  the expressionHandler into http.authorizeRequests():
+
+@Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.csrf()
+            .disable()
+            .authorizeRequests()
+                .expressionHandler(webSecurityExpressionHandler())
+                .antMatchers(HttpMethod.GET, "/roleHierarchy")
+                .hasRole("STAFF")
+    ...
+}
+Copy
+The endpoint /roleHierarchy is protected with ROLE_STAFF in order to prove that the webSecurityExpressionHandler is working.
+
+As we can see, role hierarchies are a great way to reduce the number of roles and authorities we need to add to a user.
+
+6. User Registration
+Finally, let’s take a look at registration for a new user.
+
+We’ve seen how setup goes about creating the User and assigning Roles (and Privileges) to it.
+
+Let’s now take a look at how this needs to be done during registration of a new user:
+
+@Override
+public User registerNewUserAccount(UserDto accountDto) throws EmailExistsException {
+ 
+    if (emailExist(accountDto.getEmail())) {
+        throw new EmailExistsException
+          ("There is an account with that email adress: " + accountDto.getEmail());
+    }
+    User user = new User();
+
+    user.setFirstName(accountDto.getFirstName());
+    user.setLastName(accountDto.getLastName());
+    user.setPassword(passwordEncoder.encode(accountDto.getPassword()));
+    user.setEmail(accountDto.getEmail());
+
+    user.setRoles(Arrays.asList(roleRepository.findByName("ROLE_USER")));
+    return repository.save(user);
+}
+Copy
+In this simple implementation, since we’re assuming that a standard user is being registered, we’re assigning it the ROLE_USER role.
+
+Of course, more complex logic can easily be implemented in the same way, either by having multiple, hard-coded registration methods or by allowing the client to send the type of user that’s being registered.
+
+7. Conclusion
+In this article, we illustrated how to implement Roles and Privileges with JPA, for a Spring Security-backed system.
+
+We also configured a role hierarchy to simplify our access control configuration.
+
+The full implementation of this Registration with Spring Security tutorial can be found over on GitHub.
+
+https://github.com/Baeldung/spring-security-registration
+
+
+
+
+<Spring Security – security none, filters none, access permitAll>
+https://www.baeldung.com/security-none-filters-none-access-permitAll
+
+1. Overview
+
+-스프링 시큐리티에는 특정 리퀘스트 패턴을 보호하지 않고 모든 접근이 가능하도록 하는 여러 메커니즘이 있다. 해당 경로에 시큐리티 필터를 아예 적용하지 않거나, 아니면 필터는 적용하되 접근을 허용하는 방식이다.
+
+2. access="permitAll"
+
+-<intercept-url> 엘리먼트에 access="permitAll"을 지정하면 해당 경로에 대한 모든 요청을 허용한다:
+ex)
+<intercept-url pattern="/login*" access="permitAll" />
+
+-자바
+ex)
+http.authorizeRequests().antMatchers("/login*").permitAll();
+
+-이 경우 시큐리티 필터를 비활성화하지 않는다. 따라서 스프링 시큐리티 관련 기능은 계속 동작한다.
+
+4. security=”none”
+
+-스프링 3.1 은 filters="none"을 security="none"으로 대체했다.
+
+-스코프도 바뀌어서 <intercept-url> 엘리먼트 레벨이 아니다. 대신 스프링 3.1은 <http> 엘리먼트를 여러개 정의할 수 있으며, 각각 고유한 시큐리티 필터 체인 설정을 가질 수 있다. 새로운 시큐리티 속성은 이제 <http> 엘리먼트 레벨에 들어간다.
+ex)
+<http pattern="/resources/**" security="none"/>
+
+-자바
+ex)
+web.ignoring().antMatchers("/resources/**");
+
+-이 경우 해당 패스로의 요청에 대해 시큐리티 필터 체인을 완전히 비활성화하므로, 해당 요청을 처리할 때 스프링 시큐리티의 모든 기능은 사용할 수 없다.
+
+-위와 같은 경우 정적인 자원에 접근하니 아무런 처리가 필요없어서 괜찮다. 하지만 요청이 프로그래밍으로 처리된다면 시큐리티 기능(requires-channel, 현재 사용자 접근, 시큐리티 메서드 콜) 등은 아예 사용할 수 없다.
+
+-같은 이유로 security="none"일 때 다른 <http> 엘리먼트를 추가해봤자 모두 무시되니 의미가 없다.
+
+-access='IS_AUTHENTICATED_ANONYMOUSLY'로 익명의 접근을 허용할 수 있다.
+
+5. Caveats for security=”none”
+
+-Caveat(경고)
+
+-<http>를 여러개 쓸 때 그중 몇개를 security="none"으로 한다면 엘리먼트가 정의된 순서가 중요하다. 특정한 <http> 패스를 먼저 두고, 포괄적인 패턴을 맨 마지막에 둬야 한다.
+
+-<http> 엘리먼트에 패턴을 명시하지 않으면 기본적으로 포괄적인 매칭 패턴인 "/**" 가 되므로 맨 마지막에 둬야 한다. 순서가 올바르지 않으면 시큐리티 필터 체인 생성에 실패한다:
+
+Caused by: java.lang.IllegalArgumentException: A universal match pattern ('/**') 
+is defined  before other patterns in the filter chain, causing them to be ignored. 
+Please check the ordering in your <security:http> namespace or FilterChainProxy bean configuration
+	at o.s.s.c.h.DefaultFilterChainValidator.checkPathOrder(DefaultFilterChainValidator.java:49)
+	at o.s.s.c.h.DefaultFilterChainValidator.validate(DefaultFilterChainValidator.java:39)
+
+6. Conclusion
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-web-mvc
+
+
+
+
+<What Is OncePerRequestFilter?>
+https://www.baeldung.com/spring-onceperrequestfilter
+
+1. Overview
+
+-스프링의 특별한 타입 필터인 OncePerRequestFilter 와 사용례를 알아본다.
+
+2. What Is OncePerRequestFilter?
+
+-Filter 는 서블릿 실행의 전이나 후에 불릴 수 있다. 요청이 서블릿으로 들어오면 RequestDispatcher 는 다른 서블릿으로 전달할 수 있다. 다른 서블릿이 같은 필터를 사용하고 있을 수도 있는데, 그렇다면 같은 필터가 여러번 불리게 된다.
+
+-하지만 특정 필터는 요청 당 한번만 불리게 보장하고 싶을 수도 있다. 일반적인 예시는 스프링 시큐리티를 사용할 때로, 요청이 필터 체인을 거칠 때 인증는 요청마다 한번만 처리해야 한다.
+
+-이럴 때 OncePerRequestFilter 를 쓴다. 스프링은 들어온 요청에 대해 OncePerRequestFilter 가 한번만 실행되는 것을 보장한다.
+
+3. Using OncePerRequestFilter for Synchronous Requests
+
+-예제를 보자. OncePerRequestFilter 를 상속하는 AuthenticationFilter 를 만들고 doFilterInternal() 메서드를 오버라이드한다:
+ex)
+public class AuthenticationFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+      FilterChain filterChain) throws ServletException, IOException {
+        String usrName = request.getHeader(“userName”);
+        logger.info("Successfully authenticated user  " +
+                userName);
+        filterChain.doFilter(request, response);
+    }
+}
+
+-OncePerRequestFilter 는 HTTP 요청만 지원하기 때문에 필터를 구현할 때 요청과 응답 객체를 캐스팅할 필요는 없다.
+
+4. Using OncePerRequestFilter for Asynchronous Requests
+
+-OncePerRequestFilter 는 기본적으로 비동기 요청에 대해선 적용되지 않는다. 사용하려면 shouldNotFilterAsyncDispatch()와 shouldNotFilterErrorDispatch() 메서드를 오버라이드해야 한다.
+
+-필터를 최초 요청 스레드에만 적용하고 비동기 디스패치로 생성된 추가적인 스레드에는 적용하지 말아야 할 때도 있다. 다른 경우, 모든 추가적인 스레드에도 최소 한번 적용해야 할 때도 있다. 그런 경우 shouldNotFilterAsyncDispatch() 메서드를 오버라이드해야 한다.
+
+-shouldNotFilterAsyncDispatch() 메서드가 true 를 리턴하면 필터는 이후의 비동기 디스패치에는 불리지 않는다. 하지만 false 를 리턴한다면 모든 비동기 디스패치에 대해 스레드마다 단 한번 적용된다.
+
+-비슷하게 shouldNotFilterErrorDispatch()를 오버라이드해 true 나 false 를 리턴하도록 해서 오류 디스패치들에도 적용할지를 정할 수 있다:
+ex)
+@Component
+public class AuthenticationFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+      FilterChain filterChain) throws ServletException, IOException {
+        String usrName = request.getHeader("userName");
+        logger.info("Successfully authenticated user  " +
+          usrName);
+        filterChain.doFilter(request, response);
+    }
+
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        return false;
+    }
+
+    @Override
+    protected boolean shouldNotFilterErrorDispatch() {
+        return false;
+    }
+}
+
+5. Conditionally Skipping Requests
+
+-shouldNotFilter()를 오버라이드해서 필터를 조건에 따라 몇가지 요청에만 적용하고 나머지는 제외할 수 있다:
+ex)
+@Override
+protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+    return Boolean.TRUE.equals(request.getAttribute(SHOULD_NOT_FILTER));
+}
+
+
+6. Quick Example
+
+-OncePerRequestFilter 의 예제.
+
+-스프링의 DeferredResult 를 통해 요청을 비동기로 처리하는 컨트롤러를 정의한다:
+ex)
+@Controller
+public class HelloController  {
+    @GetMapping(path = "/greeting")
+    public DeferredResult<String> hello(HttpServletResponse response) throws Exception {
+        DeferredResult<String> deferredResult = new DeferredResult<>();
+        executorService.submit(() -> perform(deferredResult));
+        return deferredResult;
+    }
+    private void perform(DeferredResult<String> dr) {
+        // some processing 
+        dr.setResult("OK");
+    }
+}
+
+-요청을 비동기로 처리할 때, 두 스레드는 모두 같은 필터 체인을 거친다. 결과적으로 필터 체인은 두번 불린다. 처음은 컨테이너 스레드가 요청을 처리할 때, 다음은 비동기 디스패처가 끝날 때다. 비동기 처리가 끝나면 응답이 클라이언트로 리턴된다.
+
+-이제 OncePerRequestFilter 를 구현한 Filter 를 정의하자:
+ex)
+@Component
+public class MyOncePerRequestFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, 
+      FilterChain filterChain) throws ServletException, IOException {
+        logger.info("Inside Once Per Request Filter originated by request {}", request.getRequestURI());
+        filterChain.doFilter(request, response);
+    }
+
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        return true;
+    }
+}
+
+
+-위 코드에선 의도적으로 shouldNotFilterAsyncDispatch()가 true 를 리턴하게 했다. 그렇게 해서 필터가 컨테이너 스레드에 대해 단 한번만 불리고 후속 비동기 스레드에는 불리지 않는 것을 확인한다.
+
+-엔드포인트에 요청해 내용을 확인하자:
+ex)
+curl -X GET http://localhost:8082/greeting 
+Copy
+Output:
+
+10:23:24.175 [http-nio-8082-exec-1] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+10:23:24.175 [http-nio-8082-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+10:23:24.176 [http-nio-8082-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 1 ms
+10:23:26.814 [http-nio-8082-exec-1] INFO  c.b.O.MyOncePerRequestFilter - Inside OncePer Request Filter originated by request /greeting
+
+-이제 요청과 비동기 디스패치 모두가 필터를 부르는 경우를 보자. shouldNotFilterAsyncDispatch() 가 false 를 리턴하도록 오버라이드하면 된다:
+ex)
+@Override
+protected boolean shouldNotFilterAsyncDispatch() {
+    return false;
+}
+
+Output:
+
+2:53.616 [http-nio-8082-exec-1] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+10:32:53.616 [http-nio-8082-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+10:32:53.617 [http-nio-8082-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 1 ms
+10:32:53.633 [http-nio-8082-exec-1] INFO  c.b.O.MyOncePerRequestFilter - Inside OncePer Request Filter originated by request /greeting
+10:32:53.663 [http-nio-8082-exec-2] INFO  c.b.O.MyOncePerRequestFilter - Inside OncePer Request Filter originated by request /greeting
+
+-출력으로부터 필터가 두 번 불렸다는 것을 알 수 있다. 한번은 컨테이너 스레드, 다른 한번은 다른 스레드다.
+
+7. Conclusion
+
+-OncePerRequestFilter 의 활용법에 대해 알아봤다.
+
+https://github.com/eugenp/tutorials/tree/master/spring-boot-modules/spring-boot-basic-customization-2
+
+
+
+<Decode a JWT Token in Java>
+https://www.baeldung.com/java-jwt-token-decode
+
+1. Overview
+
+-JSON Web Token(JWT)은 REST API 보안에 자주 쓰인다. 토큰은 Spring Security OAuth 같은 프레임워크에서 파싱을 지원하지만, 직접 처리해야 할 때도 있다.
+
+-JWT 를 디코드하고 진실성(integrity)을 검증해보자.
+
+2. Structure of a JWT
+
+-먼저 JWT 의 구조를 알아보자:
+	-헤더(header)
+	-페이로드(payload(바디, body))
+	-서명(signature)
+
+-서명은 옵션이다. JWT 에는 헤더와 페이로드만 있어도 유효하다. 하지만 보안 인가를 위해 서명을 헤더와 페이로드의 내용을 검증하는 용도로 쓸 수 있다.
+
+-섹션들은 base64 인코딩된 문자열(base64url-encoded string)이며 점(.)으로 구분된다. 디자인 면에서 누구든 jwt 를 해독해 헤더와 페이로드를 볼 수 있다. 하지만 서명을 만들어 토큰의 진실성을 검증하려면 비밀키가 필요하다.
+
+-가장 일반적으로 jwt 는 사용자의 클레임(claim)을 포함한다. 클레임은 사용자에 대한 데이터를 표현해서 API 는 클레임으로 토큰을 제공하는 사용자에게 권한을 주거나 사용자를 추적할 수 있다. 토큰을 해독하면 어플리케이션이 데이터를 사용하고, 인가를 통해 어플리케이션은 jwt 가 신뢰할 수 있는 소스로부터 생성됐다는 것을 믿을 수 있다.
+
+-자바에서 토큰을 해독하고 검증하는 것을 방법을 알아보자.
+
+3. Decoding a JWT
+
+-토큰은 빌트인 자바 함수로 해독할 수 있다.
+
+-먼저 토큰을 섹션별로 나눠보자:
+ex)
+String[] chunks = token.split("\\.");
+
+-위 정규표현식은 와일드카드 .을 이스케이프 처리하기 위해 \를 썼다.
+
+-청크 배열은 jwt 구조에 따라 2개 또는 3개 원소 배열로 이뤄진다.
+
+-다음으로 헤더와 페이로드를 base64url 디코더로 해독해보자:
+ex)
+Base64.Decoder decoder = Base64.getUrlDecoder();
+
+String header = new String(decoder.decode(chunks[0]));
+String payload = new String(decoder.decode(chunks[1]));
+
+-이 코드에 jwt 를 줘서 실행해보자. 결과는 온라인 디코더로 비교한다:
+ex)
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkJhZWxkdW5nIFVzZXIiLCJpYXQiOjE1MTYyMzkwMjJ9.qH7Zj_m3kY69kxhaQXTa-ivIpytKXXjZc1ZSmapZnGE
+
+-결과는 해독된 헤더와 페이로드다:
+ex)
+{"alg":"HS256","typ":"JWT"}{"sub":"1234567890","name":"Baeldung User","iat":1516239022}
+
+-jwt 가 헤더와 페이로드 섹션만 정의한다면 결과를 성공적으로 해독한 것이다.
+
+
+4. Verifying JWT
+
+-다음으로 서명을 이용해서 헤더와 페이로드의 진실성을 검증해보자.
+
+4.1. Dependencies
+
+-검증을 위해선 jjwt 의존성을 추가한다:
+ex)
+<dependency>
+    <groupId>io.jsonwebtoken</groupId>
+    <artifactId>jjwt</artifactId>
+    <version>0.7.0</version>
+</dependency>
+
+-0.7.0 버전 이상이 필요하다.
+
+4.2. Configuring Signature Algorithm and Key Specification
+
+-페이로드와 헤더를 검증하려면, 토큰에 서명할 때 쓴 서명 알고리즘과 비밀 키가 필요하다:
+ex)
+SignatureAlgorithm sa = SignatureAlgorithm.HS256;
+SecretKeySpec secretKeySpec = new SecretKeySpec(secretKey.getBytes(), sa.getJcaName());
+
+-예제에선 서명 알고리즘을 HS256 로 하드코딩했다. 하지만 헤더 JSON 을 해독하고 alg 필드를 읽어서 이 값을 알아낼 수도 있다.
+
+-변수 secretKey 는 비밀키의 스트링 표현이다. 필요하다며 이 값을 설정이나 jwt 를 요청한 서비스가 노출한 REST API 로부터 받아올 수 있다.
+
+4.3. Performing the Verification
+
+
+-알고리즘과 비밀키가 있으니 검증을 할 수 있다.
+
+-헤더와 페이로드를 . 딜리미터로 이어서 서명 없는 jwt 로 다시 합쳐보자.
+ex)
+String tokenWithoutSignature = chunks[0] + "." + chunks[1];
+String signature = chunks[2];
+
+-이제 서명 없는 토큰과 서명이 있다. 라이브러리를 이용해 검증해보자:
+ex)
+DefaultJwtSignatureValidator validator = new DefaultJwtSignatureValidator(sa, secretKeySpec);
+
+if (!validator.isValid(tokenWithoutSignature, signature)) {
+    throw new Exception("Could not verify JWT token integrity!");
+}
+
+-먼저 validator 를 알고리즘과 비밀 키로 만들었다. 다음으로 서명 없는 토큰 데이터와 서명을 줬다.
+
+-그러면 validator 서명을 새로 만들고 받은 서명과 비교한다. provided signature. 만약 둘이 같다면 헤더와 페이로드의 진실성을 검증한 것이다.
+
+5. Conclusion
+
+-JWT 구조와 JSON 으로 디코딩 하는 방법을 알아봤다.
+
+-라이브러리를 이용해 서명, 알고리즘, 비밀키로 토큰의 진실성을 검증했다.
+
+https://github.com/eugenp/tutorials/tree/master/security-modules/jjwt
+
+
+
+<Customizing Authorization and Token Requests with Spring Security 5.1 Client>
+https://www.baeldung.com/spring-security-custom-oauth-requests
+
+1. Overview
+
+-OAuth2 API 는 표준에서 조금 커스터마이즈해야 할 때도 있다.
+
+-스프링 시큐리티 5.1은 OAuth2 인가과 토큰 요청 커스터마이즈를 지원한다.
+
+-요청 파라미터와 응답 처리를 커스터마이즈하는 방법을 알아본다.
+
+2. Custom Authorization Request
+
+-먼저 OAuth2 인가 요청을 커스터마이즈 해보자. 표준 파라미터를 바꾸고 추가 파라미터를 포함할 수 있다.
+
+-그러려면 OAuth2AuthorizationRequestResolver 를 직접 구현해야 한다:
+ex)
+public class CustomAuthorizationRequestResolver 
+  implements OAuth2AuthorizationRequestResolver {
+    
+    private OAuth2AuthorizationRequestResolver defaultResolver;
+
+    public CustomAuthorizationRequestResolver(
+      ClientRegistrationRepository repo, String authorizationRequestBaseUri) {
+        defaultResolver = new DefaultOAuth2AuthorizationRequestResolver(repo, authorizationRequestBaseUri);
+    }
+    
+    // ...
+}
+
+-기본 기능도 쓰기 위해 DefaultOAuth2AuthorizationRequestResolver 를 포함했다.
+
+-또한 resolve() 메서드들을 오버라이드해서 로직을 커스터마이즈한다:
+ex)
+public class CustomAuthorizationRequestResolver 
+  implements OAuth2AuthorizationRequestResolver {
+
+    //...
+
+    @Override
+    public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
+        OAuth2AuthorizationRequest req = defaultResolver.resolve(request);
+        if(req != null) {
+            req = customizeAuthorizationRequest(req);
+        }
+        return req;
+    }
+
+    @Override
+    public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String clientRegistrationId) {
+        OAuth2AuthorizationRequest req = defaultResolver.resolve(request, clientRegistrationId);
+        if(req != null) {
+            req = customizeAuthorizationRequest(req);
+        }
+        return req;
+    }
+
+    private OAuth2AuthorizationRequest customizeAuthorizationRequest(
+      OAuth2AuthorizationRequest req) {
+        // ...
+    }
+
+}
+
+-이후 섹션들에서 customizeAuthorizationRequest() 메서드를 이용해 기능을 커스터마이즈할 것이다.
+
+-커스텀 OAuth2AuthorizationRequestResolver 를 구현하고 나면 시큐리티 설정에 추가해야 한다:
+ex)
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.oauth2Login()
+          .authorizationEndpoint()
+          .authorizationRequestResolver(
+            new CustomAuthorizationRequestResolver(
+              clientRegistrationRepository(), "/oauth2/authorize-client"))
+        //...
+    }
+}
+
+-oauth2Login().authorizationEndpoint().authorizationRequestResolver()로 커스텀 OAuth2AuthorizationRequestResolver 를 주입했다.
+
+3. Customizing Authorization Request Standard Parameters
+
+-이제 실제 커스터마이즈에 대해서 알아보자. OAuth2AuthorizationRequest 를 원하는 대로 바꾸면 된다.
+
+-그 시작으로 각 인가 요청에 대한 표준 파라미터를 바꿀 수 있다.
+
+-예를 들어 state 파라미터를 추가해보자:
+ex)
+private OAuth2AuthorizationRequest customizeAuthorizationRequest(
+  OAuth2AuthorizationRequest req) {
+    return OAuth2AuthorizationRequest
+      .from(req).state("xyz").build();
+}
+
+
+4. Authorization Request Extra Parameters
+
+-OAuth2AuthorizationRequest 에 additionalParameters() 메서드를 이용해 추가 파라미터를 추가할 수 있다. Auth2AuthorizationRequest 에 맵을 전달하면 된다:
+
+private OAuth2AuthorizationRequest customizeAuthorizationRequest(
+  OAuth2AuthorizationRequest req) {
+    Map<String,Object> extraParams = new HashMap<String,Object>();
+    extraParams.putAll(req.getAdditionalParameters()); 
+    extraParams.put("test", "extra");
+    
+    return OAuth2AuthorizationRequest
+      .from(req)
+      .additionalParameters(extraParams)
+      .build();
+}
+
+-제대로 처리하려면 기존의 additionalParameters 부터 넣고 나서 새 파라미터를 추가해야 한다.
+
+-Okta Authorization Server 를 이용하는 예제를 살펴보자.
+
+4.1. Custom Okta Authorize Request
+
+-Okta 는 인가 요청에 추가 선택 파라미터를 받을 수 있다. 예를 들면 프로바이더 id 를 나타내는 idp 가 있다.
+
+-프로바이더의 기본값은 Okta 지만 idp 파라미터로 바꿀 수 있다:
+ex)
+private OAuth2AuthorizationRequest customizeOktaReq(OAuth2AuthorizationRequest req) {
+    Map<String,Object> extraParams = new HashMap<String,Object>();
+    extraParams.putAll(req.getAdditionalParameters()); 
+    extraParams.put("idp", "https://idprovider.com");
+    return OAuth2AuthorizationRequest
+      .from(req)
+      .additionalParameters(extraParams)
+      .build();
+}
+
+
+5. Custom Token Request
+
+-이제 OAuth2 토큰 요청을 커스텀해보자.
+
+-OAuth2AccessTokenResponseClient 를 커스텀해서 토큰 요청을 바꿀 수 있다.
+
+-OAuth2AccessTokenResponseClient 의 기본 구현체는 DefaultAuthorizationCodeTokenResponseClient 다.
+
+-커스텀 RequestEntityConverter 를 써서 토큰 자체를 커스텀할 수 있으며, 토큰 응답 처리는 DefaultAuthorizationCodeTokenResponseClient RestOperations 를 바꿔서 커스텀할 수 있다:
+ex)
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.tokenEndpoint()
+          .accessTokenResponseClient(accessTokenResponseClient())
+            //...
+    }
+
+    @Bean
+    public OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> accessTokenResponseClient(){
+        DefaultAuthorizationCodeTokenResponseClient accessTokenResponseClient = 
+          new DefaultAuthorizationCodeTokenResponseClient(); 
+        accessTokenResponseClient.setRequestEntityConverter(new CustomRequestEntityConverter()); 
+
+        OAuth2AccessTokenResponseHttpMessageConverter tokenResponseHttpMessageConverter = 
+          new OAuth2AccessTokenResponseHttpMessageConverter(); 
+        tokenResponseHttpMessageConverter.setTokenResponseConverter(new CustomTokenResponseConverter()); 
+        RestTemplate restTemplate = new RestTemplate(Arrays.asList(
+          new FormHttpMessageConverter(), tokenResponseHttpMessageConverter)); 
+        restTemplate.setErrorHandler(new OAuth2ErrorResponseErrorHandler()); 
+        
+        accessTokenResponseClient.setRestOperations(restTemplate); 
+        return accessTokenResponseClient;
+    }
+}
+
+-새로 만든 OAuth2AccessTokenResponseClient 는 tokenEndpoint().accessTokenResponseClient()로 주입할 수 있다.
+
+-토큰 요청 파라미터를 커스텀하려면 CustomRequestEntityConverter 를 구현해야 한다. 비슷하게 토큰 응답 처리를 커스터마이즈하려면 CustomTokenResponseConverter 를 구현한다.
+
+-CustomRequestEntityConverter 와 CustomTokenResponseConverter 에 대해 이어지는 섹션에서 살펴본다.
+
+6. Token Request Extra Parameters
+
+-커스텀 Converter 를 만들어서 추가 파라미터를 토큰 요청에 넣는 방법을 살펴보자.
+ex)
+public class CustomRequestEntityConverter implements 
+  Converter<OAuth2AuthorizationCodeGrantRequest, RequestEntity<?>> {
+
+    private OAuth2AuthorizationCodeGrantRequestEntityConverter defaultConverter;
+    
+    public CustomRequestEntityConverter() {
+        defaultConverter = new OAuth2AuthorizationCodeGrantRequestEntityConverter();
+    }
+    
+    @Override
+    public RequestEntity<?> convert(OAuth2AuthorizationCodeGrantRequest req) {
+        RequestEntity<?> entity = defaultConverter.convert(req);
+        MultiValueMap<String, String> params = (MultiValueMap<String,String>) entity.getBody();
+        params.add("test2", "extra2");
+        return new RequestEntity<>(params, entity.getHeaders(), 
+          entity.getMethod(), entity.getUrl());
+    }
+
+}
+
+-Converter 는 OAuth2AuthorizationCodeGrantRequest 를 RequestEntity 로 바꾼다.
+
+-기본 컨버터인 OAuth2AuthorizationCodeGrantRequestEntityConverter 로 기본 처리를 하고 나서 추가 파라미터를 RequestEntity 바디에 넣었다.
+
+7. Custom Token Response Handling
+
+-이제 토큰 응답 처리를 커스텀해보자.
+
+-기본 토큰 응답 컨버터인 OAuth2AccessTokenResponseHttpMessageConverter 로 시작한다.
+
+-CustomTokenResponseConverter 를 구현해서 scope 파라미터를 처리하도록 한다:
+
+public class CustomTokenResponseConverter implements 
+  Converter<Map<String, String>, OAuth2AccessTokenResponse> {
+    private static final Set<String> TOKEN_RESPONSE_PARAMETER_NAMES = Stream.of(
+        OAuth2ParameterNames.ACCESS_TOKEN, 
+        OAuth2ParameterNames.TOKEN_TYPE, 
+        OAuth2ParameterNames.EXPIRES_IN, 
+        OAuth2ParameterNames.REFRESH_TOKEN, 
+        OAuth2ParameterNames.SCOPE).collect(Collectors.toSet());
+
+    @Override
+    public OAuth2AccessTokenResponse convert(Map<String, String> tokenResponseParameters) {
+        String accessToken = tokenResponseParameters.get(OAuth2ParameterNames.ACCESS_TOKEN);
+
+        Set<String> scopes = Collections.emptySet();
+        if (tokenResponseParameters.containsKey(OAuth2ParameterNames.SCOPE)) {
+            String scope = tokenResponseParameters.get(OAuth2ParameterNames.SCOPE);
+            scopes = Arrays.stream(StringUtils.delimitedListToStringArray(scope, ","))
+                .collect(Collectors.toSet());
+        }
+
+        //...
+        return OAuth2AccessTokenResponse.withToken(accessToken)
+          .tokenType(accessTokenType)
+          .expiresIn(expiresIn)
+          .scopes(scopes)
+          .refreshToken(refreshToken)
+          .additionalParameters(additionalParameters)
+          .build();
+    }
+
+}
+
+-토큰 응답 컨버터는 Map 을 OAuth2AccessTokenResponse 로 바꾼다.
+
+-예제는 scope 파라미터를 스페이스 구분자(space-delimited) 문자열 대신 쉼표 구분자(comma-delimited) 문자열로 처리했다.
+
+-다른 예제로 LinkedIn 을 인가 서버로 사용하는 토큰 응답을 처리해보자.
+
+7.1. LinkedIn Token Response Handling
+
+-LinkedIn 토큰 응답 처리 방법을 살펴보자. access_token 과 expires_in 만 가지지만 token_type 도 필요하다.
+
+-간단히 토큰 응답 컨버터를 구현하고 token_type 을 수동으로 추가하면 된다:
+ex)
+public class LinkedinTokenResponseConverter 
+  implements Converter<Map<String, String>, OAuth2AccessTokenResponse> {
+
+    @Override
+    public OAuth2AccessTokenResponse convert(Map<String, String> tokenResponseParameters) {
+        String accessToken = tokenResponseParameters.get(OAuth2ParameterNames.ACCESS_TOKEN);
+        long expiresIn = Long.valueOf(tokenResponseParameters.get(OAuth2ParameterNames.EXPIRES_IN));
+        
+        OAuth2AccessToken.TokenType accessTokenType = OAuth2AccessToken.TokenType.BEARER;
+
+        return OAuth2AccessTokenResponse.withToken(accessToken)
+          .tokenType(accessTokenType)
+          .expiresIn(expiresIn)
+          .build();
+    }
+}
+
+
+8. Conclusion
+
+-새 요청 마라미터를 추가해 OAuth2 인가과 토큰 요청을 커스텀했다.
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-oauth2
+
+
+
+<Guide to the AuthenticationManagerResolver in Spring Security>
+https://www.baeldung.com/spring-security-authenticationmanagerresolver
+
+1. Introduction
+
+-AuthenticationManagerResolver 와 이걸 Basic, OAuth2 인증 플로우에서 어떻게 쓰는지 살펴본다.
+
+2. What Is the AuthenticationManager?
+
+-간단히 말해 AuthenticationManager 는 인증의 중심이 되는 인터페이스다.
+
+-만약 principal 의 입력 인증가 올바르고 검증되면(valid, verified), AuthenticationManager.authenticate 는 관련된 인증 플래그가 true 로 설정된 Authentication 인스턴스를 리턴한다. 그렇지 않고 principal 이 올바르지 않으면 AuthenticationException 을 던진다. 마지막 경우로 판단할 수 없다면 null 을 리턴한다.
+
+-AuthenticationManager 의 기본 구현은 ProviderManager 다. 인증 프로세스를 AuthenticationProvider 인스턴스의 리스트에 위임한다.
+
+-SecurityFilterChain 빈을 만들면 글로벌 또는 로컬 AuthenticationManager 를 세팅할 수 있다. 로컬 AuthenticationManager 이라면 AuthenticationManager 빈을 만들고, HttpSecurity 를 통해 AuthenticationManagerBuilder 에 접근할 수 있다.
+
+-AuthenticationManagerBuilder 는 AuthenticationManager 를 만들기 위한 UserDetailService, AuthenticationProvider 및 다른 의존성들을 처리해주는 헬퍼 클래스다.
+
+-글로벌 AuthenticationManager 라면 AuthenticationManager 를 빈으로 정의해야 한다.
+
+
+3. Why the AuthenticationManagerResolver?
+
+-AuthenticationManagerResolver 는 스프링이 컨텍스트마다 AuthenticationManager 를 선택할 수 있게 해준다. Spring Security 5.2.0 에 추가됐다:
+
+public interface AuthenticationManagerResolver<C> {
+    AuthenticationManager resolve(C context);
+}
+
+
+-AuthenticationManagerResolver.resolve 는 제너릭 context 에 따라 AuthenticationManager 인스턴스를 리턴한다. In other words, we can set a class as the context if we want to resolve the AuthenticationManager according to it.
+
+-스프링 시큐리티는 인증 흐름의 AuthenticationManagerResolver 를 HttpServletRequest 와 ServerWebExchange 를 컨텍스트로 결합했다.
+
+
+4. Usage Scenario
+
+-실제로 어떻게 AuthenticationManagerResolver 를 쓰는지 살펴보자.
+
+-예시로 시스템에 직원(employees)과 고객(customers) 두 그룹의 사용자가 있다고 하자. 이 두 그룹은 특정한 인증 로직과 분리된 데이터스토어를 가진다. 또한 각 그룹의 사용자들은 관련된 URL 에만 요청할 수 있다.
+
+5. How Does AuthenticationManagerResolver Work?
+
+-AuthenticationManager 를 동적으로 고르고 싶다면 언제든지 AuthenticationManagerResolver 를 사용하면 된다. 하지만 이 예제에선 빌트인 인증 플로우에서 사용하는 것을 보자.
+
+-먼저 AuthenticationManagerResolver 를 설정하고 Basic 과 OAuth2 인증에 써보자.
+
+5.1. Setting Up AuthenticationManagerResolver
+
+-보안 설정 클래스를 만든다.
+ex)
+@Configuration
+public class CustomWebSecurityConfigurer {
+    // ...
+}
+
+-고객들에 대한 AuthenticationManager 를 리턴하는 메서드를 추가한다:
+ex)
+AuthenticationManager customersAuthenticationManager() {
+    return authentication -> {
+        if (isCustomer(authentication)) {
+            return new UsernamePasswordAuthenticationToken(/*credentials*/);
+        }
+        throw new UsernameNotFoundException(/*principal name*/);
+    };
+}
+
+-직원들을 위한 것도 비슷하다. isCustomer 를 isEmployee 로 바꿨을 뿐:
+ex)
+public AuthenticationManager employeesAuthenticationManager() {
+    return authentication -> {
+        if (isEmployee(authentication)) {
+            return new UsernamePasswordAuthenticationToken(/*credentials*/);
+        }
+        throw new UsernameNotFoundException(/*principal name*/);
+    };
+}
+
+-마지막으로 요청의 URL 에 따라 처리하는 AuthenticationManagerResolver 를 만들자:
+ex)
+AuthenticationManagerResolver<HttpServletRequest> resolver() {
+    return request -> {
+        if (request.getPathInfo().startsWith("/employee")) {
+            return employeesAuthenticationManager();
+        }
+        return customersAuthenticationManager();
+    };
+}
+
+
+.2. For Basic Authentication
+
+-AuthenticationFilter 를 쓰면 각 요청마다 동적으로 AuthenticationManager 를 처리할 수 있다. AuthenticationFilter 는 스프링 5.2에 추가됐다.
+
+-이걸 시큐리티 필터 체인에 추가하면 모든 매칭되는 리퀘스트에 대해 먼저 인증 오브젝트를 찾을 수 있는지를 검사한다. 성공하면 AuthenticationManagerResolver 가 얼맞은 AuthenticationManager 를 골라 진행하도록 한다.
+
+-먼저 CustomWebSecurityConfigurer 에 AuthenticationFilter 를 생성하는 메서드를 추가한다:
+ex)
+private AuthenticationFilter authenticationFilter() {
+    AuthenticationFilter filter = new AuthenticationFilter(
+      resolver(), authenticationConverter());
+    filter.setSuccessHandler((request, response, auth) -> {});
+    return filter;
+}
+
+-AuthenticationFilter.successHandler 를 no-op SuccessHandler 로 설정하는 이유는 인증에 성공했을 때 리다이렉션 하는 기본 동작을 막기 위해서다.
+
+-다음으로 CustomWebSecurityConfigurer 에 SecurityFilterChain 빈을 정의해서 이 필터를 시큐리티 필터 체인에 추가한다.:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.addFilterBefore(authenticationFilter(), BasicAuthenticationFilter.class);
+    return http.build();
+}
+
+5.3. For OAuth2 Authentication
+
+-BearerTokenAuthenticationFilter 는 OAuth2 인증를 담당한다. BearerTokenAuthenticationFilter.doFilterInternal 메서드는 요청의 BearerTokenAuthenticationToken 을 검사하고, 가능하다면 알맞은 AuthenticationManager 가 토큰을 인증하도록 한다.
+
+-BearerTokenAuthenticationFilter 를 설정할 때 OAuth2ResourceServerConfigurer 를 쓴다.
+
+-그래서 SecurityFilterChain 빈을 만들어 AuthenticationManagerResolver 를 리소스 서버의 CustomWebSecurityConfigurer 에 설정할 수 있다:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http
+      .oauth2ResourceServer()
+      .authenticationManagerResolver(resolver());
+    return http.build();
+}
+
+6. Resolve AuthenticationManager in Reactive Applications
+
+-리액티브 웹 어플리케이션에서도 컨텍스트에 따른 AuthenticationManager 처리가 가능하다. 대신 이때는 ReactiveAuthenticationManagerResolver 를 써야 한다.:
+ex)
+@FunctionalInterface
+public interface ReactiveAuthenticationManagerResolver<C> {
+    Mono<ReactiveAuthenticationManager> resolve(C context);
+}
+
+-ReactiveAuthenticationManager Mono 를 리턴한다. ReactiveAuthenticationManager 는 AuthenticationManager 의 리액티브 버전이므로 authenticate 메서드도 Mono 를 리턴한다.
+
+6.1. Setting Up ReactiveAuthenticationManagerResolver
+
+-시큐리티 설정 클래스부터 만들자:
+ex)
+@EnableWebFluxSecurity
+@EnableReactiveMethodSecurity
+public class CustomWebSecurityConfig {
+    // ...
+}
+
+-다음으로 위 클래스 안에 고객을 위한 ReactiveAuthenticationManager 를 만들자:
+ex)
+ReactiveAuthenticationManager customersAuthenticationManager() {
+    return authentication -> customer(authentication)
+      .switchIfEmpty(Mono.error(new UsernameNotFoundException(/*principal name*/)))
+      .map(b -> new UsernamePasswordAuthenticationToken(/*credentials*/));
+}
+
+-마찬가지로 직원용도 만든다:
+ex)
+public ReactiveAuthenticationManager employeesAuthenticationManager() {
+    return authentication -> employee(authentication)
+      .switchIfEmpty(Mono.error(new UsernameNotFoundException(/*principal name*/)))
+      .map(b -> new UsernamePasswordAuthenticationToken(/*credentials*/));
+}
+
+-마지막으로 시나리오에 맞게 ReactiveAuthenticationManagerResolver 를 설정한다:
+ex)
+ReactiveAuthenticationManagerResolver<ServerWebExchange> resolver() {
+    return exchange -> {
+        if (match(exchange.getRequest(), "/employee")) {
+            return Mono.just(employeesAuthenticationManager());
+        }
+        return Mono.just(customersAuthenticationManager());
+    };
+}
+
+6.2. For Basic Authentication
+
+-리액티브 웹 어플리케이션에서는 AuthenticationWebFilter 를 인증에 쓸 수 있다. 요청을 인증하고 시큐리티 컨텍스트를 채운다.
+
+-AuthenticationWebFilter 는 먼저 요청이 매칭되는지를 검사한다. 그 다음 요청에 인증 오브젝트가 있다면 ReactiveAuthenticationManagerResolver 에서 알맞은 ReactiveAuthenticationManager 를 가져와 인증 플로우를 진행한다.
+
+-그러므로 커스텀한 AuthenticationWebFilter 를 보안 설정에 포함한다:
+ex)
+@Bean
+public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    return http
+      .authorizeExchange()
+      .pathMatchers("/**")
+      .authenticated()
+      .and()
+      .httpBasic()
+      .disable()
+      .addFilterAfter(
+        new AuthenticationWebFilter(resolver()), 
+        SecurityWebFiltersOrder.REACTOR_CONTEXT
+      )
+      .build();
+}
+
+
+-먼저 ServerHttpSecurity.httpBasic 을 비활성화해서 일반 인증 플로우를 막고, 수동으로 AuthenticationWebFilter 를 교체해 커스텀 resolver 를 전달한다.
+
+6.3. For OAuth2 Authentication
+
+-ReactiveAuthenticationManagerResolver 를 ServerHttpSecurity.oauth2ResourceServer 로 설정한다. ServerHttpSecurity.build 는 AuthenticationWebFilter 인스턴스에 리졸버를 시큐리티 필터 체인에 포함시킨다.
+
+-시큐리티 설정의 AuthenticationManagerResolver 에 OAuth2 인증 필터를 포함해보자:
+ex)
+@Bean
+public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    return http
+      // ...
+      .and()
+      .oauth2ResourceServer()
+      .authenticationManagerResolver(resolver())
+      .and()
+      // ...;
+}
+
+7. Conclusion
+
+-AuthenticationManagerResolver 로 Basic, OAuth2 인증.
+
+-리액티브 스프링 웹 어플리케이션에서 ReactiveAuthenticationManagerResolver 로 Basic, OAuth2 인증.
+
+https://github.com/eugenp/tutorials/tree/master/spring-reactive-modules/spring-reactive-security
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-core-2
+
+
+
+<CORS with Spring>
+https://www.baeldung.com/spring-cors
+
+1. Overview
+
+-모든 현대 브라우저에서 Cross-Origin Resource Sharing(CORS) 사양은 HTML5 와 REST API 로 데이터를 소비하는 JS 클라이언트에 대해 중요하다.
+
+-JS 를 처리하는 호스트(e.g. example.com)가 데이터를 처리하는 호스트(e.g. api.example.com)와 다를 때가 있다. 이럴 때 CORS 는 cross-domain 통신을 가능하게 해준다.
+
+-스프링은 설정을 이용해 CORS 를 first-class 로 지원한다.
+
+2. Controller Method CORS Configuration
+
+-CORS 활성화는 간단하다. @CrossOrigin 어노테이션만 추가하면 된다.
+
+-여러가지 방법으로 가능하다.
+
+2.1. @CrossOrigin on a @RequestMapping-Annotated Handler Method
+ex)
+@RestController
+@RequestMapping("/account")
+public class AccountController {
+
+    @CrossOrigin
+    @RequestMapping(method = RequestMethod.GET, path = "/{id}")
+    public Account retrieve(@PathVariable Long id) {
+        // ...
+    }
+
+    @RequestMapping(method = RequestMethod.DELETE, path = "/{id}")
+    public void remove(@PathVariable Long id) {
+        // ...
+    }
+}
+
+-위 예제에선 CORS 를 retrieve() 메서드에만 적용했다. @CrossOrigin 어노테이션에 아무것도 설정하지 않았으므로 다음과 같은 기본 동작을 한다:
+    -모든 오리진(origin)이 허용된다.
+    -허용되는 HTTP 메서드는 @RequestMapping 에 설정된 것들이다(예제에선 GET).
+    -The time that the preflight response is cached(maxAge)는 30분이다.
+
+2.2. @CrossOrigin on the Controller
+ex)
+@CrossOrigin(origins = "http://example.com", maxAge = 3600)
+@RestController
+@RequestMapping("/account")
+public class AccountController {
+
+    @RequestMapping(method = RequestMethod.GET, path = "/{id}")
+    public Account retrieve(@PathVariable Long id) {
+        // ...
+    }
+
+    @RequestMapping(method = RequestMethod.DELETE, path = "/{id}")
+    public void remove(@PathVariable Long id) {
+        // ...
+    }
+}
+
+-이번엔 클래스 레벨에 @CrossOrigin 를 달았다. 따라서 retrieve()와 remove() 둘 다 적용된다. 설정할 수 있는 어노테이션 값은 다음과 같다: origins, methods, allowedHeaders, exposedHeaders, allowCredentials, maxAge.
+
+2.3. @CrossOrigin on Controller and Handler Method
+ex)
+@CrossOrigin(maxAge = 3600)
+@RestController
+@RequestMapping("/account")
+public class AccountController {
+
+    @CrossOrigin("http://example.com")
+    @RequestMapping(method = RequestMethod.GET, "/{id}")
+    public Account retrieve(@PathVariable Long id) {
+        // ...
+    }
+
+    @RequestMapping(method = RequestMethod.DELETE, path = "/{id}")
+    public void remove(@PathVariable Long id) {
+        // ...
+    }
+}
+
+-스프링은 각 어노테이션의 속성들을 합쳐서 머지된 CORS 설정을 만든다.
+
+-예제에서 두 메서드는 모두 maxAge 값이 3,600초고, remove()는 모든 오리진을, retrieve()는 "http://example.com" 오리진을 허용한다.
+
+3. Global CORS Configuration
+
+-스프링은 어노테이션을 이용한 개별 설정 말고도 글로벌 CORS 설정을 지원한다. 필터 기반 솔루션과 비슷하지만 스프링 MVC 안에 정의될 수 있고 개별 @CrossOrigin 과 합쳐질 수도 있다.
+
+-기본적으로 모든 오리진과 GET, HEAD, POST 메서드가 허용된다.
+
+3.1. JavaConfig
+ex)
+@Configuration
+@EnableWebMvc
+public class WebConfig implements WebMvcConfigurer {
+
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**");
+    }
+}
+
+
+-위 예시는 모든 오리진으로부터 모든 엔드포인트로의 CORS 요청을 활성화한다.
+
+-registry.addMapping 메서드는 CorsRegistration 객치를 리턴하므로 추가적인 설정이 가능하다. 또한 allowedOrigins 메서드가 있어 허용하는 오리진들을 배열로 설정할 수 있다. 런타임에 외부 소스로부터 오리진을 불러와야 할때 유용하다.
+
+-추가적으로 응답 헤더와 커스텀을 위한 allowedMethods, allowedHeaders, exposedHeaders, maxAge, allowCredentials 메서드가 있다. 예를 들어 위 설정에 CORS 를 모든 HTTP 메서드에 허용하려면 allowedMethods("*")를 추가하면 된다.
+
+-스프링 부트 2.4.0부터 allowedOriginPatterns 가 추가됐다. 이 속성은 패턴을 정의할 때 더 유용하다. 게다가 allowCredentials 이 true 면, allowedOrigins 는 '*'를 포함할 수 없는데,이 값이 Access-Control-Allow-Origin 응답 헤더에 포함될 수 없기 때문이다. 이 문제를 해결하고 크레덴셜을 오리진들 집합에 허용하려면 명시적으로 추가하거나 allowedOriginPatterns 을 써야 한다.
+
+3.2. XML Namespace
+This minimal XML configuration enables CORS on a "/**" path pattern with the same default properties as the JavaConfig one:
+
+<mvc:cors>
+    <mvc:mapping path="/**" />
+</mvc:cors>
+
+It’s also possible to declare several CORS mappings with customized properties:
+
+<mvc:cors>
+
+    <mvc:mapping path="/api/**"
+        allowed-origins="http://domain1.com, http://domain2.com"
+        allowed-methods="GET, PUT"
+        allowed-headers="header1, header2, header3"
+        exposed-headers="header1, header2" allow-credentials="false"
+        max-age="123" />
+
+    <mvc:mapping path="/resources/**"
+        allowed-origins="http://domain1.com" />
+
+</mvc:cors>
+
+
+4. CORS With Spring Security
+
+-스프링 시큐리티를 쓴다면 CORS 를 사용하기 위에 추가 작업이 필요하다. CORS 가 먼저 처리되어야 하며, 그렇지 않으면 스프링 시큐리티는 요청이 스프링 MVC 에 도달하기 전에 거절해버린다.
+
+-스프링 시큐리티에선 다음과 같이 처리하면 된다.
+ex)
+@EnableWebSecurity
+public class WebSecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.cors().and()...
+    }
+}
+
+-더 자세한 내용은 다음을 참조: https://www.baeldung.com/spring-security-cors-preflight
+
+-스프링 시큐리티의 기본 CORS 처리 설정을 오버라이드할 수 있다. 그러려면 CorsConfigurationSource 빈을 추가해 CorsConfiguration 인스턴스로 CORS 설정을 처리하도록 해야 한다. http.cors() 메서드는 corsFilter 빈이 추가됐다면 CorsFilter 를 사용하며, 그렇지 않다면 CorsConfigurationSource 를 쓴다. 둘 다 설정되지 않았다면 Spring MVC pattern inspector handler 를 쓴다.
+
+-CorsConfigurationSource 빈을 WebSecurityConfig 클래스에 추가해보자:
+ex)
+@Bean
+CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration configuration = new CorsConfiguration();
+    configuration.setAllowedOrigins(Arrays.asList("*"));
+    configuration.setAllowedMethods(Arrays.asList("*"));
+    configuration.setAllowedHeaders(Arrays.asList("*"));
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", configuration);
+    return source;
+}
+
+
+-예제에서는 CorsConfiguration 인스턴스를 기본 생성자로 만들고 allowed origins, allowed methods, response headers 를 설정했다 위 설정은 CORS 요청을 모든 오리진, 모든 메서드, 모든 헤더, 모든 엔드포인트에 적용한다. 마지막으로 UrlBasedCorsConfigurationSource 인스턴스에 인자로 전달해 등록하고 리턴한다.
+
+5. How It Works
+
+-CORS 요청은 등록된 여러 HandlerMappings 들로 자동으로 보내진다. 핸들러들은 CORS 사전 요청들(preflight requests)을 처리하고 CORS simple 요청과 실제 요청들을 가로채 CorsProcessor 구현(기본은 DefaultCorsProcessor)으로 처리하며, 연관된 CORS 응답 헤더(ex: Access-Control-Allow-Origin)를 추가해준다.
+
+-CorsConfiguration 은 어떻게 CORS 요청들이 처리되어야 하는지(allowed origins, headers, methods 등) 설정한다. 이는 여러가지 방법으로 처리할 수 있다.
+
+-AbstractHandlerMapping.setCorsConfiguration()은 여러 CorsConfigurations 과 경로 패턴(ex: "/api/**")을 매핑한 Map 을 받을 수 있다.
+
+-서브클래스들은 AbstractHandlerMapping.getCorsConfiguration(Object, HttpServletRequest) 메서드를 오버라이드해 고유한 CorsConfiguration 을 제공할 수 있다.
+
+-핸들러들은 CorsConfigurationSource interface 인터페이스를 구현해(ResourceHttpRequestHandler 가 하는 것처럼) CorsConfiguration 을 각 요청에 제공할 수 있다.
+
+6. Conclusion
+
+-Spring provides support for enabling CORS in our application.
+
+-@CrossOrigin to enable CORS to either one particular method or the entire controller.
+
+-Also, we learned that in order to control the CORS configuration outside of the controllers, we can perform this smoothly in the configuration files using either JavaConfig or XML.
+
+https://github.com/eugenp/tutorials/tree/master/spring-boot-modules/spring-boot-runtime
+
+
+
+<Fixing 401s with CORS Preflights and Spring Security>
+https://www.baeldung.com/spring-security-cors-preflight
+
+1. Overview
+
+-Cross-Origin 통신을 지원하고 스프링 시큐리티를 쓰는 어플리케이션에서 "Response for preflight has invalid HTTP status code 401"이 발생할 때의 대처법을 알아보자.
+
+-먼저 cross-origin 요청이 뭔지 알아보고 문제 상황을 고칠 것이다.
+
+2. Cross-Origin Requests
+
+
+-Cross-origin 요청은 간단히 말해 요청의 오리진과 대상이 다른 HTTP 요청이다. 예를 들면 웹 어플리케이션이 한 도메인에서 운영되는데 브라우저가 AJAX 요청을 다른 도메인의 서버에 보내는 경우다.
+
+-크로스 오리진 요청을 처리하려면 서버는 CORS(Cross-Origin Resource Sharing) 메커니즘을 써야 한다.
+
+-CORS 의 첫번째 단계는 OPTIONS 요청으로, 요청 대상이 이를 지원하는지 확인하는 것이다. 이를 사전(pre-flight) 요청이라 한다.
+
+-서버는 사전 요청을 헤더 집합으로 응답한다:
+    -Access-Control-Allow-Origin: 어떤 오리진이 자원에 접근할 수 있는지 정의한다. '*'는 모든 오리진을 나타낸다.
+    -Access-Control-Allow-Methods: 크로스 오리진 요청이 허용된 HTTP method
+    -Access-Control-Allow-Headers: 크로스 오리진 요청이 허용된 요청 헤더
+    -Access-Control-Max-Age: 캐시된 사전 요청 결과의 만료 시간
+
+
+-그래서 만약 사전 요청이 이 응답 헤더의 조건 맞추지 않는다면, 실제 이어지는 요청은 크로스 오리진 요청과 관련된 에러를 던진다.
+
+-스프링 서비스에 CORS 지원을 넣기는 쉽지만, 제대로 설정하지 않으면 사전 요청은 언제나 401로 실패할 것이다.
+
+
+3. Creating a CORS-enabled REST API
+
+-문제를 시뮬레이션하기 위해 먼저 크로스 오리진 요청을 지원하는 간단한 REST API 를 만들자:
+ex)
+@RestController
+@CrossOrigin("http://localhost:4200")
+public class ResourceController {
+
+    @GetMapping("/user")
+    public String user(Principal principal) {
+        return principal.getName();
+    }
+}
+
+-@CrossOrigin 으로 API 가 오직 인자로 나타난 오리진으로부터 요청만 받도록 했다.
+
+4. Securing Our REST API
+
+-이제 REST API 를 스프링 시큐리티로 보호해보자:
+ex)
+@EnableWebSecurity
+public class WebSecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.authorizeRequests()
+            .anyRequest()
+            .authenticated()
+            .and()
+            .httpBasic();
+        return http.build();
+    }
+}
+
+-이 설정 클래스에서 인가를 들어오는 모든 요청에 강제했다. 결과적으로 올바른 인가 토큰이 없는 모든 요청은 거부된다.
+
+5. Making a Pre-flight Request
+
+-이제 사전 요청을 curl 로 날려보자:
+
+ex)
+curl -v -H "Access-Control-Request-Method: GET" -H "Origin: http://localhost:4200" 
+  -X OPTIONS http://localhost:8080/user
+...
+< HTTP/1.1 401
+...
+< WWW-Authenticate: Basic realm="Realm"
+...
+< Vary: Origin
+< Vary: Access-Control-Request-Method
+< Vary: Access-Control-Request-Headers
+< Access-Control-Allow-Origin: http://localhost:4200
+< Access-Control-Allow-Methods: POST
+< Access-Control-Allow-Credentials: true
+< Allow: GET, HEAD, POST, PUT, DELETE, TRACE, OPTIONS, PATCH
+...
+
+
+-명령의 결과로 401 로 거부된 것을 알 수 있다.
+
+-curl 커맨드이므로 출력에서 "Response for preflight has invalid HTTP status code 401" 에러는 볼 수 없다.
+
+-하지만 다른 도메인에서 REST API 를 부르는 프론트엔드 어플리케이션을 만들고 브라우저로 실행해보면 바로 알 수 있다.
+
+6. The Solution
+
+-스프링 시큐리티 설정에서 명시적으로 사전 요청을 인가에서 제외하지 않았다. 스프링 시큐리티는 기본적으로 모든 엔드포인트를 보호한다.
+
+-결과적으로 API 는 인가 토큰을 OPTIONS 요청에 대해서도 기대한다.
+
+-스프링은 out of the box solution 으로 OPTIONS 요청을 인가 검사에서 제외하도록 할 수 있다:
+ex)
+@EnableWebSecurity
+public class WebSecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // ...
+        http.cors(); 
+        return http.build();
+    }
+}
+
+-cors() 메서드는 스프링이 제공하는 CorsFilter 를 어플리케이션에 포함해서 OPTIONS 요청의 인가 검사를 하지 않도록 한다.
+
+-다시 테스트해보면 제대로 동작한다.
+
+7. Conclusion
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-web-boot-3
+
+
+<Spring Security: Check If a User Has a Role in Java>
+https://www.baeldung.com/spring-security-check-user-role
+
+1. Introduction
+
+-스프링 시큐리티에서 인증된 사용자가 특정 롤을 가지고 있는지 검사해야 할 때가 있다. 어플리케이션 특정 기능을 활성화하거나 비활성화할해야할 때 좋다.
+
+-자바에서 스프링 시큐리티를 이용해 사용자 롤을 검사하는 여러가지 방법을 알아본다.
+
+2. Checking User Role in Java
+
+-스프링 시큐리티는 자바 코드에서 사용자 롤을 검사하는 여러가지 방법을 제공한다. 각각에 대해 알아보자.
+
+2.1. @PreAuthorize
+
+-자바에서 사용자 롤을 검사하는 첫번째 방법은 스프링 시큐리티의 @PreAuthorize 어노테이션을 쓰는 것이다. 이 어노테이션은 클래스나 메서드에 적용될 수 있으며, SpEL 표현식 문자열 하나를 파라미터로 받는다.
+
+-이 어노테이션을 쓰기 전에 먼저 글로벌 메서드 시큐리티를 활성화해야 한다. 아무 설정 클래스에나 @EnableGlobalMethodSecurity 를 적용하면 된다.
+
+-그럼 스프링 시큐리티는 @PreAuthorize 에서 사용자 롤을 검사하는 두 가지 표현식을 제공한다:
+ex)
+@PreAuthorize("hasRole('ROLE_ADMIN')")
+@GetMapping("/user/{id}")
+public String getUser(@PathVariable("id") String id) {
+    ...
+}
+
+-하나의 표현식에서 여러개의 롤을 검사할 수도 있다:
+ex)
+@PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_MANAGER')")
+@GetMapping("/users")
+public String getUsers() {
+    ...
+}
+
+-이 경우 사용자가 명시된 롤 중 하나만 가져도 요청이 허용된다.
+
+-적절한 롤 없이 메서드를 부르면 스프링 시큐리티는 익셉션을 던지고 에러 페이지로 리다이렉트한다.
+
+2.2. SecurityContext
+
+-다음 방법은 SecurityContext 클래스를 쓰는 것이다.
+
+-기본적으로 스프링 시큐리티는 이 클래스의 스레드 로컬 복사본을 쓴다. 따라서 어플리케이션의 각 요청은 요청하는 사용자의 정보를 가진 고유한 보안 컨텍스트를 가진다.
+
+-사용하려면 SecurityContextHolder 의 스태틱 메서드를 부르면 된다:
+ex)
+Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+if (auth != null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ADMIN"))) {
+    ...
+}
+
+-전체 롤 이름(full role name) 대신 plain authority name 을 썼다.
+
+-세밀한 검사가 필요할 때(ex: 메서드 하나의 특정 파트)는 이 방법이 좋다. 하지만 스프링 시큐리티의 글로벌 컨텍스트 홀더 모드(global context holder mode)를 쓸 땐 안된다.
+
+
+2.3. UserDetailsService
+
+-자바에서 사용자 롤을 찾기 위한 세번째 방법은 UserDetailsService 를 쓰는 것이다. 어플리케이션에서 필요한 곳 어디에서든 이 빈을 주입해 쓸 수 있다:
+ex)
+@GetMapping("/users")
+public String getUsers() {
+    UserDetails details = userDetailsService.loadUserByUsername("mike");
+    if (details != null && details.getAuthorities().stream()
+      .anyMatch(a -> a.getAuthority().equals("ADMIN"))) {
+        // ...
+    }
+}
+
+-마찬가지로 프리픽스를 가진 전체 롤 이름이 아닌 authority name 이 필요하다.
+
+-이 방식의 장점은 꼭 요청한 사용자가 아니더라도 어떤 사용자의 롤이든 검사할 수 있다는 것이다.
+
+2.4. Servlet Request
+
+-스프링 MVC 를 쓴다면 HttpServletRequest 로도 사용자 롤을 검사할 수 있다:
+ex)
+@GetMapping("/users")
+public String getUsers(HttpServletRequest request) {
+    if (request.isUserInRole("ROLE_ADMIN")) {
+        ...
+    }
+}
+
+3. Conclusion
+
+-스프링 시큐리티에서 자바로 사용자 롤을 검사하는 방법을 살펴봤다.
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-core
+
+
+
+<Enable Logging for Spring Security>
+https://www.baeldung.com/spring-security-enable-logging
+
+1. Overview
+
+-스프링 시큐리티 환경에서 로깅 레벨 조정.
+
+2. Configure Spring Security Logging
+
+-로거 라이브러리로 스프링 시큐리티 모듈의 로그 레벨을 지정한다.
+ex) <logger name="org.springframework.security" level="DEBUG" />
+
+-스프링 부트 어플리케이션에선 application.properties 를 설정하면 된다:
+ex)
+logging.level.org.springframework.security=DEBUG
+
+ex) yaml
+logging:
+  level:
+    org:
+      springframework:
+        security: DEBUG
+
+
+-이렇게 하면 인증이나 필터 체인의 로그를 볼 수 있다. 더 깊은 디버깅을 하려면 trace 레벨로 둔다.
+
+-스프링 시큐리티는 요청과 적용 필터에 대해 더 자세한 로깅을 할 수 있도록 해준다:
+ex)
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Value("${spring.websecurity.debug:false}")
+    boolean webSecurityDebug;
+
+    @Bean
+    public WebSecurityCustomizer webSecurityCustomizer() {
+        return (web) -> web.debug(webSecurityDebug);
+    }
+    // ...
+}
+
+3. Log Samples
+
+-테스트를 위해 간단한 컨트롤러를 만들어보자:
+ex)
+@Controller
+public class LoggingController {
+
+    @GetMapping("/logging")
+    public ResponseEntity<String> logging() {
+        return new ResponseEntity<>("logging/baeldung", HttpStatus.OK);
+    }
+
+}
+
+-/logging 엔드포인트에 접근해 로그를 볼 수 있다.
+ex)
+2022-02-10 21:30:32.104 DEBUG 5489 --- [nio-8080-exec-1] o.s.s.w.a.i.FilterSecurityInterceptor    : Authorized filter invocation [GET /logging] with attributes [permitAll]
+2022-02-10 21:30:32.105 DEBUG 5489 --- [nio-8080-exec-1] o.s.security.web.FilterChainProxy        : Secured GET /logging
+2022-02-10 21:30:32.141 DEBUG 5489 --- [nio-8080-exec-1] w.c.HttpSessionSecurityContextRepository : Did not store anonymous SecurityContext
+2022-02-10 21:30:32.146 DEBUG 5489 --- [nio-8080-exec-1] s.s.w.c.SecurityContextPersistenceFilter : Cleared SecurityContextHolder to complete request
+
+
+-GET '/logging': 에 대한 요청은 다음과 같다
+
+org.apache.catalina.connector.RequestFacade@78fe74c6
+
+servletPath:/logging
+pathInfo:null
+headers: 
+host: localhost:8080
+connection: keep-alive
+sec-ch-ua: " Not A;Brand";v="99", "Chromium";v="98", "Google Chrome";v="98"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "Linux"
+upgrade-insecure-requests: 1
+user-agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.80 Safari/537.36
+accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/ *;q=0.8,application/signed-exchange;v=b3;q=0.9
+sec-fetch-site: none
+sec-fetch-mode: navigate
+sec-fetch-user: ?1
+sec-fetch-dest: document
+accept-encoding: gzip, deflate, br
+accept-language: en,it;q=0.9,en-US;q=0.8
+cookie: PGADMIN_LANGUAGE=en; NX-ANTI-CSRF-TOKEN=0.7130543323088452; _ga=GA1.1.1440105797.1623675414; NXSESSIONID=bec8cae2-30e2-4ad4-9333-cba1af5dc95c; JSESSIONID=1C7CD365F521609AD887B3D6C2BE26CC
+
+
+Security filter chain: [
+  WebAsyncManagerIntegrationFilter
+  SecurityContextPersistenceFilter
+  HeaderWriterFilter
+  CsrfFilter
+  LogoutFilter
+  RequestCacheAwareFilter
+  SecurityContextHolderAwareRequestFilter
+  AnonymousAuthenticationFilter
+  SessionManagementFilter
+  ExceptionTranslationFilter
+  FilterSecurityInterceptor
+]
+
+4. Conclusion
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-web-boot-3
+
+
+
+<Handle Spring Security Exceptions>
+
+1. Overview
+
+-스프링 시큐리티 리소스 서버에서 생긴 스프링 시큐리티 익셉션을 처리하는 방법에 대해 알아본다. 필요한 설정을 포함하는 예제를 만든다.
+
+2. Spring Security
+
+-여기선 익셉션 핸들러 설정에 초점을 둔다. 스프링 시큐리티는 이벤트를 처리하기 위한 세가지 서로 다른 인터페이스를 제공한다:
+    -Authentication Success Handler
+    -Authentication Failure Handler
+    -Access Denied Handler
+
+
+-먼저 설정에 대해 살펴보자.
+
+3. Security Configuration
+
+-가장 먼저 설정 클래스에서 SecurityFilterChain 빈을 만들어야 한다. 어플리케이션의 모든 시큐리티 설정을 관리하는 역할을 한다. 따라서 여기에 핸들러들을 둬야 한다.
+
+-필요할 설정을 정의하자:
+ex)
+@Bean
+public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    http.csrf()
+        .disable()
+        .httpBasic()
+        .disable()
+        .authorizeRequests()
+        .antMatchers("/login")
+        .permitAll()
+        .antMatchers("/customError")
+        .permitAll()
+        .antMatchers("/access-denied")
+        .permitAll()
+        .antMatchers("/secured")
+        .hasRole("ADMIN")
+        .anyRequest()
+        .authenticated()
+        .and()
+        .formLogin()
+        .failureHandler(authenticationFailureHandler())
+        .successHandler(authenticationSuccessHandler())
+        .and()
+        .exceptionHandling()
+        .accessDeniedHandler(accessDeniedHandler())
+        .and()
+        .logout();
+    return http.build();
+}
+
+-"/login", "/customError", "/access-denied" 같은 리다이렉션 URL 들엔 아무런 접근 제한이 필요없다. 따라서 permitAll()로 처리한다.
+
+-다음으론 처리할 익셉션 타입을 정의하는 빈을 정의해야 한다:
+ex)
+@Bean
+public AuthenticationFailureHandler authenticationFailureHandler() {
+    return new CustomAuthenticationFailureHandler();
+} 
+
+@Bean
+public AuthenticationSuccessHandler authenticationSuccessHandler() {
+   return new CustomAuthenticationSuccessHandler();
+}
+
+@Bean
+public AccessDeniedHandler accessDeniedHandler() {
+   return new CustomAccessDeniedHandler();
+}
+
+-AuthenticationSuccessHandler 는 성공한 패스를 처리하므로 나머지 두 빈은 익셉션을 처리하도록 한다. 이 두 핸들러들에서 필요한 기능을 구현해야 한다.
+
+4. Authentication Failure Handler
+
+-AuthenticationFailureHandler 인터페이스는 사용자가 로그인에 실패했을 때 생기는 익셉션을 처리한다. 이 인터페이스는 핸들러 로직을 커스텀할 수 있게 onAuthenticationFailure() 메서드를 준다. 이 메서드는 로그인에 실패했을 때 스프링 시큐리티가 부른다. 로그인이 실패했을 때 리다이렉트하는 익셉션 핸들러를 정의해보자:
+ex)
+public class CustomAuthenticationFailureHandler implements AuthenticationFailureHandler {
+
+    @Override
+    public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) 
+      throws IOException {
+        response.sendRedirect("/customError");
+    }
+}
+
+5. Access Denied Handler
+
+-인가되지 않은 사용자가 보호되는 페이지에 접근하려하면 스프링 시큐리티는 access denied 익셉션을 던진다. 스프링 시큐리티는 커스텀 가능한 기본 403 access denied 페이지를 제공한다. 이는 AccessDeniedHandler 인터페이스로 처리된다. 추가적으로 사용자를 403 페이지로 리다이렉트 하기 전에 커스텀 로직을 실행할 수 있게 handle() 메서드도 제공한다:
+ex)
+public class CustomAccessDeniedHandler implements AccessDeniedHandler {
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exc) throws IOException {
+        response.sendRedirect("/access-denied");
+    }
+}
+
+6. Conclusion
+
+스프링 시큐리티 익셉션을 처리하는 방법에 대해 알아봤다.
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-core-2
+
+
+
+<Handle Spring Security Exceptions With @ExceptionHandler>
+https://www.baeldung.com/spring-security-exceptionhandler
+
+1. Overview
+
+-스프링 시큐리티 익셉션을 @ExceptionHandler 와 @ControllerAdvice 로 글로벌하게 처리하는 방법을 알아본다. 컨트롤러 어드바이스는 같은 익셉션 처리 루틴을 어플리케이션 전체에서 사용할 수 있게 해주는 인터셉터다.
+
+2. Spring Security Exceptions
+
+-스프링 시큐리티의 AuthenticationException, AccessDeniedException 같은 코어 익셉션은 런타임 익셉션이다. 이 익셉션들은 DispatcherServlet 뒤에 있는 인증 필터에서 던지며, 컨트롤러 메서드를 실행하기 전이기 때문에 @ControllerAdvice 로는 잡을 수 없다.
+
+-스프링 시큐리티 익셉션들은 커스텀 필터를 추가하고 응답 바디를 만들어서 직접 처리할 수 있다. 이런 익셉션을 글로벌 수준에서 @ExceptionHandler 와 @ControllerAdvice 로 처리하려면 AuthenticationEntryPoint 의 커스텀 구현이 필요하다. AuthenticationEntryPoint 은 클라이언트로부터의 크레덴셜 요청에 응답할 때 쓰인다. 시큐리티 엔트리 포인트에 대한 빌트인 구현이 많지만, 커스텀 응답 메시지를 보내려면 직접 구현해야 한다.
+
+-먼저 @ExceptionHandler 를 사용하지 않고 글로벌하게 처리하는 방법을 보자.
+
+3. Without @ExceptionHandler
+
+-스프링 시큐리티 익셉션들은 AuthenticationEntryPoint 에서 시작된다(commenced). 시큐리티 익셉션들을 가로채는 AuthenticationEntryPoint 구현을 만들어보자.
+
+3.1. Configuring AuthenticationEntryPoint
+
+-AuthenticationEntryPoint 를 구현하고 commence() 메서드를 오버라이드한다:
+ex)
+@Component("customAuthenticationEntryPoint")
+public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint {
+
+    @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) 
+      throws IOException, ServletException {
+
+        RestError re = new RestError(HttpStatus.UNAUTHORIZED.toString(), "Authentication failed");
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        OutputStream responseStream = response.getOutputStream();
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.writeValue(responseStream, re);
+        responseStream.flush();
+    }
+}
+
+-ObjectMapper 를 응답 바디에 대한 메시지 컨버터로 썼다.
+
+3.2. Configuring SecurityConfig
+
+-다음으로 SecurityConfig 를 설정해 인증 경로를 가로채보자. '/login'을 위 구현의 경로로 한다. 또한 'admin' 유저를 'ADMIN' 롤로 처리한다:
+ex)
+@Configuration
+@EnableWebSecurity
+public class CustomSecurityConfig {
+
+    @Autowired
+    @Qualifier("customAuthenticationEntryPoint")
+    AuthenticationEntryPoint authEntryPoint;
+
+    @Bean
+    public UserDetailsService userDetailsService() {
+        UserDetails admin = User.withUsername("admin")
+            .password("password")
+            .roles("ADMIN")
+            .build();
+        InMemoryUserDetailsManager userDetailsManager = new InMemoryUserDetailsManager();
+        userDetailsManager.createUser(admin);
+        return userDetailsManager;
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.requestMatchers()
+            .antMatchers("/login")
+            .and()
+            .authorizeRequests()
+            .anyRequest()
+            .hasRole("ADMIN")
+            .and()
+            .httpBasic()
+            .and()
+            .exceptionHandling()
+            .authenticationEntryPoint(authEntryPoint);
+        return http.build();
+    }
+}
+
+3.3. Configure the Rest Controller
+
+-이제 '/login' 엔드포인트를 처리하는 rest 컨트롤러를 만들자:
+ex)
+@PostMapping(value = "/login", produces = MediaType.APPLICATION_JSON_VALUE)
+public ResponseEntity<RestResponse> login() {
+    return ResponseEntity.ok(new RestResponse("Success"));
+}
+
+3.4. Testing
+
+-마지막으로 엔드포인트를 목으로 테스트한다.
+
+-인증 성공 테스트 케이스를 만들어보자:
+ex)
+@Test
+@WithMockUser(username = "admin", roles = { "ADMIN" })
+public void whenUserAccessLogin_shouldSucceed() throws Exception {
+    mvc.perform(formLogin("/login").user("username", "admin")
+      .password("password", "password")
+      .acceptMediaType(MediaType.APPLICATION_JSON))
+      .andExpect(status().isOk());
+}
+
+-인증 실패 시나리오를 보자:
+ex)
+@Test
+public void whenUserAccessWithWrongCredentialsWithDelegatedEntryPoint_shouldFail() throws Exception {
+    RestError re = new RestError(HttpStatus.UNAUTHORIZED.toString(), "Authentication failed");
+    mvc.perform(formLogin("/login").user("username", "admin")
+      .password("password", "wrong")
+      .acceptMediaType(MediaType.APPLICATION_JSON))
+      .andExpect(status().isUnauthorized())
+      .andExpect(jsonPath("$.errorMessage", is(re.getErrorMessage())));
+}
+
+-이제 @ControllerAdvice 와 @ExceptionHandler 로 같은 처리를 하는 방법을 보자.
+
+4. With @ExceptionHandler
+
+-@ExceptionHandler 어노테이션을 적용한 메서드와 컨트롤러 어드바이스로 같은 익셉션 처리를 훨씬 깔끔하게 할 수 있다.
+
+4.1. Configuring AuthenticationEntryPoint
+
+-위 방식과 비슷하게 AuthenticationEntryPoint 를 구현하고 익셉션 핸들러를 HandlerExceptionResolver 에 위임한다:
+ex)
+@Component("delegatedAuthenticationEntryPoint")
+public class DelegatedAuthenticationEntryPoint implements AuthenticationEntryPoint {
+
+    @Autowired
+    @Qualifier("handlerExceptionResolver")
+    private HandlerExceptionResolver resolver;
+
+    @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) 
+      throws IOException, ServletException {
+        resolver.resolveException(request, response, null, authException);
+    }
+}
+
+-DefaultHandlerExceptionResolver 를 주입하고 핸들러를 리졸버에 위임했다. 이제 시큐리티 익셉션을 컨트롤러 어드바이스와 익셉션 핸들러 메서드로 처리할 수 있다.
+
+4.2. Configuring ExceptionHandler
+
+-이제 진짜 익셉션 핸들러를 설정하기 위해 ResponseEntityExceptionHandler 를 상속한 클래스를 만들고 @ControllerAdvice 어노테이션을 붙인다:
+ex)
+@ControllerAdvice
+public class DefaultExceptionHandler extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler({ AuthenticationException.class })
+    @ResponseBody
+    public ResponseEntity<RestError> handleAuthenticationException(Exception ex) {
+
+        RestError re = new RestError(HttpStatus.UNAUTHORIZED.toString(), 
+          "Authentication failed at controller advice");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(re);
+    }
+}
+
+4.3. Configuring SecurityConfig
+
+-다음으로 이 위임된 인증 엔트리 포인트에 대한 시큐리티 설정을 추가한다:
+ex)
+@Configuration
+@EnableWebSecurity
+public class DelegatedSecurityConfig {
+
+    @Autowired
+    @Qualifier("delegatedAuthenticationEntryPoint")
+    AuthenticationEntryPoint authEntryPoint;
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.requestMatchers()
+            .antMatchers("/login-handler")
+            .and()
+            .authorizeRequests()
+            .anyRequest()
+            .hasRole("ADMIN")
+            .and()
+            .httpBasic()
+            .and()
+            .exceptionHandling()
+            .authenticationEntryPoint(authEntryPoint);
+        return http.build();
+    }
+
+    @Bean
+    public InMemoryUserDetailsManager userDetailsService() {
+        UserDetails admin = User.withUsername("admin")
+            .password("password")
+            .roles("ADMIN")
+            .build();
+        return new InMemoryUserDetailsManager(admin);
+    }
+}
+
+-'/login-handler' 엔드포인트에 위에서 구현한 DelegatedAuthenticationEntryPoint 를 설정해 익셉션을 처리하게 했다.
+
+4.4. Configure the Rest Controller
+
+-'/login-handler' 엔드포인트에 대한 rest 컨트롤러를 구현하자:
+ex)
+@PostMapping(value = "/login-handler", produces = MediaType.APPLICATION_JSON_VALUE)
+public ResponseEntity<RestResponse> loginWithExceptionHandler() {
+    return ResponseEntity.ok(new RestResponse("Success"));
+}
+
+4.5. Tests
+
+-이 엔드포인트를 테스트해보자:
+ex)
+@Test
+@WithMockUser(username = "admin", roles = { "ADMIN" })
+public void whenUserAccessLogin_shouldSucceed() throws Exception {
+    mvc.perform(formLogin("/login-handler").user("username", "admin")
+      .password("password", "password")
+      .acceptMediaType(MediaType.APPLICATION_JSON))
+      .andExpect(status().isOk());
+}
+
+@Test
+public void whenUserAccessWithWrongCredentialsWithDelegatedEntryPoint_shouldFail() throws Exception {
+    RestError re = new RestError(HttpStatus.UNAUTHORIZED.toString(), "Authentication failed at controller advice");
+    mvc.perform(formLogin("/login-handler").user("username", "admin")
+      .password("password", "wrong")
+      .acceptMediaType(MediaType.APPLICATION_JSON))
+      .andExpect(status().isUnauthorized())
+      .andExpect(jsonPath("$.errorMessage", is(re.getErrorMessage())));
+}
+
+-성공 테스트에선 미리 설정된 사용자 이름과 패스워드를 썼고, 실패 테스트에선 응답의 상태 코드와 바디의 에러 메시지를 검증했다.
+
+5. Conclusion
+
+
+
+<HttpSecurity vs. WebSecurity in Spring Security>
+https://www.baeldung.com/spring-security-httpsecurity-vs-websecurity
+
+1. Overview
+
+-Spring Security 는 보안을 위해 (경첩을 달다: hinges)두 가지 주요 컴포넌트를 제공한다: HttpSecurity, WebSecurity.
+
+-이 두가지에 대해 살펴보면서 역할과 기능을 비교해본다.
+
+2. Spring Security
+
+-스프링 시큐리티는 두 개의 주요 컴포넌트와 강하게 통합돼있다: HttpSecurity, WebSecurity.
+
+-HttpSecurity 는 is 주로(primarily) HTTP 요청의 보안을 설정하고, WebSecurity 는 웹 기반 보안에 중점을 둔다.
+
+-Spring Security 의 중심은 필수 컴포넌트인 AuthenticationManager, UserDetailsService, UserDetails 에 의존한다. 이 컴포넌트들이 스프링 시큐리티의 기초를 이룬다. 이것들은 인증, 사용자 관리, 접근 제어의 기능을 효과적으로 구현할 수 있게 해준다.
+
+3. HttpSecurity
+
+-HttpSecurity 는 HTTP 요청에 대한 인가를 처리할 때 중심이 된다. 여러 기준에 기반한 접근 규칙을 정의할 수 있게 해준다. URL, HTTP 메서드, 사용자 롤, 어플리케이션의 여러 부분에 보호된 접근이 가능하도록 보장한다.
+
+-HttpSecurity 는 메서드 체이닝으로 여러가지 설정을 편리하게 할 수 있다. 이를 통해 구체적인 엔드포인트에 대한 보안 동작을 정의하고, 인증 메커니즘을 처리하고, 커스텀 액세스 룰을 심리스하게(seamlessly) 설정할 수 있다.
+
+-HttpSecurity 의 주요 기능 중 하나는 역할(롤)과 권한에 따라 접근을 제어하는 것이다. 특정 URL 에 접근하기 위해 필요한 롤과 권한을 지정할 수 있다. 그러므로 어플리케이션 보안에 대해 세밀하게 제어할 수 있다.
+
+-또한 HttpSecurity 는 로그인과 로그아웃 기능을 원활하게 처리할 수 있다. 커스텀 로그인 페이지, 인증 성공, 실패 처리를 설정할 수 있다. 커스텀 로그아웃 동작을 설정해서 사용자 경험과 보안을 높일 수도 있다.
+
+-HttpSecurity 로 인가를 설정할 때 가장 중요한건 보안 문제다. 인가되지 않은 접근, 안전한 인증 메커니즘, 세션 고정(session fixation) 방지, 웹 취약점으로부터의 보호를 포함한다.
+
+-HttpSecurity 로 인가를 설정해보자:
+ex)
+@Configuration
+@EnableWebSecurity
+public class HttpSecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain{
+
+        http.authorizeRequests()
+          .antMatchers("/public/**").permitAll()
+          .antMatchers("/admin/**").hasRole("ADMIN")
+          .anyRequest().authenticated()
+          .and()
+          .formLogin()
+          .loginPage("/login")
+          .permitAll()
+          .and()
+          .logout()
+          .permitAll();
+
+        return http.build();
+    }
+}
+
+-URL 과 HTTP 메서드에 기반한 접근을 정의한다. authorizeRequests() 메서드로 서로 다른 엔드포인트에 규칙을 적용할 수 있다. 추가적으로 formLogin()으로 모든 사용자에게 로그인 설정을 하고 logout()으로 로그아웃 처리를 할 수 있다.
+
+4. WebSecurity
+
+-스프링 시큐리티의 WebSecurity 는 웹 기반 보안의 인증 설정에 초점을 둔다. 어플리케이션이 인증을 처리하고, 인가된 사용자만 특정 엔드포인트와 리소스에 접근할 수 있도록 보장한다.
+
+-한가지 접근법은 인증 설정이 인메모리를 사용하도록 하는 것이다. 인증을 빠르게 설정하고 하드코딩된 크레덴셜을 쓸 수 있어서 작은 어플리케이션이나 테스팅에좋다.
+
+-다른 방법은 스프링 시큐리티의 중요 인터페이스인 UserDetailsService 를 써서 데이터베이스 기반 인증을 하는 것이다. 이 방식은 사용자 정보를 DB 에서 가져오므로 동적이고 확장성있는 인증 메커니즘을 구성할 수 있다.
+
+-WebSecurity 는 인증 메커니즘을 커스텀할 수 있다. 인증 프로세스를 어플리케이션의 구체적인 요구사항에 맞춰 바꿀 수 있다. 외부 인증 제공자와의 통합이나 다단계 인증(multifactor authentication) 활용 등이 포함된다.
+
+-간단한 UserDetailsService 를 패스워드 인코더와 함께 구현해보자:
+ex)
+@Configuration
+public class WebSecurityConfig {
+
+    @Autowired
+    private UserDetailsService userDetailsService;
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+
+        AuthenticationManagerBuilder authenticationManagerBuilder = http.getSharedObject(AuthenticationManagerBuilder.class);
+        authenticationManagerBuilder.userDetailsService(userDetailsService);
+        AuthenticationManager authenticationManager = authenticationManagerBuilder.build();
+
+        http.authorizeRequests()
+            .antMatchers("/")
+            .permitAll()
+            .anyRequest()
+            .authenticated()
+            .and()
+            .formLogin().and()
+            .authenticationManager(authenticationManager)
+            .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS);
+
+        return http.build();
+    }
+
+}
+
+-이 인스턴스에서 초점은 웹기반 보안의 인증 설정에 있다. filterChain 메서드에 패스워드 인코더를 둬서 보안을 강화한다.
+
+-이전 HttpSecurity 설정에서선 configure(HttpSecurity http) 메서드를 오버라이드해 여러 엔드포인트에 대한 인가 규칙을 설정했다. 인증을 설정할 때 잠재적인 보안 취약점에 대해 고려해야 한다.
+
+-일반적인 이슈로는 부적절한 암호 정책, 부족한 세션 관리, 일반적인 웹 어플리케이션 공격에 대한 취약성이 있다. 예를 들면 cross-site scripting(XSS)과 cross-site request forgery(CSRF)가 있다.
+
+
+5. HttpSecurity vs. WebSecurity
+
+-스프링 시큐리티에서 HttpSecurity 와 WebSecurity 는 서로 구분되는 역할을 한다. 전자는 엔드포인트와 메서드에 대한 세밀한 처리 방법을 제공하고, 후자는 웹기반 보안 설정의 전반적인 부분에 초점을 둔다.
+
+5.1. Use Cases for HttpSecurity and WebSecurity in Spring Security
+
+-둘 중 뭘 선택할지는 어플리케이션에 필요한 컨트롤 수준과 보안의 범위에 달려있다. HTTP 요청 수준의 명확한 설정이 필요하다면 HttpSecurity 를 쓴다. 자세한 접근 규칙, 인증 메커니즘, 구체적인 HTTP 요청 처리를 정의할 수 있다.
+
+-WebSecurity 는 인증 제공자, 사용자 서비스, 세션 관리처럼 HTTP 에서 더 나아간 웹 어플리케이션의 일반적인 보안 설정에 더 적합하다. 요약하면 어플리케이션 전체에 대한 더 넓은 보안 전략을 제공한다.
+
+5.2. Best Practices for Effective Security Configurations
+
+-최소 권한 원칙(principle of least privilege)에 따라 각 사용자에게 최소한으로 필요한 권한만을 준다. 강한 패스워드 정책을 강제하고 통신을 HTTPS 로 보호한다.
+
+-추가적으로 보안 설정과 라이브러리에 업데이트를 하는 것이 취약점을 막는데 중요하다. 강건한 보안을 유지하기 위해 정기적인 보안 감사와 꾸준한 취약점 확인이 필요하다.
+
+-마지막으로 특히 민감한 동작에 대해선 추가 보안 계층으로 multi-factor 인증을 고려할 필요가 있다.
+
+5.3. Comparison Table for HttpSecurity and WebSecurity
+
+-주요 차이점을 요약해보자:
+
+-Aspect: Primary Role
+    -HttpSecurity: Configuring security for HTTP requests
+    -WebSecurity:Configuring overall web-based security
+
+-Aspect: Scope
+    -HttpSecurity: Specific to HTTP requests
+    -WebSecurity: Broader, covering aspects beyond HTTP
+
+-Aspect: Focus
+    -HttpSecurity: Endpoints and methods
+    -WebSecurity: Handling filters, authentication providers, session management
+
+-Aspect: Use Cases
+    -HttpSecurity:
+        –Defining access rules for HTTP paths
+        –Specifying authentication mechanisms
+        –Handling specific HTTP requests
+    -WebSecurity:
+        –Configuring security for web applications
+        –Configuring authentication providers
+        –Handling filters
+
+-Aspect: Flexibility and Control
+    -HttpSecurity: Offers precise control over HTTP request security
+    -WebSecurity: Provides a comprehensive approach to web security
+
+-Aspect: Method Chaining Usage
+    -HttpSecurity: Widely used for defining security configurations fluently
+    -WebSecurity: Less frequently used, typically for broader configurations
+
+-Aspect: Customization Level
+    -HttpSecurity: High
+    -WebSecurity: Moderate
+
+-Aspect: Overall Application Security
+    -HttpSecurity: Focuses on a subset of application security (HTTP)
+    -WebSecurity: Encompasses broader application security
+
+-Aspect: Implementation Examples
+    -HttpSecurity:
+        –Configuring access based on roles and authorities
+        –Specifying login and logout functionality
+    -WebSecurity:
+        –Configuring global security settings
+        –Handling custom authentication mechanisms
+
+
+6. Conclusion
+
+https://github.com/eugenp/tutorials/tree/master/spring-security-modules/spring-security-core-2
+

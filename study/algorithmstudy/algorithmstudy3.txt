@@ -1,0 +1,1276 @@
+
+# [기술면접 라이브코딩] 이분그래프, LC #886 Possible Bipartition
+https://leetcode.com/problems/possible-bipartition/
+https://www.youtube.com/watch?v=Z4VbDVAeyF4
+
+N 명의 사람을 두 그룹으로 나누기
+
+-2 coloring 문제
+
+인접 행렬은 2차원 배열 adj를 만들었을때 1번 노드와 2번 노드가 인접하면 adj[1][2], adj[2][1] 를 true 값으로 표현(혹은 다른 방식으로)하는 방식이다.
+이 방식은 특정 노드가 어떤 노드와 인접하는 지 확인할 때는 O(1)의 시간 복잡도를 가지지만 특정 노드의 모든 인접 노드를 확인하려면 O(V) (V는 노드 수) 만큼의 시간복잡도를 가진다. 또한 간선이 없는 경우에도 공간을 써야하므로 공간 복잡도 측면에서도 효율성이 떨어진다.
+
+인접 리스트는 각 정점의 인접 노드들을 리스트 형식으로 표현한다. 이 방식은 특정 노드가 어떤 노드와 인접하는지 알고싶으면 그 노드의 인접 노드를 모두 검사해야하므로 O(V)의 시간복잡도를 가진다.
+대신 모든 노드를 확인할 때는 O(E) (E는 간선의 수)만큼의 시간 복잡도를 가지고 공간 복잡도 측면에서도 행렬 표현보다 유리하다.
+
+-dfs 해서 방문 안했으면 다른 컬러로 칠하고, 방문했으면 같은 색인지 다른색인지 확인.
+
+-처음 시작하는 노드를 넣어서 돌리는 stack dfs 는 안된다. 모든 노드를 돌 수 있다는 보장이 없다. 그러니 전체 노드에 대해서 loop 해야한다.
+
+public boolean possibleBipartition(int N, int[][] dislikes) {
+	List<List<Integer>> adjList = new ArrayList<>();
+	
+	boolean[] visited = new boolean[N];
+	boolean[] color = new boolean[N];
+	
+	for (int i = 0; i < N; ++i)
+		adjList.add(new ArrayList<>());
+	for (int[] d: dislikes) {
+		int a = d[0]-1;
+		int b = d[1]-1;
+		adjList.get(a).add(b);
+		adjList.get(b).add(a);
+	}
+	
+	for (int i = 0; i < N; ++i) {
+		if (!visited[i]) {
+			visited[i] = true;
+			boolean res = isBipartiteDfs(i, adjList, visited, color);
+			if (!res)
+				return false;
+		}
+	}
+	return true;
+}
+
+private boolean isBipartiteDfs(int cur, List<List<Integer>> adjList, boolean[] visited, boolean[] color) {
+	for (int next: adjList.get(cur)) {
+		if (!visited[next]) {
+			visited[next] = true;
+			color[next] = !color[cur];
+			boolean res = isBipartiteDfs(next, adjList, visited, color);
+			if (!res)
+				return false;
+		} else if (color[cur] == color[next])
+			return false;
+	}
+	return true;
+}
+
+
+# [기술면접 라이브코딩] 이진검색트리, LC #938 Range Sum of BST
+https://leetcode.com/problems/range-sum-of-bst/
+https://www.youtube.com/watch?v=ZFtl5Mrzb-I
+
+-root.value < L: 오른쪽만 탐색
+-root.value > R: 왼쪽만 탐색
+- L < root.value < R: 양쪽 다 탐색하고 자신도 더함
+
+public int rangeSumBst(TreeNode root, int L, int R) {
+	if (root == null)
+		return 0;
+	else if (root.val < L)
+		return rangeSumBst(root.right, L, R);
+	else if (root.val > R)
+		return rangeSumBst(root.left, L, R);
+	else
+		return rangeSumBst(root.left, L, R) + root.val + rangeSumBst(root.right, L, R);
+}
+
+
+#[기술면접 라이브코딩] 우선순위 큐, LC #692 Top K Frequent Words
+https://leetcode.com/problems/top-k-frequent-words/
+https://www.youtube.com/watch?v=8XhXg98E1Gg
+
+-그냥 우선순위 큐를 쓰면 된다.
+
+-우선 모든 단어를 map 에 출현 횟수와 함께 넣고, 여기에 대해 루프돌면서 min heap 을 써서 k 개를 오름차순으로 유지. offer 하고나서 개수가 k 보다 크면 poll 해서 빼버리면 항상 가장 큰 k 개가 유지된다.
+ex)
+
+PriorityQueue<WordCnt> pq = new PriorityQueue<>(k, (a,b) -> a.cnt-b.cnt != 0 ? a.cnt - b.cnt : b.word.compareTo(a.word));
+for (WordCnt wordCnt: map.values()) {
+	pq.offer(wordCnt);
+	if (pq.size()>k)
+		pq.poll();
+}
+
+
+# [기술면접 라이브코딩] 이진검색트리, LC #98 Validate Binary Search Tree
+https://leetcode.com/problems/validate-binary-search-tree/
+https://www.youtube.com/watch?v=NTYNtdJQU88
+
+-lc 로 갈땐 root 의 val 이 upperBound 가 되고, lowerBound 는 이어받음. rc 로 갈 땐 root 의 val 이 lowerBound 가 되고, upperBound 는 이어답음.
+
+public boolean isValidBST(TreeNode root) {
+	return isValidBST(root, false, false, 0, 0);
+}
+
+public boolean isValidBST(TreeNode root, boolean lowerBoundExist, boolean upperBoundExist, int lowerBound, int upperBound) {
+	if (root == null)
+		return true;
+	if (lowerBoundExist && root.val <= lowerBound)
+		return false;
+	if (upperBoundExist && root.val >= upperBound)
+		return false;
+	return isValidBST(root.left, lowerBoundExist, true, lowerBound, root.val)
+		&& isValidBST(root.right, true, upperBoundExist, root.val, upperBound);
+}
+
+
+#[기술면접 라이브코딩] , LC #64 Minimum Path Sum
+https://leetcode.com/problems/minimum-path-sum/
+https://www.youtube.com/watch?v=v49ZgvJf7Xk
+
+M*N 격자의 각 칸에 음수가 아닌 숫자들. 왼쪽위에서 오른쪽아래까지 오른쪽 한칸이나 아래쪽 한칸으로 움직이면서 가는 가장 작은 합 루트.
+
+public int minPathSum(int[][] grid) {
+	int[][] d = new int[grid.length][grid[0].length];
+	d[0][0] = grid[0][0];
+	for (int i = 0; i < grid.length; ++i) {
+		for (int j = 0; j < grid[0].length; ++j) {
+			if (i == 0 && j == 0)
+				continue;
+			int up = (i > 0) ? d[i-1][j]: Integer.MAX_VALUE;
+			int left = (j > 0) ? d[i][j-1]: Integer.MAX_VALUE;
+			d[i][j] = Math.min(left, up)+grid[i][j];
+		}
+	}
+	return d[grid.length-1][grid[0].length-1];
+}
+
+
+
+#[기술면접 라이브코딩] 다이나믹 프로그래밍, LC #63 Unique Paths II
+https://leetcode.com/problems/unique-paths-ii/
+https://www.youtube.com/watch?v=W2eoNUgzFVs
+
+-위랑 거의 똑같이 함. 
+
+
+public int uniquePathsWithObstables(int[][] obstacleGrid) {
+	// 경로 개수
+	int[][] d = new int[obstacleGrid.length][obstacleGrid[0].length];
+	d[0][0] = 1;
+	for (int i = 0; i < obstacleGrid.length; ++i) {
+		for (int j = 0; j < obstacleGrid[0].length; ++j) {
+			if (obstacleGrid[i][j] == 1)
+				d[i][j] = 0;
+			else {
+				if (i > 0)
+					d[i][j] += d[i-1][j];
+				if (j > 0)
+					d[i][j] += d[i][j-1];
+			}
+		}
+	}
+	return d[obstacleGrid.length-1][obstacleGrid[0].length-1];
+}
+
+
+
+#[기술면접 라이브코딩] 정렬 응용, LC #56 Merge Intervals
+https://leetcode.com/problems/merge-intervals/
+https://www.youtube.com/watch?v=02qcG4D3EqU
+
+두 정수로 표현되는 구간 여러개가 주어졌을때 서로 겹치지 않도록 구간들을 병합
+
+public List<Interval> merge(List<Interval> intervals) {
+	if (intervals == null || intervals.size() <= 1)
+		return intervals;
+	List<Interval> ret = new ArrayList<>();
+	Collections.sort(intervals, (a,b)->a.start - b.start);
+	for (int i = 1; i < intervals.size(); ++i) {
+		Interval a = intervals.get(i-1);
+		Interval b = intervals.get(i);
+		if (a.end >= b.start && b.end >= a.start) {
+			// overlap
+			// 겹치면 나중 인덱스로 몰아넣고 진행. 앞에껀 무시
+			b.start = Math.min(a.start, b.start);
+			b.end = Math.max(a.end, b.end);
+		} else {
+			// 겹치지 않으면 그냥 넣어버림
+			ret.add(a);
+		}
+	}
+	// 마지막 하나를 넣음
+	ret.add(intervals.get(intervals.size()-1));
+	return ret;
+}
+
+
+#[기술면접 라이브코딩] 다이나믹 프로그래밍, LC #152 Maximum Product Subarray
+https://leetcode.com/problems/maximum-product-subarray/
+https://www.youtube.com/watch?v=MGwd30-ZM6o
+음수가 섞여 있을 수 있기 때문에 단순히 최대값 최소값만으론 처리가 불가능하다. 최대값과 최소값을 모두 메모이제이션 한 다음 둘 다 곱해서 최대값을 찾아야 한다.
+
+int maxProduct(vector<int>& nums) {
+	int d[nums.size()][2];
+	
+	d[0][0] = nums[0];
+	d[0][1] = nums[0];
+	
+	for (int i=1; i<nums.size(); i++) {
+		int c = nums[i];
+		d[i][0] = max(c, max(c*d[i-1][0], c*d[i-1][1]));
+		d[i][1] = min(c, min(c*d[i-1][0], c*d[i-1][1]));
+	}
+	
+	int result = d[0][0];
+	for (int i=0; i<nums.size(); i++) {
+		result = (result < d[i][0]) ? d[i][0] : result;
+	}
+	return result;
+}
+
+*****
+#[기술면접 라이브코딩] 다이나믹 프로그래밍, LC #300 Longest Increasing Subsequence
+https://www.youtube.com/watch?v=Hq7VjlZRT2Y
+
+
+LIS 문제는 연속되는 섭시퀀스를 따지는게 아니다.
+https://jason9319.tistory.com/113
+
+public int lengthOfLIS(int[] nums) {
+	if (nums == null || nums.length == 0)
+		return 0;
+	//d[i] = 나를 포함하는 가장 긴 LIS 길이
+	int[] d = new int[nums.length];
+	d[0] = 1;
+	
+	for (int i = 0; i < nums.length; ++i) {
+		int max = 0;
+		for (int j = 0; j < i; ++j) {
+			// 비교 대상
+			// nums[i], nums[j]: 증가 순열이니 nums[i]가 더 커야 한다
+			// d[i], d[j]
+			if (nums[j] < nums[i] && d[j] > max)
+				max = d[j]
+		}
+		d[i] = max+1;
+	}
+	
+	int max = d[0];
+	for (int i = 1; i < nums.length; ++i) {
+		if (d[i] > max)
+			max = d[i];
+	}
+	return max;
+}
+
+
+
+O(NlogN) 풀이: 벡터를 하나 두고, 매번 수열을 볼때마다 벡터의 맨 뒤 원소와 현재 보고있는 수열의 원소를 비교하여 수열의 원소가 더 클 시 벡터에 push_back해준 뒤 LIS의 크기(답)을 1증가 시켜줍니다.
+
+만약 수열의 원소가 벡터의 맨 뒤 원소보다 작을 경우 lower_bound를 이용하여 최적의 자리를 찾은 뒤 그 자리의 값을 해당 수열의 원소로 교체해 버립니다.
+
+
+vt.push_back(-INF);
+for (int i = 0; i < n; i++) {
+    scanf("%d", &x);
+    if (vt.back() < x) {
+        vt.push_back(x);
+           ans++;
+    }
+    else {
+        auto it = lower_bound(vt.begin(), vt.end(), x);
+        *it = x;
+    }
+}
+
+한가지 주의 할 점은 벡터에 들어있는 값이 LIS를 이루는 요소와 무관하다는 것입니다.
+
+수열상에서 뒤에 있던 원소가 먼저 들어온 원소보다 lower_bound로 탐색 된 최적의 위치가 앞에 있을 수도 있기 때문입니다. 
+
+
+해당 알고리즘이 정당한 이유는 vector 인덱스 i번 째 원소가 의미하는 바를 생각해보시면 됩니다.
+해당 vector에서 i번째 원소가 의미하는 바는
+현재까지의 만들 수 있는 i개의 원소를 가진 IS (증가 수열)들 중 i 번째 원소가 가장 작은 수열의 i번째 원소로 보시면 됩니다.
+만일 현재 value가 x 번째 인덱스로 들어가게 된다면, x-1 인덱스의 원소는 x-1개의 IS중 가장 작은 x-1번째 원소기 때문에 value 보다
+순서상 먼저 나타났고 value보다 값이 작기 때문에 x번째 인덱스로 value가 들어가는 것이 타당하며
+lowerbound의 값(value이상)을 value로 대체했기 때문에 value= x개의 원소를 가진 IS중 x번째 원소가 가장 작은 IS의 x번째 원소
+를 만족합니다.
+따라서 벡터의 마지막 원소 는 현재까지 의 LIS 중 vector의 size개의 원소를 가진 LIS 중 가장 마지막 값이 작은 값을 만족하므로
+보다 큰 값이 나타났을 때, push 되는 것이 타당합니다.
+원소가 새롭게 중간의 위치로 들어가거나, push 될 때, 바로 이전 index의 값은 자신이 만들 수열의 바로 이전 값임은 타당하므로 이 값을 저장하면 백트래킹을 통해 LIS의 원소들을 구할 수 있습니다.
+
+
+
+#[기술면접 라이브코딩] 그래프 위상정렬, LC #210 Course Schedule II
+https://leetcode.com/problems/course-schedule-ii/
+https://www.youtube.com/watch?v=TPILNNDWz3w
+위상정렬
+1) indegree == 0 노드 탐색
+2) 관련 edge 제거, indegree 업데이트
+1)2) 반복
+3) 루프 종료 후 모든 노드를 탐색했는지 확인
+
+public int[] findOrder(int numCourses, int[][] p) {
+	// 해당 노드로 들어오는 에지 수 추적
+	int[] indegree = new int[numCourses];
+	// 리턴 순서 벡터
+	int[] ret = new int[numCourses];
+	
+	List<List<Integer>> adjList = new ArrayList<>();
+	for (int i = 0; i < numCourses; ++i) {
+		adjList.add(new ArrayList<Integer>());
+	}
+	
+	// pair (0,1)에서 1을 들어야 0을 들을 수 있다.
+	// 따라서  edge[1]에서 edge[0]로 들어오는 것
+	for (int[] edge: p) {
+		// 0으로 들어오는 에지 - 노드 0 차수 추가
+		indegree[edge[0]]++;
+		// 1->0으로 에지 추가
+		adjList.get(edge[1]).add(edge[0]);
+	}
+	
+	Queue<Integer> q = new LinkedList<>();
+	// 들어오는 에지가 0인 노드들을 큐에 추가
+	for (int i = 0; i < numCourses; ++i)
+		if (indegree[i] == 0)
+			q.offer(i);
+	
+	// 순서 추적용 인덱스
+	int idx = 0;
+	while (!q.isEmpty()) {
+		int node = q.poll;
+		ret[idx++] = node;
+		for (int dest: adjList.get(node)) {
+			// 들어오는 노드를 하나 줄이고 0이면 큐에 추가
+			if (--indegree[dest] == 0)
+				q.offer(dest);
+		}
+		// 해당 노드를 삭제
+		adjList.get(node).clear();
+	}
+	
+	// 끝나서 모든 노드를 찾았으면 리턴, 아니면 0
+	return idx == numCourses ? ret : new int[0];
+}
+
+
+*****
+# [기술면접 라이브코딩] 순열, LC #31 Next Permutation
+https://leetcode.com/problems/next-permutation/
+https://www.youtube.com/watch?v=mbOl9qPedDo
+ a  b
+13544
+=>
+14345
+
+
+54321 => a=-1
+
+public void nextPermutation(int[] nums) {
+	// 뒤에서부터 탐색하며 오름차순(뒤에서부터 올때 기준. 즉 원래 순서에선 내림차순)이 깨지는 인덱스 확인
+	int a = num.length-2;
+	while (a>=0 && nums[a] >= nums[a+1])
+		--a;
+	
+	if (a != -1) {
+		// 다시 뒤에서부터 탐색하며 a 보다 큰 첫번째 인덱스 확인
+		int b = nums.length-1;
+		while (nums[a] >= nums[b])
+			--b;
+		// a,b 스왑
+		swap(nums,a,b);
+	}
+	// a+1 에서부터 끝까지 오름차순 정렬
+	int start = a+1;
+	int end = nums.length-1;
+	while (start < end)
+		swap(nums, start++, end--);
+}
+
+public void swap(int[] nums, int a, int b) {
+	int tmp = nums[a];
+	nums[a] = nums[b];
+	nums[b] = tmp;
+}
+
+
+*****
+# [기술면접 라이브코딩] 다이나믹 프로그래밍, LC #72 Edit Distance
+https://leetcode.com/problems/edit-distance/
+https://www.youtube.com/watch?v=dY_dZohgVa8
+
+-word1 을 word2 로 글자를 넣거나, 지우거나, 교체하는 작업을 최소화해서 바꾸는 가짓수는?
+
+
+public int minDistance(String word1, String word2) {
+	int len1 = word1.length();
+	int len2 = word2.length();
+	// d[i][j]: word1 의 i 까지의 부분문자열을 word2 의 j 까지 부분문자열로 교체하기 위한 최소작업수
+	// abc, def => a[1][1]: a->d 1
+	int[][] d = new int[len1+1][len2+1];
+	// 초기화
+	// i: word1 의 부분문자열, j: "" 일 때: 단순히 i 개만큼 더하면 된다.
+	for (int i = 0; i <= len1; ++i)
+		d[i][0] = i;
+	for (int j = 0; j <= len2; ++j)
+		d[0][j] = j;
+	
+	for (int i = 1; i <= len1; ++i) {
+		for (int j = 1; j <= len2; ++j) {
+			if (word1.charAt(i-1) == word2.charAt(j-1)) {
+				d[i][j] = d[i-1][j-1];
+			} else {
+				d[i][j] = Math.min(d[i-1][j-1], Math.min(d[i-1][j], d[i][j-1])) +1;
+			}
+		}
+	}
+	return d[len1][len2];
+}
+
+
+# [기술면접 라이브코딩] 다이나믹 프로그래밍, LC #53 Maximum Subarray
+https://leetcode.com/problems/maximum-subarray/
+https://www.youtube.com/watch?v=E5r1cQ-vLgM
+
+public int maxSubArray(int[] nums) {
+	//d[i]: i 번째 원소가 마지막 원소인 부분배열 합 중 최대값
+	int[] d = new int[num.length];
+	d[0] = nums[0];
+	
+	for (int i = 1; i < nums.length; ++i) {
+		d[i] = Math.max(d[i-1]+nums[i], nums[i]);
+	}
+	int max = d[0];
+	for (int num: d)
+		if (num > max)
+			max = num;
+	return max;
+}
+
+*****
+# LRU 캐시 O(1) 복잡도로 직접 구현하기 [기술면접 라이브코딩] LC #146 LRU Cache
+https://www.youtube.com/watch?v=WOaQfWqlV7A
+
+double linked list + map 을 사용한다
+
+get: 맵에서 키를 뒤져서 있으면 해당 원소를 head 로 보낸다. 만약 그게 tail 이면 tail 을 앞으로 하나 땡긴다.
+put: 없으면 head 에 넣고, 꽉찼으면 tail 을 가져와 맵에서 지우고 tail 을 하나 땡긴다. 있으면 업뎃하고 get 으로 맨 앞으로 땡긴다.
+
+
+class LRUCache {
+	public class CacheItem {
+		int key;
+		int value;
+		CacheItem prev;
+		CacheItem next;
+		public CacheItem(int key, int value) {
+			this.key = key;
+			this.value = value;
+		}
+	}
+	
+	CacheItem head;
+	CacheItem tail;
+	int capacity;
+	Map<Integer, CacheItem> map;
+	
+	public LRUCache(int capacity) {
+		head = null;
+		tail = null;
+		this.capacity = capacity;
+		map = new HashMap<>();
+	}
+	
+	public int get(int key) {
+		if (!map.containsKey(key))
+			return -1;
+		else {
+			CacheItem cur = map.get(key);
+			if (cur != head) {
+				if (cur == tail)
+					tail = tail.prev;
+				if (cur.prev != null)
+					cur.prev.next = cur.next;
+				if (cur.next != null)
+					cur.next.prev = cur.prev;
+				cur.next = head;
+				head.prev = cur;
+				cur.prev = null;
+				head = cur;
+			}
+			return cur.value;
+		}
+	}
+	
+	public void put(int key, int value) {
+		if (get(key) == -1) {
+			CacheItem cur = new CacheItem(key, value);
+			if (head == null) {
+				head = current;
+				tail = current;
+			} else {
+				cur.next = head;
+				head.prev = cur;
+				head = cur;
+			}
+			map.put(key, cur);
+			if (map.size() > capacity) {
+				map.remove(tail.key);
+				tail.prev.next = null;
+				tail = tail.prev;
+			}
+		} else {
+			map.get(key).value = value;
+		}
+	}
+}
+
+
+
+C++
+
+#include <iostream>
+#include <map>
+using namespace std;
+class Node {
+  public:
+  int key, value;
+  Node *prev, *next;
+  Node(int k, int v): key(k), value(v), prev(NULL), next(NULL) {}
+};
+
+class DoublyLinkedList {
+  Node *front, *rear;
+  
+  bool isEmpty() {
+      return rear == NULL;
+  }
+
+  public:
+  DoublyLinkedList(): front(NULL), rear(NULL) {}
+  
+  Node* add_page_to_head(int key, int value) {
+      Node *page = new Node(key, value);
+      if(!front && !rear) {
+          front = rear = page;
+      }
+      else {
+          page->next = front;
+          front->prev = page;
+          front = page;
+      }
+      return page;
+  }
+
+  void move_page_to_head(Node *page) {
+      if(page==front) {
+          return;
+      }
+      if(page == rear) {
+          rear = rear->prev;
+          rear->next = NULL;
+      }
+      else {
+          page->prev->next = page->next;
+          page->next->prev = page->prev;
+      }
+
+      page->next = front;
+      page->prev = NULL;
+      front->prev = page;
+      front = page;
+  }
+
+  void remove_rear_page() {
+      if(isEmpty()) {
+          return;
+      }
+      if(front == rear) {
+          delete rear;
+          front = rear = NULL;
+      }
+      else {
+          Node *temp = rear;
+          rear = rear->prev;
+          rear->next = NULL;
+          delete temp;
+      }
+  }
+  Node* get_rear_page() {
+      return rear;
+  }
+  
+};
+
+class LRUCache{
+  int capacity, size;
+  DoublyLinkedList *pageList;
+  map<int, Node*> pageMap;
+
+  public:
+    LRUCache(int capacity) {
+      this->capacity = capacity;
+      size = 0;
+        pageList = new DoublyLinkedList();
+        pageMap = map<int, Node*>();
+    }
+
+    int get(int key) {
+        if(pageMap.find(key)==pageMap.end()) {
+          return -1;
+        }
+        int val = pageMap[key]->value;
+
+        // move the page to front
+        pageList->move_page_to_head(pageMap[key]);
+        return val;
+    }
+
+    void put(int key, int value) {
+      if(pageMap.find(key)!=pageMap.end()) {
+          // if key already present, update value and move page to head
+          pageMap[key]->value = value;
+          pageList->move_page_to_head(pageMap[key]);
+          return;
+      }
+
+        if(size == capacity) {
+          // remove rear page
+          int k = pageList->get_rear_page()->key;
+          pageMap.erase(k);
+          pageList->remove_rear_page();
+          size--;
+        }
+
+        // add new page to head to Queue
+        Node *page = pageList->add_page_to_head(key, value);
+        size++;
+        pageMap[key] = page;
+    }
+
+    ~LRUCache() {
+      map<int, Node*>::iterator i1;
+      for(i1=pageMap.begin();i1!=pageMap.end();i1++) {
+          delete i1->second;
+      }
+      delete pageList;
+    }
+};
+
+
+*****
+# [기술면접 라이브코딩] 스도쿠 백트래킹, LC #36 ValidSudoku
+https://www.youtube.com/watch?v=GjqMAoUeh1Q
+# [기술면접 라이브코딩] 스도쿠 백트래킹, LC#37 Sudoku Solver
+https://www.youtube.com/watch?v=XnB8ef1W6MI
+
+//9*9 스도쿠
+
+public boolean backtrack(char[][] board, int idx) {
+	if (idx == 81)
+		return true;
+	int row = idx/9;
+	int col = idx%9;
+	char cur = board[row][col];
+	if (cur != '.')
+		return backtrack(board, idx+1);
+	else {
+		for (int i = 1; i <=9; ++i) {
+			board[row][col] = i;
+			if (isValidSudoku(board)) {
+				boolean b = backtrack(board, idx+1);
+				if (b)
+					return b;
+			}
+		}
+		board[row][col] = '.';
+		return false;
+	}
+}
+
+public boolean isValidSudoku(char[][] board) {
+	boolean[] b = new boolean[9];
+	// 검사 방향 선택
+	for (int i = 0; i < 3; ++i) {
+		// 전체 스도쿠 판에 대해
+		for (int j = 0; j < 9; ++j) {
+			Arrays.fill(b, false);
+			for (int k = 0; k < 9; ++k) {
+				char cur = '.';
+				if (i == 0) {
+					// 가로 
+					cur = board[j][k];
+				} else if (i == 1) {
+					// 세로
+					cur = board[k][j];
+				} else {
+					// 섭그리드
+					cur = board[j/3*3 + k/3][j%3*d + k%3];
+				}
+				if (cur=='.')
+					continue;
+				int val = Character.getNumericValue(cur);
+				if (b[val-1])
+					return false;
+				b[val-1] = true;
+			}
+		}
+	}
+	return true;
+}
+
+
+
+#[기술면접 라이브코딩] 백트래킹, LC #784 Letter Case Permutation
+https://leetcode.com/problems/letter-case-permutation/
+https://www.youtube.com/watch?v=tc0CKG0faZU
+
+-문자열에서 알파벳은 소문자나 대문자로 변환이 가능. 가능한 모든 문자열 리턴
+
+백트래킹: 조건에 맞는 값을 찾을때까지 전진. 나갈 길이 없으면 한칸 후퇴를 반복.
+
+public List<String> letterCasePermutation(String S) {
+	char[] arr = S.toCharArray();
+	List<String> ret = new ArrayList<>();
+	backtrack(arr, ret, 0);
+	return ret;
+}
+
+public void backtrack(char[] arr, List<String> ret, int idx) {
+	if (idx == arr.length)
+		ret.add(new String(arr));
+	else {
+		char c = arr[idx];
+		if (isAlpha(c)) {
+			arr[idx] = Character.toLowerCase(c);
+			backtrack(arr, ret, idx+1);
+			arr[idx] = Character.toUpperCase(c);
+			backtrack(arr, ret, idx+1);
+		} else
+			backtrack(arr, ret, idx+1);
+	}
+}
+
+
+
+#[기술면접 라이브코딩] 이진검색트리, LC #230 Kth Smallest Element in a BST
+https://leetcode.com/problems/kth-smallest-element-in-a-bst/
+https://www.youtube.com/watch?v=uz8Ivl0uTAw
+
+int k;
+int i;
+int ret;
+public int kthSmallest(TreeNode root, int k) {
+	this.k = k;
+	i = 0;
+	traverse(root);
+	return ret;
+}
+
+// BST inorder => 정렬순
+public boolean traverse(TreeNode root) {
+	if (root == null)
+		return false;
+	if (traverse(root.left))
+		return true;
+	if (++i == k) {
+		ret = root.val;
+		return true;
+	}
+	return traverse(root.right);
+}
+
+
+#[기술면접 라이브코딩] 대칭트리, LC #101 Symmetric Tree
+https://leetcode.com/problems/symmetric-tree/
+https://www.youtube.com/watch?v=yAUqLfuPSP8
+
+public boolean isSymmetric(TreeNode root) {
+	if (root == null)
+		return false;
+	return compare(root.left, root.right);
+}
+
+public boolean compare(TreeNode a, TreeNode b) {
+	if (a == null && b == null)
+		return true;
+	if (a == null || b == null)
+		return false;
+	if (a.val != b.val)
+		return false;
+	return compare(a.left, b.right) && compare(a.right, b.left);
+}
+
+#[기술면접 라이브코딩] 과반수 알고리즘, LC #169
+https://leetcode.com/problems/majority-element/
+https://www.youtube.com/watch?v=ZaQsnkKPFOs
+https://en.wikipedia.org/wiki/Boyer%E2%80%93Moore_majority_vote_algorithm
+
+원소 중 전체 개수의 절반보다 많이 나온 원소를 찾아내기.
+
+public int majorityElement(int[] nums) {
+	int x, cnt = 0;
+	for (int num: nums) {
+		if (cnt == 0){ 
+			x = num;
+			++cnt;
+		} else if (x == num) {
+			++cnt;
+		} else {
+			--cnt;
+		}
+	}
+	
+	// 루프 종료 후: 과반수가 존재하지 않거나, x 가 과반수
+	// 이걸 확인하기 위해 실제 해당 원소가 과반수로 나오는지 루프 돌면서 확인해야 한다
+	return x;
+}
+
+
+*****
+#[기술면접 라이브코딩] 우선순위 큐, LC #23 Merge k Sorted Lists
+https://leetcode.com/problems/merge-k-sorted-lists/
+https://www.youtube.com/watch?v=DjMLYwtSp08
+
+*외부정렬: 데이터의 전체 크기가 커서 한번에 정렬하지 못할 경우, 몇개로 분할해서 정렬해놓고 나중에 읽어가며 합친다.
+
+-각각 포인터를 둘 수도 있겠지만, 이것들을 모두 PriorityQueue 에다 몰아넣고(오름차순이라면 min heap) 가장 앞에 있는 것을 꺼내가며 처리할 수 있다.
+
+public ListNode mergeKLists(ListNode[] lists) {
+	if (lists == null || lists.length == 0)
+		return null;
+	ListNode ret = null;
+	ListNode cur = null;
+	
+	// min heap
+	PriorityQueue<ListNode> pq = new PriorityQueue<>(lists.length, (a,b) -> a.val - b.val);
+	for (ListNode node: lists) {
+		if (node == null)
+			continue;
+		pq.offer(node);
+	}
+	
+	while (!pq.isEmpty()) {
+		ListNode node = pq.poll();
+		if (node.next != null)
+			pq.offer(node.next);
+		if (ret == null) {
+			ret = node;
+			cur = node;
+		} else {
+			cur.next = node;
+			cur = node;
+		}
+		return ret;
+	}
+}
+
+
+#[기술면접 라이브코딩] 스택, LC #20 Valid Parentheses
+https://leetcode.com/problems/valid-parentheses/
+https://www.youtube.com/watch?v=zeFkwKRG06Y
+
+여는 괄호를 스택에 넣는다. 닫는 괄호가 나올때 스택에서 꺼내서 매칭되나 본다. 매칭이 안되거나, 마지막까지 남아있는 괄호가 있으면 실패다.
+
+public boolean isValid(String s) {
+	Stack<Character> stack = new Stack<>();
+	char[] arr = s.toCharArray();
+	for (char c: arr) {
+		if (c == '(' || c == '{' || c == '[')
+			stack.push(c);
+		else if (c == ')') {
+			if (stack.size() == 0 || stack.pop() != '(')
+				return false;
+		} else if (c == '}') {
+			if (stack.size() == 0 || stack.pop() != '{')
+				return false;
+		} else if (c == ']') {
+			if (stack.size() == 0 || stack.pop() != '[')
+				return false;
+		} else
+			return false;
+	}
+	return stack.size() == 0;
+}
+
+
+#[기술면접 라이브코딩] 트리순회, LC #589 N-ary Tree Preorder Traversal
+https://leetcode.com/problems/n-ary-tree-preorder-traversal/
+https://www.youtube.com/watch?v=jHSoaw0pFe4&t=326s
+
+public List<Integer> preorder(Node root) {
+	List<Integer> ret = new ArrayList<>();
+	traverse(root, ret);
+	return ret;
+}
+public void traverse(Node root, List<Integer> ret) {
+	if (root == null)
+		return;
+	ret.add(root.val);
+	for (Node child: root.children)
+		traverse(child, ret);
+}
+
+
+#[기술면접 라이브코딩] 이진트리 순회, LC #103 Binary Tree Zigzag Level Order Traversal
+https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/
+https://www.youtube.com/watch?v=k-UrJmD457Y
+
+레벨별로 방향이 다르니까 BFS 탐색. 스택을 이용해서 매 레벨마다 boolean 을 두고 방향을 이리저리 바꿔가면서 푼다.
+
+public List<List<Integer>> zigzagLevelOrder(TreeNode root) {
+	List<List<Integer>> ret = new ArrayList<>();
+	if (root == null)
+		return ret;
+	
+	boolean flag = true;
+	Stack<TreeNode> s = new Stack<>();
+	s.push(root);
+	while (!s.isEmpty()) {
+		int size = s.size();
+		Stack<TreeNode> newStack = new Stack<>();
+		List<Integer> level = new ArrayList<>();
+		for (int i = 0; i < size; ++i) {
+			TreeNode node = s.pop();
+			level.add(node.val);
+			if (flag) {
+				if (node.left != null)
+					newStack.push(node.left);
+				if (node.right != null)
+					newStack.push(node.right);
+			} else {
+				if (node.right != null)
+					newStack.push(node.right);
+				if (node.left != null)
+					newStack.push(node.left);
+			}
+		}
+		ret.add(level);
+		s = newStack;
+		flag = !flag;
+	}
+	return ret;
+}
+
+
+#[기술면접 라이브코딩] 트리 BFS, LC #404 Sum of Left Leaves
+https://leetcode.com/problems/sum-of-left-leaves/
+https://www.youtube.com/watch?v=g16fLbVcK0U
+
+int sum = 0;
+public int sumOfLeftLeaves(TreeNode root) {
+	if (root != null)
+		traverse(root);
+	return sum;
+}
+
+public boolean traverse(TreeNode root) {
+	if (root.left != null) {
+		boolean isLeaf = traverse(root.left);
+		if (isLeaf)
+			sum += root.left.val;
+	}
+	if (root.right != null)
+		traverse(root.right);
+	return root.left == null && root.right == null;
+}
+
+
+#[기술면접 라이브코딩] 트리 BFS, LC #199 Binary Tree Right Side View
+https://leetcode.com/problems/binary-tree-right-side-view/
+https://www.youtube.com/watch?v=o_MVBFqazfE
+
+public List<Integer> rightSideView(TreeNode root) {
+	List<Integer> ret = new ArrayList<>();
+	if (root == null)
+		return ret;
+	Queue<TreeNode> q = new LinkedList<>();
+	q.offer(root);
+	
+	while (!q.isEmpty()) {
+		int size = q.size();
+		for (int i = 0; i < size; ++i) {
+			TreeNode cur = q.poll();
+			if (i == size-1)
+				ret.add(cur.val);
+			if (cur.left != null)
+				q.offer(cur.left);
+			if (cur.right != null)
+				q.offer(cur.right);
+		}
+	}
+	return ret;
+}
+
+
+#[기술면접 라이브코딩] 스택 & 큐, LC #232 Implement Queue using Stacks
+https://leetcode.com/problems/implement-queue-using-stacks/
+https://www.youtube.com/watch?v=l6WRrnOpzZE
+
+-스택 2개로 큐 만들기. 스택은 LIFO, 큐는 FIFO 이므로, 꺼낼때 특수 처리를 한다.
+
+-즉, 꺼낼때 스택1에서 스택2로 모든 원소를 밀어넣고 마지막을 꺼내주면 된다.
+
+Stack<Integer> in = new Stack<>();
+Stack<Integer> out = new Stack<>();
+
+public MyQueue() {
+}
+
+public boolean empty() {
+	return in.isEmpty() && out.isEmpty();
+}
+
+public void push(int x) {
+	in.push(x);
+}
+
+public int pop() {
+	peek();
+	return out.pop();
+}
+
+public int peek() {
+	if (out.isEmpty()) {
+		while (!in.isEmpty())
+			out.push(in.pop());
+	}
+	return out.peek();
+}
+
+
+#[기술면접 라이브코딩] 스택 & 큐, LC #225 Implement Stack using Queues
+https://leetcode.com/problems/implement-stack-using-queues/
+https://www.youtube.com/watch?v=FQ1x5Sfjygw
+
+-큐로 스택 구현하기: 넣을 때 새 원소를 넣고 나머지 원소를 모두 뺐다가 다시 넣으면 된다.
+
+Queue<Integer> q = new LinkedList<>();
+
+public MyStack() {
+}
+
+public void push(int x) {
+	int size = q.size();
+	q.offer(x);
+	for (int i = 0; i < size; ++i)
+		q.offer(q.poll());
+}
+
+public int pop() {
+	return q.poll();
+}
+
+public int top() {
+	return q.peek();
+}
+
+public boolean empty() {
+	return q.isEmpty();
+}
+
+
+#[기술면접 라이브코딩] 스택, LC #155 Min Stack
+https://leetcode.com/problems/min-stack/
+https://www.youtube.com/watch?v=5MnhCfeLyhg
+
+-스택에 원소를 저장할 때 그때까지의 최소값과 함께 저장하면 된다.
+
+class MinStack { 
+	class Node {
+		int val, min;
+		Node(int val, int min) {
+			this.val = val;
+			this.min = min;
+		}
+	}
+	
+	Stack<Node> s = new Stack<>();
+	
+	public MinStack() {
+	}
+	
+	public void push(int x) {
+		Node node = null;
+		if (s.isEmpty()) {
+			node = new Node(x,x);
+		} else {
+			node = new Node(x, val < s.peek().min ? val : s.peek().min);
+		}
+		s.push(node);
+	}
+	
+	public int pop() {
+		s.pop();
+	}
+	
+	public int top() {
+		return s.peek().val;
+	}
+	
+	public int getMin() {
+		return s.peek().min;
+	}
+}
+
+
+#[기술면접 라이브코딩] 트리 BFS, LC #559 Maximum Depth of N-ary Tree
+https://leetcode.com/problems/maximum-depth-of-n-ary-tree/
+https://www.youtube.com/watch?v=t1NkSkVHcnA
+
+BFS 를 하면서 레벨을 계산하면 된다.
+
+public int maxDepth(Node root) {
+	if (root == null)
+		return 0;
+	Queue<Node> q = new LinkedList<>();
+	q.offer(root);
+	int depth = 0;
+	
+	while (!q.isEmpty()) {
+		++depth;
+		int size = q.size();
+		for (int i = 0; i < size; ++i) {
+			Node node = q.poll();
+			for (Node c: node.children)
+				q.offer(c);
+		}
+	}
+	return depth;
+}
+
+
+#[기술면접 라이브코딩] 비트 연산, LC #136 Single Number
+https://leetcode.com/problems/single-number/
+https://www.youtube.com/watch?v=3J_UlbwUfc0
+
+하나 빼고 모든 원소가 두번씩.
+ret 에 XOR 을 2번하면 0으로 돌아온다. 따라서 마지막까지 남은 숫자가 1번만 나오는 숫자다.
+	1) n^n=0
+	2) n^0=n
+	3) xor 은 교환/결합법칙 성립
+
+public int singleNumber(int[] nums) {
+	int ret = 0;
+	for (int num: nums)
+		ret ^= num;
+	return ret;
+}
+
+
+#[기술면접 라이브코딩] 비트연산, LC #260 Single Number III
+https://leetcode.com/problems/single-number-iii/
+https://www.youtube.com/watch?v=Y_4AXo3EmiU
+
+두개 빼고 모든 원소가 두번씩.
+
+1) 모든 원소를 XOR 한 결과는 한번씩만 나오는 원소 a,b 가 XOR 된 a XOR b 가 된다.
+2) a 와 b 는 다른 숫자이기 때문에 최소한 한 비트는 서로 다르다. 그 비트를 찾는다.
+3) nums 의 모든 원소는 그 비트가 있거나 없다. 따라서 두 그룹으로 나눌 수 있다.
+4) 이때 각 그룹에서 1번만 나오는 원소는 단 하나다.
+
+public int[] singleNumber(int[] nums) {
+	int xor = 0;
+	for (int num: nums)
+		xor ^= num;
+	
+	int idx = 0;
+	for (int i = 0; i < 32; ++i) {
+		if (((xor >> i) & 1) == 1) {
+			idx = i;
+			break;
+		}
+	}
+	
+	int xor1 = 0;
+	int xor2 = 0;
+	
+	for (int num: nums) {
+		if (((num >> idx) & 1) == 1)
+			xor1 ^= num;
+		else
+			xor2 ^= num;
+	}
+	int[] ret = new int[2];
+	ret[0] = xor1;
+	ret[1] = xor2;
+	return ret;
+}
+
+@ Sort K sorted array | Sort nearly sorted array
+https://www.youtube.com/watch?v=tJK7vjNKdLY
+
+-각 원소가 양 옆으로 k 만큼 벗어난 위치에 있는 배열을 정렬하기.
+
+-min heap 을 이용해서 앞에서부터 원소를 넣는다. k 개의 원소를 유지하며 k +1개가 될때마다 맨 앞껄 빼면 정렬이 된다.
+N+(N-k)logk
+
+CODE: Insertion Sort
+/* Function to sort an array using insertion sort*/
+void insertionSort(int A[], int size) 
+{ 
+int i, key, j; 
+for (i = 1; i < size; i++) 
+{ 
+    key = A[i]; 
+    j = i-1; 
+    /* Move elements of A[0..i-1], that are greater than key, to one 
+        position ahead of their current position. 
+        This loop will run at most k times */
+    while (j >= 0 && A[j] > key) 
+    { 
+        A[j+1] = A[j]; 
+        j = j-1; 
+    } 
+    A[j+1] = key; 
+} 
+}
+CODE: Using Max_Heap
+// A STL based C++ program to sort a nearly sorted array. 
+#include <bits/stdc++.h> 
+using namespace std; 
+// Given an array of size n, where every element 
+// is k away from its target position, sorts the 
+// array in O(nLogk) time. 
+int sortK(int arr[], int n, int k) 
+{ 
+    // Insert first k+1 items in a priority queue (or min heap) 
+    //(A O(k) operation). We assume, k < n. 
+    priority_queue<int, vector<int>, greater<int> > pq(arr, arr + k + 1); 
+    // i is index for remaining elements in arr[] and index 
+    // is target index of for current minimum element in 
+    // Min Heapm 'hp'. 
+    int index = 0; 
+    for (int i = k + 1; i < n; i++) { 
+        arr[index++] = pq.top(); 
+        pq.pop(); 
+        pq.push(arr[i]); 
+    } 
+    while (pq.empty() == false) { 
+        arr[index++] = pq.top(); 
+        pq.pop(); 
+    } 
+} 
+// A utility function to print array elements 
+void printArray(int arr[], int size) 
+{ 
+    for (int i = 0; i < size; i++) 
+        cout << arr[i] << " "; 
+    cout << endl; 
+} 
+// Driver program to test above functions 
+int main() 
+{ 
+    int k = 3; 
+    int arr[] = { 2, 6, 3, 12, 56, 8 }; 
+    int n = sizeof(arr) / sizeof(arr[0]); 
+    sortK(arr, n, k); 
+    cout << "Following is sorted array" << endl; 
+    printArray(arr, n); 
+    return 0; 
+} 
+
+@ Check if two strings are anagrams
+https://www.youtube.com/watch?v=QZmh8-Auqo8
+
+-두 문자열의 길이가 같아야 한다.
+-두 문자열에 등장하는 각 글자의 개수가 같아야 한다.
+
+1) 정렬해서 비교 O(NlogN)
+2) 해시로 등장 횟수 비교 O(N), O(알파벳숫자)
+3) 해시에 횟수를 저장. s1 에서 +, s2 에서 -. 끝나고 0이 되면 같음. O(N), O(알파벳숫자)

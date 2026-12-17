@@ -1,0 +1,750 @@
+자바 웹을 다루는 기술
+
+
+<32장. 스프링 부트 사용하기>
+
+-어노테이션 기능이 강화되면서 웹 어플리케이션도 일반 응용프로그램을 개발하는 방식으로 바뀌기 시작했다. 이를 가능하게 해주는게 스프링 부트다.
+
+-스프링 부트(Spring Boot): 스프링 프레임웤보다 의존성 관리가 용이하며 배포와 테스트도 더 쉽고 빠르게 할 수 있다. 메이븐의 라이브러리 자동 업데이트 기능을 이어받을 수 있으며 기존 스프링 프레임웤의 복잡한 설정 과정을 줄일 수 있다. 즉, 일반 프로그램처럼 개발하는 것이 가능하다.
+
+-특징
+	-일반적인 응용 프로그램을 단독으로 실행하는 수준으로 스프링 어플리케이션을 구현할 수 있다.
+	-프로젝트 환경을 구축할 때 필요한 톰캣, Jetty, UnderFlow 같은 서버 외적인 툴이 내장되어 있어 따로 설치할 필요가 없다.
+	-XML 기반 설징이나 코드 없이 환결 설정을 자동화할 수 있다.
+	-의존성 관리를 쉽게 자동으로 할 수 있다.
+
+
+32.2 스프링 부트 전용 STS 설치하기
+
+https://spring.io
+
+
+32.3 스프링 부트 프로젝트 생성하기
+
+32.4 스프링 부트 프로젝트 실행하기
+
+-{ProjectName}Application.java 와 ServletIntializer.java 는 스프링 부트 생성 시 자동으로 만들어진다.
+
+-application.properties 는 프로젝트 전체와 관련된 기능을 설정한다.
+
+ex) application.properties
+#Server
+server.port=8090
+server.servlet.session.timeout=360000
+
+-스프링 부트 프로젝트는 main() 을 시작점으로 실행하므로 해당 파일이 반드시 있어야 한다. 이는 일반 자바 어플리케이션처럼 개발하기 위한 의도 때문이다.
+
+-ServletIntializer.java 의 ServletIntializer 클래스는 SpringBootServletInitializer 클래스를 상속한다. 이는 스프링 부트 어플리케이션을 web.xml 없이 톰캣에서 실행하기 위해서이다.
+
+ex) Myboot01Application.java
+package com.myboot01;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class Myboot01Application {
+
+	public static void main(String[] args) {
+		SpringApplication.run(Myboot01Application.class, args);
+	}
+}
+
+
+-DemoController 컨트롤러 클래스는 모든 요청에 메시지를 출력하는 역할을 한다.
+package com.myboot01;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+@Controller
+public  class DemoController {
+@ResponseBody
+  @RequestMapping("/") 
+  public String home(){
+    System.out.println("Hello Boot!!");
+    return "Hello Boot!!"; 
+  }
+}
+
+
+-스프링 부트 어플리케이션은 내장된 톰캣을 통해 실행된다. 따라서 톰캣에 어플리케이션을 등록할 필요 없이 일반 자바 어플리케이션처럼 실행하면 된다.
+
+http://localhost:8090
+
+
+32.5 스프링 부트 웹 페이지 만들기
+
+32.5.1 타임리프 이용해 웹 페이지 나타내기
+
+-스프링에서는 JSP 로 웹 페이지를 구현했지만 복잡해서 스프링과 연동에 문제가 많았다.
+
+-스프링 부트에선 이를 간결화하기 위해 타임리프(thymeleaf)를 표준으로 지정했다.
+
+ex) main/resources/static/scriptTest.js
+function test(){
+	alert("thymeleaf 테스트입니다");
+	
+}
+
+
+-html 에서 th:text 타임리프 를 이용해 컨트롤러에서 넘어온 속성 값을 원하는 태그에 표시한다.
+ex) hello.html
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+   <script src="/js/scriptTest.js" type="text/javascript"></script>
+   <meta charset="utf-8"  />
+   <title>hello.html입니다.</title>
+</head>
+<body>
+   <h1> thymeleaf 테스트입니다.</h1>
+   <div th:text="${message}"></div>
+   <img   src="/image/duke3.png" width="200" height="200" /><br>
+   <input type="button" name="테스트" value="테스트" onClick="test()" />
+</body>
+
+-pom.xml 에 타임리프의 dependency 를 추가한다
+
+ex) pom.xml
+		<!-- 타임리프  -->
+		
+		<dependency>
+		    <groupId>org.springframework.boot</groupId>
+		    <artifactId>spring-boot-starter-thymeleaf</artifactId>
+	  </dependency>  
+
+-DemoController 에 메서드를 추가한다
+ex) DemoController.java
+
+  @RequestMapping("/hello.do")
+  public String hello(Model model){
+	System.out.println("안녕하세요");
+	model.addAttribute("message","hello.jsp입니다.!");
+	return "hello";
+  }
+
+
+http://localhost:8090/hello.do
+
+-타임리프 튜토리얼
+https://www.thymeleaf.org/doc/tutorials/3.0/thymeleafspring.html
+
+
+32.5.2 JSP 이용해 웹 페이지 나타내기
+
+-스프링 부트의 기본 웹 페이지는 JSP 가 아니기 때문에 따로 설정해야한다.
+
+-pom 에 추가한다.
+ex) pom.xml
+
+
+	  <!-- JSP 사용 -->
+      <dependency>
+	    <groupId>javax.servlet</groupId>
+	    <artifactId>jstl</artifactId>
+	  </dependency>
+	  <dependency>
+	    <groupId>org.apache.tomcat.embed</groupId>
+	    <artifactId>tomcat-embed-jasper</artifactId>
+	    <scope>provided</scope>
+	  </dependency>
+
+-application.properties 에 JSP 파일 위치를 설정한다.
+
+ex) application.properties
+
+#Spring MVC
+spring.mvc.view.prefix=/WEB-INF/views/
+spring.mvc.view.suffix=.jsp
+
+ex) hello.jsp
+
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"   isELIgnored="false"  %>
+ <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"  %>
+<c:set var="contextPath"  value="${pageContext.request.contextPath}"  />
+<%
+  request.setCharacterEncoding("UTF-8");
+%>   
+ 
+<html>
+<head>
+ <script src="${contextPath}/js/scriptTest.js" type="text/javascript"></script>
+ <meta  charset="utf-8">
+<title>hello.JSP 페이지</title>
+</head>
+<body>
+  안녕하세요 <br>
+  <h2>${message}</h2>
+  <img width=200 height=200  src="${contextPath}/image/duke3.png" /> <br/>
+  <input type="button" name="테스트" value="테스트" onClick="test();">
+</body>
+</html>
+
+
+http://localhost:8090/hello.do
+
+
+32.6 그레이들 이용해 스프링 부트 실습하기
+
+-그레이들(Gradle): 메이븐의 단점을 보완해서 나온 최신 빌드 도구
+
+-특징
+	-메이븐이 XML 기반의 정적 빌드를 제공했다면 그레이들은 그루비(groovy) 스크립트 기반의 동적 빌드 기능을 제공한다.
+	-메이븐보다 빌드 작업이 간단하며 프로그래밍만으로 기능을 추가할 수 있다.
+
+
+32.6.1 그레이들 설치하기
+
+http://www.gradle.org
+
+32.6.2 그레이들 플러그인 설치하기
+
+32.6.3 그레이들 기반 스프링 부트 프로젝트 만들기
+
+32.6.4 JSP 이용해 웹 페이지 나타내기
+
+-build.gradle 에 설정한다.
+
+ex) build.gradle
+plugins {
+	id 'org.springframework.boot' version '2.1.7.RELEASE'
+	id 'io.spring.dependency-management' version '1.0.8.RELEASE'
+	id 'java'
+	id 'war'
+}
+
+group = 'com.myboot02'
+version = '0.0.1-SNAPSHOT'
+sourceCompatibility = '1.8'
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation('org.apache.tomcat.embed:tomcat-embed-jasper')
+	implementation('javax.servlet:jstl:1.2')
+	runtimeOnly 'com.h2database:h2'
+	providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+
+
+
+-application.properties 를 설정
+
+ex) application.properties
+#Server
+server.port=8090
+server.session.timeout=360000
+
+
+#Spring MVC
+spring.mvc.view.prefix=/WEB-INF/views/
+spring.mvc.view.suffix=.jsp
+
+
+
+http://localhost:8090/hello.do
+
+
+32.7 마이바티스 사용하기
+
+32.7.1 마이바티스 적용해 회원 기능 구현하기
+
+-build.gradle 에 로컬 오라클 드라이버 위치 추가
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:2.1.0'
+	
+	implementation('org.apache.tomcat.embed:tomcat-embed-jasper')
+	implementation('javax.servlet:jstl:1.2')
+	implementation fileTree(dir: 'libs', include: ['*.jar'])
+	implementation files('libs/ojdbc6.jar')
+	
+	runtimeOnly 'com.h2database:h2'
+	providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+-application.properties 에 데이터베이스 연결 정보와 마이바티스 설정 파일 위치 추가
+ex)
+#Server
+server.port=8090
+server.servlet.session.timeout=360000
+
+
+#Spring MVC
+spring.mvc.view.prefix=/WEB-INF/views/
+spring.mvc.view.suffix=.jsp
+
+#Database config
+spring.datasource.url=jdbc:oracle:thin:@localhost:1521:XE
+spring.datasource.username=donghyeon
+spring.datasource.password=tmax1234
+spring.datasource.driverClassName=oracle.jdbc.driver.OracleDriver
+
+#mybatis config
+mybatis.config=classpath:mybatis-config.xml
+
+#alias
+mybatis.type-aliases-package=com.myboot03.member.vo
+
+
+
+ex) mybatis-config.xml
+
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE configuration
+        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+ <mappers>
+   <mapper resource="mybatis/mappers/member.xml"/>
+   <!-- <mapper resource="mybatis/mappers/board.xml"/> -->
+ </mappers>
+</configuration>
+
+
+ex) member.xml
+// namespace 에 DAO 인터페이스 이름을 패키지까지 포함해서 지정했으며, SQL id 는 DAO 인터페이스에 선언된 추상 메서드 이름과 일치해야 한다.
+
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+      PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.myboot03.member.dao.MemberDAO">
+   <resultMap id="memResult" type="memberVO">
+      <result property="id" column="id" />
+      <result property="pwd" column="pwd" />
+      <result property="name" column="name" />
+      <result property="email" column="email" />
+      <result property="joinDate" column="joinDate" />
+   </resultMap> 
+ 
+ 
+   <select id="selectAllMemberList" resultMap="memResult"   >
+      <![CDATA[
+        select * from t_member order by joinDate desc			
+      ]]>
+   </select>
+
+   <insert id="insertMember"  parameterType="memberVO">
+		<![CDATA[
+		 insert into t_member(id,pwd, name, email)
+		 values(#{id}, #{pwd}, #{name}, #{email})
+		]]>      
+	</insert>
+	
+   
+   <update id="updateMember"  parameterType="memberVO">
+     <![CDATA[
+	     update t_member
+	     set pwd=#{pwd}, name=#{name}, email=#{email}
+	     where
+	     id=#{id}
+      ]]>      
+   </update> 
+     
+   <delete id="deleteMember"  parameterType="String">
+	<![CDATA[
+	   delete from  t_member
+	   where
+	   id=#{id}
+	]]>      
+  </delete>
+  <select id="loginById"  resultType="memberVO"   parameterType="memberVO" >
+	<![CDATA[
+		select * from t_member	
+		where id=#{id} and pwd=#{pwd}		
+	]]>
+  </select>
+   
+</mapper>
+
+ex) MemberControllerImpl.java
+// 일단은 ModelAndView 뷰이름을 직접 지정
+
+package com.myboot03.member.controller;
+
+import java.util.List;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.myboot03.member.service.MemberService;
+import com.myboot03.member.vo.MemberVO;
+
+@Controller("memberController")
+public class MemberControllerImpl  implements MemberController {
+	@Autowired
+	private MemberService memberService;
+	
+	@Autowired
+	MemberVO memberVO ;
+	
+
+	
+	@Override
+	@RequestMapping(value= "/member/listMembers.do", method = RequestMethod.GET)
+	public ModelAndView listMembers(HttpServletRequest request, HttpServletResponse response) throws Exception {
+	//public String listMembers(HttpServletRequest request, HttpServletResponse response) throws Exception {
+		//String viewName = (String)request.getAttribute("viewName");
+		List membersList = memberService.listMembers();
+		//ModelAndView mav = new ModelAndView(viewName);
+		ModelAndView mav = new ModelAndView("/member/listMembers");
+		
+		mav.addObject("membersList", membersList);
+		return mav;
+	}
+
+	@Override
+	@RequestMapping(value="/member/addMember.do" ,method = RequestMethod.POST)
+	public ModelAndView addMember(@ModelAttribute("member") MemberVO member,
+			                  HttpServletRequest request, HttpServletResponse response) throws Exception {
+		request.setCharacterEncoding("utf-8");
+		int result = 0;
+		result = memberService.addMember(member);
+		ModelAndView mav = new ModelAndView("redirect:/member/listMembers.do");
+		return mav;
+	}
+	
+	@Override
+	@RequestMapping(value="/member/removeMember.do" ,method = RequestMethod.GET)
+	public ModelAndView removeMember(@RequestParam("id") String id, 
+			           HttpServletRequest request, HttpServletResponse response) throws Exception{
+		request.setCharacterEncoding("utf-8");
+		memberService.removeMember(id);
+		ModelAndView mav = new ModelAndView("redirect:/member/listMembers.do");
+		return mav;
+	}
+	
+	@Override
+	@RequestMapping(value = "/member/login.do", method =  RequestMethod.POST)
+	public ModelAndView login(@ModelAttribute("member") MemberVO member,
+			                  RedirectAttributes  rAttr,
+			                  HttpServletRequest request, HttpServletResponse response) throws Exception {
+		ModelAndView mav = new ModelAndView();
+		memberVO = memberService.login(member);
+		if(memberVO != null) {
+			HttpSession session = request.getSession();
+			session.setAttribute("member", memberVO);
+			session.setAttribute("isLogOn", true);
+			
+			String action = (String)session.getAttribute("action");
+			session.removeAttribute("action");
+			if(action!= null) {
+				mav.setViewName("redirect:"+action);
+			}else {
+				mav.setViewName("redirect:/member/listMembers.do");	
+			}
+			
+		}else {
+			rAttr.addAttribute("result","loginFailed");
+			mav.setViewName("redirect:/member/loginForm.do");
+		}
+		
+		
+		return mav;
+	}
+	
+	@Override
+	@RequestMapping(value = "/member/logout.do", method =  RequestMethod.GET)
+	public ModelAndView logout(HttpServletRequest request, HttpServletResponse response) throws Exception {
+		HttpSession session = request.getSession();
+		session.removeAttribute("member");
+		session.setAttribute("isLogOn",false);
+		
+		ModelAndView mav = new ModelAndView();
+		mav.setViewName("redirect:/member/listMembers.do");
+		return mav;
+	}	
+	
+	
+	@RequestMapping(value = "/member/*Form.do", method =  RequestMethod.GET)
+	private ModelAndView form(@RequestParam(value= "result", required=false) String result,
+			                  @RequestParam(value= "action", required=false) String action,
+			                  HttpServletRequest request, 
+			                  HttpServletResponse response) throws Exception {
+		String viewName = (String)request.getAttribute("viewName");
+		HttpSession session = request.getSession();
+		session.setAttribute("action", action); 
+		
+		ModelAndView mav = new ModelAndView();
+		mav.addObject("result",result);
+		mav.setViewName(viewName);
+		return mav;
+	}
+	
+	@RequestMapping(value = { "/","/main.do"}, method = RequestMethod.GET)
+	private ModelAndView main(HttpServletRequest request, HttpServletResponse response) {
+		String viewName = (String)request.getAttribute("viewName");
+		ModelAndView mav = new ModelAndView();
+		mav.setViewName(viewName);
+		return mav;
+	}		
+}
+
+
+-MemberDAO 에서, 인터페이스에 @Mapper 를 적용해 실행시 매퍼 파일을 읽고, 인터페이스에 @Repository 를 적용한다. 추상 메서드 이름과 매퍼 파일의 SQL id 는 같아야 한다.
+
+-스프링 부트에서는 구현 클래스가 없어지고 서비스 클래스에서 DAO 의 추상 메서드를 호출하면 인터페이스에서 매퍼 파일에서 호출된 메서드 이름과 동일한 id의 SQL 문을 바로 사용할 수 있다. 따라서 DAOImpl 은 필요없다.
+
+ex) MemberDAO.java
+
+package com.myboot03.member.dao;
+
+import java.util.List;
+
+import org.apache.ibatis.annotations.Mapper;
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Repository;
+
+import com.myboot03.member.vo.MemberVO;
+
+
+@Mapper
+@Repository("memberDAO")
+public interface MemberDAO {
+	 public List<MemberVO> selectAllMemberList() throws DataAccessException;
+	 public int insertMember(MemberVO memberVO) throws DataAccessException ;
+	 public int deleteMember(String id) throws DataAccessException;
+	 public MemberVO loginById(MemberVO memberVO) throws DataAccessException;
+
+}
+
+http://localhost:8090/member/listMembers.do
+
+@ build.gradle 에 추가할 라이브러리 찾기
+
+http://mvnrepository.org
+
+
+32.8 타일즈 사용하기
+
+32.8.1 회원 기능에 타일즈 적용하기
+
+-build.gradle 에 tiles 를 추가한다
+ex)
+	implementation('org.apache.tiles:tiles-jsp:3.0.4')
+
+
+ex) tiles_member.xml
+
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE tiles-definitions PUBLIC
+"-//Apache Software Foundation//DTD Tiles Configuration 2.0//EN"
+"http://tiles.apache.org/dtds/tiles-config_2_0.dtd">
+<tiles-definitions>
+   <definition name="baseLayout"  template="/WEB-INF/views/common/layout.jsp">
+      <put-attribute name="title" value="" />
+      <put-attribute name="header" value="/WEB-INF/views/common/header.jsp" />
+      <put-attribute name="side" value="/WEB-INF/views/common/side.jsp" />
+      <put-attribute name="body" value="" />
+      <put-attribute name="footer" value="/WEB-INF/views/common/footer.jsp" />
+   </definition>
+
+   <definition name="main" extends="baseLayout">
+      <put-attribute name="title" value="메인페이지" />
+      <put-attribute name="body" value="/WEB-INF/views/main.jsp" />
+   </definition>
+
+
+   <definition name="/member/listMembers" extends="baseLayout">
+      <put-attribute name="title" value="회원목록창" />
+      <put-attribute name="body" value="/WEB-INF/views/member/listMembers.jsp" />
+   </definition>
+   
+
+    
+   <definition name="/member/loginForm" extends="baseLayout">
+      <put-attribute name="title" value="로그인창" />
+      <put-attribute name="body" value="/WEB-INF/views/member/loginForm.jsp" />
+   </definition>
+      
+<!-- 
+   <definition name="/member/memberForm" extends="baseLayout">
+      <put-attribute name="title" value="회원등록창" />
+      <put-attribute name="body" value="/WEB-INF/views/member/memberForm.jsp" />
+   </definition>
+
+   <definition name="/member/viewDetail" extends="baseLayout">
+      <put-attribute name="title" value="회원상세창" />
+      <put-attribute name="body" value="/WEB-INF/views/member/viewDetail.jsp" />
+   </definition> -->
+</tiles-definitions>
+
+
+
+ex) TilesConfig.java
+
+package com.myboot03.common.tiles;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.view.tiles3.TilesConfigurer;
+import org.springframework.web.servlet.view.tiles3.TilesView;
+import org.springframework.web.servlet.view.tiles3.TilesViewResolver;
+
+@Configuration
+public class TilesConfig{
+	@Bean
+	public TilesConfigurer tilesConfigurer() {
+		final TilesConfigurer configurer = new TilesConfigurer();
+		configurer.setDefinitions(new String[] {"WEB-INF/tiles/tiles_member.xml"});
+		//configurer.setDefinitions(new String[] {"WEB-INF/tiles/tiles_member.xml","WEB-INF/tiles/tiles_board.xml"});
+		configurer.setCheckRefresh(true);
+		return configurer;
+	}
+	@Bean
+	public TilesViewResolver tilesViewResolver() {
+		final TilesViewResolver resolver = new TilesViewResolver();
+		resolver.setViewClass(TilesView.class);
+		return resolver;
+	}
+}
+
+
+
+
+@ 자바 클래스에 사용할 어노테이션
+
+@Configuration: 자바 클래스에 적용해 Spring 설정 클래스로 지정
+@Bean: 자바 클래스 메서드에 적용해 Bean 을 리턴하도록 함
+
+ex)
+@Bean
+=>
+<bean id="tilesConfigurer" class="com.myboot03.common.TilesConfigurer"/>
+
+
+32.9 인터셉터 사용하기
+
+32.9.1 인터셉터 구현하기
+
+-인터셉터 기능은 프로젝트 생성시 라이브러리에서 기본적으로 제공하므로 build.gradle 과 application.properties 에 추가할 내용은 없다.
+
+ex) ViewNameInterceptor.java
+
+package com.myboot03.common.inteceptor;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+
+public class ViewNameInterceptor extends HandlerInterceptorAdapter {
+	@Override
+	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+		try {
+			String viewName = getViewName(request);
+			request.setAttribute("viewName", viewName);
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+		return true;
+	}
+
+	@Override
+	public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler,
+			ModelAndView modelAndView) throws Exception {
+	}
+
+	@Override
+	public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex)
+			throws Exception {
+	}
+
+	private String getViewName(HttpServletRequest request) throws Exception {
+		String contextPath = request.getContextPath();
+		String uri = (String) request.getAttribute("javax.servlet.include.request_uri");
+		if (uri == null || uri.trim().equals("")) {
+			uri = request.getRequestURI();
+		}
+
+		int begin = 0;
+		if (!((contextPath == null) || ("".equals(contextPath)))) {
+			begin = contextPath.length();
+		}
+
+		int end;
+		if (uri.indexOf(";") != -1) {
+			end = uri.indexOf(";");
+		} else if (uri.indexOf("?") != -1) {
+			end = uri.indexOf("?");
+		} else {
+			end = uri.length();
+		}
+
+		String fileName = uri.substring(begin, end);
+		if (fileName.indexOf(".") != -1) {
+			fileName = fileName.substring(0, fileName.lastIndexOf("."));
+		}
+		if (fileName.lastIndexOf("/") != -1) {
+			fileName = fileName.substring(fileName.lastIndexOf("/", 1), fileName.length());
+		}
+		return fileName;
+	}
+}
+
+
+ex) InterceptorConfig.java
+
+package com.myboot03.common.inteceptor;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurationSupport;
+
+
+//import org.springframework.web.servlet.config.annotation.WebMvcConfigurerAdapter; : deprecated
+
+
+@Configuration
+public class InterceptorConfig extends WebMvcConfigurationSupport {
+	@Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new ViewNameInterceptor())
+                .addPathPatterns("/*.do")
+                .addPathPatterns("/*/*.do")
+                .excludePathPatterns("/users/login"); 
+    }
+}
+
+
+ex) MemberControllerImpl.java
+
+	@Override
+	@RequestMapping(value= "/member/listMembers.do", method = RequestMethod.GET)
+	public ModelAndView listMembers(HttpServletRequest request, HttpServletResponse response) throws Exception {
+	//public String listMembers(HttpServletRequest request, HttpServletResponse response) throws Exception {
+		String viewName = (String)request.getAttribute("viewName");
+		List<MemberVO> membersList = memberService.listMembers();
+		ModelAndView mav = new ModelAndView(viewName);
+		//ModelAndView mav = new ModelAndView("/member/listMembers");
+		
+		mav.addObject("membersList", membersList);
+		return mav;
+	}
+
+
+
+http://localhost:8090/member/listMembers.do

@@ -1,0 +1,55 @@
+<알고리즘들>
+
+DP - 19: Min jumps to reach till the end (Each value represents the max jumps it can take)
+https://www.youtube.com/watch?v=IKxezpfH4aw
+
+Solution: 
+- We solve it using DP Bottom up solution
+- For every element, it can reach in one jumps by it's value, so we check what's value of it's current value & we add 1 to it to update the other values
+
+Time Complexity: O(n^2)
+Space Complexity: O(n)
+
+-배열에서 끝을 찾기 위한 최소의 점프 수
+ex) arr = {1,2,1,3,2,1,2,1}
+
+dp 배열은 시작은 0, 나머지는 무한대로 할당. 각 칸은 최대 가능 점프 수.
+
+=> dp = {0,1,2,2,3,3,3,4}
+
+
+package dp;
+
+public class MinJumpsToReachTillEnd {
+
+  public static int minJumpsToReachTillEnd(int[] arr) {
+    if(arr.length == 0) {
+      return -1;
+    }
+    
+    int[] minJumps = new int[arr.length];
+    
+    for(int i = 0; i <arr.length; i++) {
+      minJumps[i] = Integer.MAX_VALUE;
+    }
+    
+	// 처음 위치는 점프가 필요없으니 0
+    minJumps[0] = 0;
+    
+    for(int i = 0; i < arr.length - 1; i++) {
+      // 그 칸에서 갈 수 있는 곳까지 루프를 돈다
+      for(int j = i + 1; j <= i + arr[i] && j < arr.length; j++) {
+        minJumps[j] = Math.min(minJumps[j], 1 + minJumps[i]); 
+      }
+    }
+    
+    return minJumps[arr.length - 1];
+  }
+  
+  public static void main(String[] args) {
+    
+    int[] arr = {1, 2, 1, 3, 2, 1, 2, 1};
+    
+    System.out.println(MinJumpsToReachTillEnd.minJumpsToReachTillEnd(arr));
+  }
+}

@@ -1,0 +1,2390 @@
+엘라스틱 스택 개발부터 운영까지
+https://github.com/onlybooks/elasticstack
+
+<<1부 엘라스틱 스택 개요>>
+
+<1장 엘라스틱 스택이란>
+
+1.1 엘라스틱서치의 탄생
+
+-엘라스틱서치(Elasticsearch). 사이트 안에서 전문 검색(full text search) 기능이 필요해서 만들어짐.
+
+-1999년 하둡(Hadoop)으로 유명해진 더그 커팅(Doug Cutting)이 제록스 PARC 와 익사이트(Excite)에서 검색 엔진을 만들던 역량으로 루씬(Lucene) 개발. 2001년도 아파치 자카르타(Jakarta)에 합류했고 2005년에 독자적인 아파치 프로젝트로 분리. 
+
+-2003년 6월 루씬으로 웹크롤러 아파치 너치(Apache Nutch)를 만듦.
+
+-루씬은 라이브러리 형태였는데, CNET 네트워크에서 2004년에 사내 웹사이트 검색을 위해 제작한 소스를 2006년 아파치 재단에 기부, 솔라(Solr) 프로젝트가 사용 서비스에 적합한 수준의 트래픽을 뒷받침하는 고성능 검색 엔진으로 자리잡음. 루씬과 통합됐다가 2021년 2월에 분리돼 독립된 아파치 최상위 프로젝트가 됨.
+
+-2004년 루씬 기반으로 컴파스(Compass) 프로젝트를 진행하던 샤이 배넌(Shay Banon)이 확장 가능한 검색 엔진 솔루션을 개발, 2010년 2월에 엘라스틱서치 공개.
+
+1.2 엘라스틱 스택으로 발전
+
+-엘라스틱은 검색 엔진에 머무르지 않고 플랫폼으로 발전함. 두가지 오픈소스 프로젝트가 추가로 진행됐는데, 요르단 시셀(Jordan Sissel)이 사용자가 선택한 보관함(stash)로 로그를 보내는 오픈소스 데이터 수집 도구인 로그스태시(Logstash)를 개발하고, 라시드 칸(Rashid Khan)이 오픈소스 시각화 UI 인 키바나(Kibana)를 갭라. 이 셋이 2012년에 모여 팀을 결성하고 엘라스틱서치, 로그스태시, 키바나를 합쳐 엘라스틱 스택(Elastic Stack)이 나옴.
+
+-2015년 10월에 버전을 같게 맞춘 제품을 동시에 출시해 안정적인 기반을 확보.
+
+-2015년 베를린의 패킷비트(Packetbeat) 회사가 네트워크 데이터를 엘라스틱서치로 보내는 제품을 개발하고 있었는데, 에지 장비(edge device)에서 로그스태시와 엘라스틱서치로 네트워크 데이터, 로그, 메트릭, 성능 진단 데이터를 보내는 경량 데이터 수집기의 가능성을 고려하게 되고, 패킷 비트와 연합해 비츠(Beat)가 탄생.
+
+-이렇게 해서 엘라스틱 스택이 완성
+
+1.3 엘라스틱 스택의 구성요소
+
+-일반적인 빅데이터 파이프라인을 구성하기 위한 데이터 수집, 가공, 저장, 분석, 시각화를 처리. 비츠와 로그스태시가 데이터를 수집하고 가공, 엘라스틱서치는 저장하고 분석, 키바나는 이를 시각화하고 모니터링.
+
+1.3.1 엘라스틱서치: 분산 검색 엔진
+
+-검색 엔진(search engine)은 내부적으로 각 도큐먼트를 인덱싱(indexing)하고 빠르게 검색한다. 엘라스틱서치는 모든 레코드를 JSON 도큐먼트 형태로 입력하고 관리하며, 쿼리한 결과에 맞는 원본 도큐먼트를 리턴한다.
+
+-텍스트는 물론숫자, 날짜, IP 주소, 지리(geo) 등 다양한 데이터 타입에 최적화된 일종의 NoSQL 데이터베이스.
+
+-텍스트나 도큐먼트는 인덱싱 시점에 분석해 용어 단위로 분해하고 역인덱스 사전을 구축한다. 숫자나 키워드 타입 데이터는 집계에 최적화된 컬럼 기반 자료구조를 저장한다. 이렇게 최적화된 자료구조를 바탕으로 병렬 처리나 분산 처리를 한다.
+
+-기본적인 사용 경험은 몽고디비(MongoDB) 같은 도큐먼트 기반 NoSQL 과 비슷하지만, 검색 기능과 성능이 훨씬 좋다. 또한 검색 엔진으로서 필드값을 기준으로한 정렬은 물론 스코어링(scoring), 즉 검색어에 대한 연관도에 따른 정렬이 가능하다. 스코어링 방법도 사용자가 다양하게 정의할 수 있다.
+	-아파치 루씬(Apache Lucene)에서 비롯. 로우 레벨 검색 엔진으로 코드에서 자바 라이브러리로 참조해 사용할 수 있다.
+
+-분산 시스템으로서 엘라스틱서치는 루씬 인스턴스 여러개를 병렬로 배치하고 분산 처리해 검색 속도를 확장할 수 있으며, 노드 간 복제 기능으로 일부 노드가 다운돼도 정상적으로 서비스를 지속할 수 있다.
+
+-모든 통신은 REST API 를 통해 이뤄지기 때문에 프로그래밍 언어와 무관하게 사용할 수 있다.
+
+-단점으로는 저장공간이 크게 압축되지 않고 시스템 리소스를 많이 사용한다는 점이다. DSL(Domain Specific Language) 쿼리를 쓰는데 JOIN 이 사실상 어렵기 때문에 반정규화를 기본으로 모델링해야하며, 인덱스가 불변이기 때문에 도큐먼트를 수정하거나 삭제하는 비용이 크다.
+
+1.3.2 키바나: 시각화와 엘라스틱서치 관리 도구
+
+-엘라스틱서치는 사용자의 모든 입력을 REST API 로 받기 떄문에 따로 드라이버가 없이도 웹브라우저, curl 등으로 접근할 수 있지만 불편할 수 있다. 키바나가 UI 를 제공해서 이 문제를 해결해준다.
+
+-엘라스틱서치에 대한 대부분의 관리 기능, API 를 실행할 수 있는 콘솔, 솔루션 페이지, 스택의 각 구성요소 모니터링 페이지 등을 포함한다.
+
+-가장 중요한 기능은 시각화와 대시보드로, 일반적으로 많이 사용되는 라인 차트, 파이 차트 등과 테이블, 지도 등의 다양한 시각화 요소들을 대시보드로 쉽게 구성할 수 있다.
+
+-대시보드에선 실시간 모니터링이 가능하고 데이터 분석도 가능하다.
+
+1.3.3 로그스태시: 이벤트 수집과 정제를 위한 도구
+
+-데이터 수집과 가공 기능을 제공. 로그, 메트릭, 웹 어플리케이션 등 다양한 소스로부터 로그를 수집하고, 필터 기능을 이용해 비정형이나 반정형 데이터를 분석하기 쉬운 형태로 정제해 다양한 플랫폼으로 내보낼 수 있다.
+
+-로그스태시는 형식에 무관하게 데이터를 동적으로 수집, 변환, 전송한다. 비구조적인 데이터에서 구조를 도출하며, IP 주소에서 위치 정보를 해독하고, 민감한 필드를 익명화하거나 제외시킬 수 있다.
+
+-따로 코딩 없이 간단한 설정만으로 로그 가공 가능. 대부분은 플러그인을 사용한다.
+
+-엘라스틱서치의 인덱싱 기능을 최적화하기 위한 배치 처리와 병렬 처리가 가능하며, 영속적인 큐를 통해 현재 처리 중인 이벤트의 최소 1회 전송을 보장, 유동적인 처리 방식으로 수집 중인 데이터양이 급증하는 부하 상황에서 안정성을 보장해준다.
+
+1.3.4 비츠: 엣지단에서 동작하는 경량 수집 도구
+
+-이벤트 정보를 수집하려면 실제 서비스가 동작하는 호스트에 수집기를 설치해야 하는데, 로그스태시는 무거워서 그러긴 어렵다. 엘라스틱 스택은 파일비트, 메트릭비트 등 비츠라 불리는 경량 수집기를 포함한다.
+
+-비트는 로그 수집, 시스템 지표 수집 등 특정 목적에 최적화된 에이전트로 고 프로그래밍 언어(Golang)으로 작성됐다. 복잡한 이벤트 가공은 지원하지 않지만 가벼워서 서비스 호스트에 부담없이 설치할 수 있다.
+
+-비츠에서 각 서비스 호스트의 정보를 수집하고 로그스태시에서 이를 취합하고 가공해 엘라스틱서치로 전송하는 형태의 아키텍처가 많이 사용된다.
+
+-비츠 모듈에는 수집 설정 프리셋, 샘플 대시보드 등을 포함해서 따로 설정할 필요 없이 쉽게 이벤트를 수집할 수 있다.
+
+
+1.3.5 기타 솔루션
+
+-그 외에도 애플리케이션 성능 모니터링을 위한 APM, 보안 이벤트 분석을 위한 SIEM, 컨테이너나 다수의 서비스를 쉽게 모니터링하기 위한 인프라 모니터링 등의 솔루션을 포함한다.
+
+
+1.4 엘라스틱 스택의 용도
+
+-온라인 문서
+https://www.elastic.co/guide/index.html
+
+1.4.1 전문 검색 엔진
+
+-가장 기본적인 사용처는 전문 검색 엔진 구현. 전문(full text)은 단순한 문장부터 뉴스 기사나 논문 등 다양한 글의 전체 내용으로, 이걸 빠르고 정확하게 검색하려면 용어(terms) 단위로 분석해 인덱싱하고 이를 기반으로 검색하는 역인덱싱(inverted indexing) 기법이 많이 활용됨.
+
+-엘라스틱 스택에는 용어 분석을 위한 다양한 언어별 분석기가 준비돼 있고 유사도 스코어링을 위한 기법도 다양하며, 로그스태시로 도큐먼트 수집 단계부터 도움을 주고, 키바나로 별도의 ui 없이 검색 동작을 테스트할 수 있다.
+
+-레거시 관계형 db 에 대한 외부 검색 엔진으로도 활용할 수 있다.
+
+1.4.2 로그 통합 분석
+
+-엘라스틱 스택은 여러 장비와 서비스에서 나오는 로그들을 통합하고 검색하는데 최적화된 솔루션이다. 비츠로 각 장비의 리소스를 적은 리소스로 빠르게 수집할 수 있고, 로그스태시로 다양한 필터를 통해 일원화된 형태로 가공하며 엘라스틱서치의 대용량 로그에 대한 빠른 인덱싱 성능과 텍스트 검색 능력은 흩어진 서비스 로그들을 통합해 연관 분석을 지원한다. 키바나의 로그 ui 와 대시보드는 시계열로 발생하는 로그들을 직관적으로 모니터링할 수 있게 해준다.
+
+-엘라스틱서치에 저장된 데이터들은 교차 분석이나 연관 분석이 쉽다. 인덱스 패턴으로 한번에 여러 인덱스에서 동시에 조회할 수 있어서 복잡한 join 없이 서로 다른 서비스들에서 같은 시간대에 어떤 로그가 발생했는지 탐색하고 공통된 요소를 찾아 문제의 원인을 분석할 수 있게 한다.
+
+-특히 비츠를 사용하면 엘라스틱에서 제공하는 ECS(Elastic Common Schema) 구조에 맞춰 로그를 인덱싱하는데, 다른 서비스들을 같은 스키마에 매핑함으로써 연관 분석을 쉽게 해준다.
+
+1.4.3 보안 이벤트 분석
+
+-SIEM(Security Information and Event Management), ESM(Enterprise Security Management) 등의 솔루션은 조직 내의 다양한 장비들로부터 보안 이벤트를 수집하고 분석할 수 있게 해준다.
+
+-엘라스틱 SIEM 은 비츠 모듈로 어플리케이션, 엔드포인트, 인프라스트럭처, 클라우드, 네트워크 등 다양한 소스에서 수집한 이벤트를 기반으로 엔드포인트 활동, 인증 로그, DNS 트래픽, 네트워크 플로우에서 이상 징후, 불법적인 로그인 시도, 사용자 접근 패턴 등의 문제를 빠르게 찾아내고, SIEM UI 에선 분석을 비롯한 고유한 탐지 규칙을 관리할 수 있다.
+
+1.4.4 애플리케이션 성능 분석
+
+-엘라스틱 스택의 어플리케이션 성능 모니터링 도구는 APM(Application Performance Monitoring)으로, 언어별 에이전트를 통해 지표 수집을 돕고 분석을 위한 ui 도 제공한다. 메트릭비트와 패킷비트로 성능 정보 수집도 가능하다.
+
+1.4.5 머신러닝
+
+1.5 빅데이터 플랫폼의 일부로 동작하는 엘라스틱 스택
+
+1.5.1 엔터프라이즈 데이터 버스인 카프카와 연동
+
+-비츠에서 수집한 각 장비의 이벤트를 카프카(Kafka)로 전송하고 이를 로그스태시로 다시 읽거나 카프카에 저장된 다른 시스템 이벤트를 엘라스틱서치로 읽는 구성.
+
+-카프카를 쓰면 엘라스틱서치의 인덱싱 성능이 순간적으로 충분하지 않거나 로그스태시나 엘라스틱서치의 불안정으로 정상적인 인덱싱이 불가능할 때도 데이터 유실이 방지되며 다른 시스템과의 데이터 연계도 쉬워진다.
+
+1.5.2 하둡 생태계와 연동
+
+-아파치 하둡 생태계(HDFS, 하이브(Hive), 프레스토(Presto)), 추가적으로 빠른 처리를 위한 아파치 스파크(Spark)
+
+-엘라스틱 스택에서 es-hadoop 모듈을 쓰면 스파크에서 엘라스틱서치 api 를 사용해 도큐먼트를 읽고 인덱싱하는 등 상호작용이 가능하다.
+
+-엘라스틱서치는 이미 인덱싱 된 결과에 대한 빠른 검색을, 스파크는 기존 인덱싱 되지 않은 데이터에 대한 빠른 일괄 처리를 제공한다.
+
+1.5.3 관계형 데이터베이스와 연동
+
+-로그스태시는 JDBC 입력(input) 플러그인, 필터 등 RDB 와 연동할 수 있는 방법들을 제공한다. rdb 에 저장된 데이터를 인덱싱하거나 입력받는 이벤트에 정보를 주입하거나 한다.
+
+-jdbc 입력 플러그인을 통해 rdb 의 데이터를 엘라스틱서치로 이전하면 엘라스틱 스택의 성능으로 db 에서 처리하기 힘든 집계도 빠르고 정확하게 처리할 수 있다.
+
+-텍스트 데이터는 엘라스틱서치에서 색인만 수행하고 원문을 저장하지 않게 해서 저장소 용량을 아껴쓰며 검색 엔진의 전문 검색 기능만 활용할 수도 있다.
+
+-jdbc 필터를 쓰면 rbd 에서 실 데이터를 불러와 매핑하는 용도로 이벤트에 id 형태로만 기록되는 정보를 활용할 수 있따.
+
+1.6 유사 제품과의 비교
+
+1.6.1 엘라스틱서치의 유사 제품군
+
+-NoSQL 인 몽고디비나 MySQL.
+
+1.6.2 로그스태시/비츠의 유사 제품군
+
+-트레저 데이터(Treasure Data)의 플루언트디(Fluentd)
+
+1.6.3 키바나의 유사 제품군
+
+-키바나를 포크해서 만든 그라파나(Grafana)
+
+1.6.4 엘라스틱 스택의 유사 제품군
+
+-스플렁크(Splunk)
+
+1.7 체계적인 문서와 활발한 공동체 지원
+
+https://www.elastic.co/guide/index.html
+
+1.8 정리
+
+<02 윈도우 실습 환경 구성>
+
+-엘라스틱 스택은 LTS(Long Term Support) 개념은 명확하지 않다. 이 책에선 2021년 1월 최신 버전인 7.10.1 사용.
+
+2.1 설치 준비
+
+22.2 엘라스틱서치 설치
+
+https://www.elastic.co/guide/en/elasticsearch/reference/7.10/install-elasticsearch.html
+
+<<2부 엘라스틱 스택 구성요소>>
+
+<03 엘라스틱서치 기본>
+
+3.1 준비 작업
+
+3.1.1 엘라스틱서치 요청과 응답
+
+-엘라스틱서치는 모든 요청과 응답을 REST API 형태로 제공한다.
+
+-REST 는 웹상의 모든 리소스에 URI 를 부여하고 활용하는 아키텍처다. 모든 리소스를 일관된 규칙으로 접근할 수 있어 어플리케이션을 모듈이나 기능별로 분리하기 쉬워진다.
+
+@ REST API
+
+-Representational State Transfer 의 약자로, 웹(HTTP)의 장점을 이용해 리소스를 주고 받는 형태며, REST API 는 REST 기반으로 API 를 서비스하는 것이다.
+
+-메서드(method)와 경로(URI)가 합쳐진 형태로, 메서드는 네 가지로 표현할 수 있다.
+	-POST: 해당 리소스를 추가
+	-PUT: 해당 리소스를 수정
+	-GET: 해당 리소스를 조회
+	-DELETE: 해당 리소스를 삭제
+
+-REST API 는 네 가지 메서드 타입을 가지고 리소스의 CRUD(생성,읽기,수정,삭제)를 처리한다.
+
+-URI(Uniform Resource Identifier)는 리소스를 명시하는 방법이다.
+
+-URI 로 리소스를 정의하고 메서드와 함께 서버에 요청하고 응답을 받는다.
+ex)
+	POST es_index/_doc/1 {"name":"kim", "age":20}
+	GET es_index
+	GET es_index/_doc/1
+	DELETE es_index
+
+-엘라스틱서치 클라이언트 앱은 SoapUI, Katalon Studio 등 REST API 를 사용할 수 있는 프로그램을 쓴다. CLI(Command Line Interface) 환경에선 curl 을 많이 쓴다.
+
+3.1.2 키바나 콘솔 사용법
+
+-카바나 Dev Tools 의 콘솔로 REST API 호출.
+
+3.1.3 시스템 상태 확인
+
+-엘라스틱서치의 현재 상태를 빠르게 확인하려면 일반적으로 cat API 를 쓴다.
+	-compact and aligned text, 그 캣 맞다.
+
+GET _cat
+
+-cat API 로 노드(Node), 샤드(Shard), 템플릿(Template) 등의 상태 정보나 통계 정보를 확인할 수 있다.
+	GET _cat/indices?v
+	-파라미터
+		-v: 컬럼 이름(컬럼 헤더) 확인
+		-s: 정렬
+		-h: 헤더
+
+3.1.4 샘플 데이터 불러오기
+
+-엘라스틱 스택은 세 가지 샘플 데이터를 기본으로 제공한다.
+	-Sample eCommerce orders
+	-Sample flight data
+	-Sample web logs
+
+-샘플 데이터를 추가하면 키바나의 Visualize(시각화)와 Dashboard(대시보드)에도 샘플이 함꼐 추가된다.
+
+3.2 인덱스와 도큐먼트
+
+-도큐먼트(document)는 실제 데이터를 저장하는 단위이며, 인덱스(index)는 도큐먼트를 저장하는 논리적 구분자다.
+
+-일반적으로 엘라스틱으로 시스템을 개발하면 하나의 프로젝트에서 하나의 클러스터를 생성하고, 데이터 성격에 따라 클러스터 안에 여러 개의 인덱스를 생성한다. 인덱스 안엔 JSON 형태의 도큐먼트 여러개가 존재하고, 도큐먼트는 여러 개의 필드를 가진다.
+
+3.2.1 도큐먼트
+
+-엘라스틱서치에서 데이터가 저장되는 기본 단위로 JSON 형태다. 하나의 도큐먼트는 여러 필드(field)와 값(value)을 갖는다.
+ex)
+{
+	"name": "mike",
+	"age": 25,
+	"gender": "male"
+}
+
+-엘라스틱서치 7.x 이전 버전에선 타입(type)이 존재했지만 더이상은 없다. RDB 와 비교하면 다음과 같다.
+	-테이블: 인덱스
+	-레코드: 도큐먼트
+	-컬럼: 필드
+	-스키마: 매핑(mapping)
+
+3.2.2 인덱스
+
+-도큐먼트를 저장하는 논리적인 단위로 rdb 테이블과 비슷한 개념. 하나의 인덱스에 어려 개의 도큐먼트가 포함되며, 같은 인덱스에 있는 도큐먼트는 같은 스키마를 갖는다.
+
+-모든 도큐먼트는 반드시 하나의 인덱스에 포함돼야 한다.
+
+-이름에는 영어 소문자, \,/,*,?,",<,>,|,#,공백,쉼표 등을 뺸 나머지 특수문자를 사용할 수 있고, 255바이트를 넘을 수 없다.
+
+@ 스키마에 따른 그룹핑
+
+-일반적으로 스키마에 따라 인덱스를 구분. 서로 다른 스키마 도큐먼트를 인덱스 하나에 저장하는 것은 좋지 않다. 인덱스를 구분하는 것은 필수적이다.
+
+-인덱스 스키마는 매핑을 통해 정의한다.
+
+@ 관리 목적의 그룹핑
+
+-인덱스는 기본적으로 용량이나 숫자 제한 없이 무한대의 도큐먼트를 포함할 수 있지만, 인덱스가 커지면 참조할 도큐먼트가 늘어나 성능이 나빠진다. 따라서 인덱스 용량 제한을 둔다.
+
+-기본적으로 특정 도큐먼트 개수에 도달하거나 특정 용량을 넘어서면 인덱스를 분리하며, 일/주/월/년 단위 같은 날짜/시간 단위로 분리하기도 한다. 이렇게 하면 특정 날짜의 데이터를 쉽게 처리할 수 있게 된다.
+
+3.3 도큐먼트 CRUD
+
+-도큐먼트를 인덱스에 포함시키는 것을 인덱싱(indexing)이라 한다. 
+ex)
+PUT index2/_doc/1
+{
+	"name": "mike",
+	"age": 25,
+	"gender": "male"
+}
+
+-index2 인덱스를 새로 생성하면서 그 안에 도큐먼트를 인덱싱한다. index2 는 인덱스 이름, _doc 은 엔드포인트 구분을 위한 예약어, 1은 도큐먼트의 고유 아이디다. 도큐먼트엔 age,gender,name 필드가 있고 각 필드에는 값이 있다.
+ex) GET index2
+
+-index2 인덱스는 mappings 에 age 는 long, gender 와 name 은 text 타입으로 필드가 지정된다. 타입을 직접 지정하지 않아도 엘라스틱서치가 도큐먼트의 필드와 값을 보고 자동으로 지정하는데, 이 기능을 다이내믹 매핑(dynamic mapping)이라 한다.
+
+ex)
+PUT index2/_doc/2
+{
+	"name": "jane",
+	"country": "france"
+}
+
+-숫자 필드에 문자열이 입력되면 숫자로 변환을 시도한다. 정수 필드에 소수가 입력되면 소수점 아래 자리를 무시한다.
+ex)
+PUT index2/_doc/3
+{
+	"name": "kim",
+	"age": "20",
+	"gender": "female"
+}
+
+3.3.3 도큐먼트 읽기
+
+-도큐먼트 아이디로 조회하는 방법과 엘라스틱서치의 DSL(Domain Specific Language) 쿼리문을 이용하는 방법이 있다.
+ex) 도큐먼트 아이디 조회
+GET index2/_doc/1
+
+-인덱스 이름과 도큐먼트 아이디로 특정 도큐먼트의 데이터를 가져올 수 있다. 물론 실제론 하나씩 읽는 경우는 드물다.
+
+ex) search DSL 쿼리로 조회
+GET index2/_search
+
+-search DSL 은 index2 인덱스의 모든 도큐먼트를 가져온다.
+
+3.3.4 도큐먼트 수정
+
+ex) index2 의 1번 도큐먼트 수정
+PUT index2/_doc/1
+{
+	"name": "park",
+	"age": 45,
+	"gender": "male"
+}
+
+-따로 api 는 없고 그냥 인덱싱을 요청하면 같은 id 를 덮어쓴다. result 가 updated 로 출력된다.
+
+-update API 로 특정 도큐먼트의 값을 업데이트할 수 있다.
+ex)
+POST index2/_update/1
+{
+	"doc": {
+		"name": "lee"
+	}
+}
+
+-_update 엔드포인트(endpoint)로 특정 필드의 값만 바꿀 수 있다.
+
+-엘라스틱서치에서 도큐먼트 수정은 비용이 많이 들기 때문에 권장되지 않는다. 특히 로그 수집 용도로 쓰면 개별 도큐먼트를 바꿀 일이 거의 없다.
+
+3.3.5 도큐먼트 삭제
+
+-인덱스명과 도큐먼트 id 로 DELETE 를 요청한다.
+ex) DELETE index2/_doc/2
+
+-삭제도 마찬가지로 비용이 많이 들어가니 주의하다.
+
+3.4 응답 메시지
+
+-일반적인 http 프로토콜의 응답 상태 값은 다음과 같다.
+	200,201: 정상
+	4xx: 클라이언트 오류
+	404: 요청한 리소스가 없음: 인덱스나 도큐먼트가 존재하는지 체크
+	405: 요청 메서드(GET,POST 등)를 지원하지 않음
+	429: 요청 과부화(busy): 재전송, 노드 추가 등
+	5xx: 서버 오류: 엘라스틱 서치 로그 확인
+
+3.5 벌크 데이터
+
+-데이터 CRUD 는 도큐먼트를 하나씩 요청하는 것보다 벌크(bulk)로 한번에 요청하는게 효율적이다. 엘라스틱서치는 벌크 API 를 지원해서 REST API 콜(call) 횟수를 줄여 성능을 높인다.
+
+-벌크 api 포맷은 다음과 같다.
+POST _bulk
+{"index":{"_index": "test", "_id": "1"}}
+{"field1": "value1"}
+{"create":{"_index": "test", "_id": "3"}}
+{"field1": "value3"}
+{"update":{"_id": "1", "_index": "test"}}
+{"doc": {"field2": "value2"}}
+{"delete":{"_index": "test", "_id": "2"}}
+
+-bulk API 는 도큐먼트 생성/수정/삭제 만 지원한다. 삭제(delete)는 한줄이고 나머지(index,create,update)는 두줄이다. 각 줄 사이엔 쉼표 같은 구분자가 없고 라인 사이 공백(빈 줄)을 허용하지 않는다.
+
+-JSON 문법이 아니라 복수의 JSON 구조를 줄바꿈 문자열로 구분하는 NDJSON(New-line Delimited JSON(ndjson.org))이다.
+ex)
+POST _bulk
+{"index": {"_index": "index2", "_id": "6"}}
+{"name":"hong", "age": 10, "gender": "female"}
+{"index": {"_index": "index2", "_id": "7"}}
+{"name":"choi", "age": 90, "gender": "male"}
+
+-벌크 데이터를 파일로 만들어 적용할 수도 있으며 실제론 이게 더 실용적이다.
+ex) curl -H "Content-Type: application/x-ndjson" -XPOST localhost:9092/_bulk --data-binary "@./bulk_index2";
+
+
+3.6 매핑
+
+-매핑(mapping): rdb 의 스키마 역할. JSON 형태의 데이터를 루씬이 이해할 수 있도록 바꿔주는 것.
+
+-매핑을 엘라스틱서치가 자동으로 하면 다이나믹 매핑, 사용자가 직접 설정하면 명시적 매핑이다.
+
+-문자열을 텍스트(text)와 키워드(keyword) 타입으로 나눌 수 있다.
+
+3.6.1 다이내믹 매핑
+
+-dynamic mapping. 인덱스를 생성할 때 매핑 정의를 강제하지 않고 알아서 결정.
+
+>표 3.4 다이내믹 매핑 기준
+	소스 데이터 타입: 변환된 데이터 타입
+	-null: 필드를 추가하지 않음
+	-boolean: boolean
+	-float: float
+	-integer: long
+	-object: object
+	-string: 값에 따라 date, text/keyword
+
+ex) "age":20 => integer 로 인식해 long 으로 매핑
+
+-인덱스 매핑 값을 확인할 수 있는 mapping API 를 제공한다.
+ex) GET index2/_mapping
+
+3.6.2 명시적 매핑
+
+-explicit mapping. 사용자가 직접 정의하는 것. 인덱스를 생성할 때 mappings 정의를 설정하거나 mapping API 로 지정한다.
+
+-인덱스를 생성할 때 mappings.properties 에 필드 이름과 필드 타입을 지정한다.
+	https://elastic.co/guide/en/elasticsearch/reference/7.10/mapping.html
+PUT "인덱스 이름"
+{
+	"mappings": {
+		"properties": {
+			"필드 이름": "필드 타입"
+			...
+		}
+	}
+}
+
+ex)
+PUT index3
+{
+	"mappings": {
+		"properties": {
+			"age": {"type": "short"},
+			"name": {"type": "text"},
+			"gender": {"type": "keyword"}
+		}
+	}
+}
+
+GET index3/_mapping
+
+-저장할 데이터를 확실히 알면 인덱스를 생성할 때 직접 매핑하는게 좋다.
+
+-인덱스 매핑이 정해지면 새로운 필드를 추가할 수는 있지만 이미 정의된 필드를 수정하거나 삭제할 수는 없다. 그러려면 새 인덱스를 만들거나 reindex API 를 사용해야 한다.
+
+-properties 파라미터 말고도 분석기(analyzer)나 포맷(format) 등을 설정할 수 있다. 이 책에서는 properties 만 다룬다.
+	https://elastic.co/guide/en/elasticsearch/reference/7.10/mapping-params.html
+	https://elastic.co/guide/en/elasticsearch/reference/7.10/mapping-types.html
+
+3.6.3 매핑 타입
+
+-버전마다 타입이 계속 추가/수정/삭제 되는데 일단은 기본 타입만 이해하고 온라인 가이드를 보자.
+
+>표 3.5 엘라스틱서치 데이터 타입
+	-텍스트
+		-text: 전문 검색이 필요한 데이터로 텍스트 분석기가 텍스트를 작은 단위로 분리한다
+		-keyword: 정렬이나 집계에 사용하는 텍스트 데이터로 분석 없이 원문을 통째로 인덱싱한다
+	-날짜: date: 날짜/시간
+	-정수:
+		-byte: 부호 있는 8비트 데이터(-128~127)
+		-short: 부호 있는 16비트 데이터(-32768~32767)
+		-integer: 부호 있는 32비트 데이터
+		-long: 부호 있는 64비트 데이터
+	-실수:
+		-scaled_float: float 에 특정 값을 곱해 정수형으로 바꾼 데이터. 정확도는 떨어지지만 필요에 따라 집계 등에서 효율적으로 사용
+		-half_float: 16비트 부동소수점 실수 데이터
+		-float: 32비트 부동소수점 실수 데이터
+		-double: 64비트 부동소수점 실수 데이터
+	-불린: boolean: 참/거짓 데이터. true/false 만 값으로 가짐.
+	-IP 주소: ip: ipv4, ipv6 타입 IP 주소.
+	-위치 정보:
+		-geo-point: 위도, 경도
+		-geo-shape: 하나의 위치 포인트가 아닌 임의의 지형
+	-범위 값: 범위를 설정할 수 있는 데이터. 최솟값과 최댓값을 통해 정함
+		-integer_range
+		-long_range: 정수형 범위
+		-float_range
+		-double_range: 실수형 범위
+		-ip_range: IP주소 범위
+		-date_range: 날짜/시간 데이터 범위
+	-객체형: object: 계층 구조를 갖는 형태로 필드 안에 다른 필드들이 들어갈 수 있다.
+		ex) name:{"first":"kim","last":"tony"} =>name.first / name.last 로 접근 가능
+	-배열형:
+		-nested: 배열형 객체를 저장. 따로 인덱싱해 객체가 하나로 합쳐지는 것(flattend)를 막고 배열 안의 객체에 쿼리로 접근할 수 있다.
+		-join: 부모(parent)/자식(child) 관계를 표현
+
+3.6.4 멀티 필드를 활용한 문자열 처리
+
+-엘라스틱서치 5.x 부터 문자열(string) 타입이 텍스트(text)와 키워드(keyword) 둘로 나뉘어졌다.
+
+3.6.4.1 텍스트 타입
+
+-일반적으로 문장을 저장하는 매핑 타입으로 사용된다. 보통 문장이나 여러 단어가 나열된 문자열을 텍스트 타입으로 지정한다.
+
+-텍스트 타입 문자열은 분석기(analyzer)가 토큰(token)으로 분리하고, 이 토큰들은 인덱싱되는데 이를 역인덱싱(inverted indexing)이라 하며, 역인덱스에 저장된 토큰을을 용어(term)이라 한다.
+	-rdb 의 LIKE 검색은 인덱싱이 되지 않아 느리다.
+ex)
+PUT text_index
+{
+	"mappings": {
+		"properties": {
+			"contents": {"type": "text"}
+		}
+	}
+}
+
+PUT text_index/_doc/1
+{
+	"contents": "beautiful day"
+}
+
+=>"beautiful day"는 텍스트이므로 분석기가 [beautiful, day]같은 용어 단위로 쪼개 역인덱스에 저장한다.
+
+GET text_index/_search
+{
+	"query": {
+		"match": {
+			"contents": "day"
+		}
+	}
+}
+
+-match 는 전문 검색을 할 수 있는 쿼리이며, contents 필드의 역인덱싱된 용어 중 일치하는 용어가 있는 도큐먼트를 찾는 쿼리문이다. 역인덱싱된 용어 중 하나라도 포함되면 도큐먼트를 찾는다.
+
+-텍스트 타입은 기본적으로 집계나 정렬을 지원하지 않으며, 매핑 파라미터로 집계나 정렬을 지원할 수는 있지만 메모리를 많이 사용한다.
+
+-텍스트 타입으로 지정된 필드를 정렬하면 문장의 첫 문자열이 아닌 분해된 용어를 기준으로 정렬하므로 예상과는 다른 결과가 나온다. 따라서 집계나 정렬은 키워드 타입을 이용하는게 좋다.
+
+3.6.4.2 키워드 타입
+
+-키워드 타입은 카테고리나 사람 이름, 브랜드 등 규칙성이 있거나 유의미한 값들의 집합, 즉 범주형 데이터에 주로 사용된다.
+
+-분석기를 거치지 않고 문자열 전체가 하나의 용어로 인덱싱된다. 따라서 키워드 타입으로 매핑된 데이터는 부분 일치 검색은 힘들지만 완전 일치 검색은 가능하며 집계나 정렬을 할 수 있다.
+	ex) 성별(male/female), 상태(active/deactive) 등 용어를 분리할 필요가 없는 범주형 데이터.
+ex)
+PUT keyword_index
+{
+	"mappings": {
+		"properties": {
+			"contents": {"type": "keyword"}
+		}
+	}
+}
+
+PUT keyword_index/_doc/1
+{
+	"contents": "beautiful day"
+}
+
+GET keyword_index/_search
+{
+	"query": {
+		"match": {
+			"contents": "beautiful day"
+		}
+	}
+}
+
+-위에서 beautiful 이나 day 로만 검색하면 결과가 나오지 않는다 키워드 타입은 문자열 전체를 하나의 용어로 보고 인덱싱하기 때문이다.
+
+3.6.4.3 멀티 필드
+
+-멀티 필드는 단일 필드 입력에 대해 여러 하위 필드를 정의하는 기능으로 fields 매핑 파라미터를 사용한다. fields 는 하나의 필드를 여러 용도로 사용할 수 있게 만들어준다.
+
+-문자열은 전문 검색이 필요하면서 정렬도 필요할 때가 있다. 또한 처음 데이터 스키마를 잡을 땐 키워드 타입으로 충분히 처리할 수 있는 범주형 데이터였지만, 데이터가 늘어나면서 전문 검색이 필요해질 수 있다. 이럴 땐 처음 매핑할 때 텍스트와 키워드를 동시에 지원해야 한다.
+ex) message, contents 필드. contents 는 멀티 타입. 텍스트면서 키워드 타입도 가진다.
+PUT multifield_index
+{
+	"mappings": {
+		"properties": {
+			"message": {"type": "text"},
+			"contents": {
+				"type": "text",
+				"fields": {
+					"keyword": {"type": "keyword"}
+				}
+			}
+		}
+	}
+}
+
+PUT multifield_index/_doc/1
+{
+	"message": "1 document",
+	"contents": "beautiful day"
+}
+PUT multifield_index/_doc/2
+{
+	"message": "2 document",
+	"contents": "beautiful day"
+}
+PUT multifield_index/_doc/3
+{
+	"message": "3 document",
+	"contents": "wonderful day"
+}
+
+ex) match 로 contents
+GET multifield_index/_search
+{
+	"query": {
+		"match": {
+			"contents": "day"
+		}
+	}
+}
+
+-3개가 모두 검색된다. contents 는 멀티 필드지만 기본적으로 텍스트 타입으로 매핑됐다. 인덱싱 과정에서 분석기를 거치는데 1번,2번 도큐먼트는 [beautiful, day], 3번 도큐먼트는 [wonderful, day]로 역인덱싱됐으며, 모두 day 를 포함한다.
+
+ex) contents 의 키워드 타입
+GET multifield_index/_search
+{
+	"query": {
+		"term": {
+			"contents.keyword": "beautiful day"
+		}
+	}
+}
+
+
+
+-contents 뒤에 keyword 를 추가해 하위 필드를 참조한다. 이건 매핑을 하면서 사용자가 지정한 명칭이다. 통상적으로 keyword 를 많이 사용한다.
+
+-day 라고 검색하면 도큐먼트가 하나도 안나오는데 키워드 타입이기 때문에 용어가 분리되지 않기 떄문이다.
+
+ex) 집계 쿼리
+GET multifield_index/_search
+{
+	"size": 0,
+	"aggs": {
+		"contents": {
+			"term": {
+				"field": "contents.keyword"
+			}
+		}
+	}
+}
+
+-aggs 는 집계 쿼리다. 저렇게 하면 contents.keyword 값이 같은 도큐먼트끼리 그룹핑이 된다.
+
+3.7 인덱스 템플릿
+
+-인덱스 템플릿은 주로 설정이 같은 여러 개의 인덱스를 만들 때 사용한다. 관리 편의성, 성능 등을 위해 인덱스를 파티셔닝할 때가 많은데, 이 때 파티셔닝할 인덱스들은 설정이 같아야 한다.
+
+3.7.1 템플릿 확인
+
+-템플릿 API 를 사용. 다음 API 는 전체 인덱스 템플릿을 검색한다.
+	GET _index_template
+
+-특정 인덱스 템플릿만 확인할 수도 있다. _index_template 뒤에 템플릿 이름을 적거나 와일드 카드 표현식을 쓴다.
+ex)
+GET _index_template/ilm-history
+GET _index_template/ilm*
+
+3.7.2 템플릿 설정
+
+-인덱스 템플릿을 생성할 땐 일반적으로 매핑과 세팅(setting) 설정을 가장 많이 한다.
+
+3.7.2.1 템플릿 생성
+
+-ex) test_template 인덱스 템플릿 생성
+<test_template>
+PUT _index_template/test_template
+{
+  "index_patterns": ["test_*"],
+  "priority": 1,
+  "template": {
+    "settings": {
+      "number_of_shards": 3,
+      "number_of_replicas": 1
+    },
+    "mappings": {
+      "properties": {
+        "name": {"type": "text"},
+        "age": {"type": "short"},
+        "gender": {"type": "keyword"}
+      }
+    }
+  }
+}
+
+-index_patterns, priority, template 은 템플릿에서 사용하는 파라미터로 인덱스 템플릿을 생성할 때 필요한 중요한 파라미터다.
+
+>표 3.6 자주 사용하는 템플릿 파라미터 종류
+	-index_patterns: 새로 만들 인덱스 중 인덱스 이름이 패턴과 매칭되면 이 템플릿이 적용된다. 위 예제에선 test_* 로 시작되는 이름을 가진 인덱스들 모두에 test_template 의 매핑, 세팅 등이 적용된다.
+	-priority: 인덱스를 생성할 때 이름에 매칭되는 템플릿이 둘 이상일 때 템플릿이 적용되는 우선순위다. 숫자가 가장 높은 템플릿이 먼저 적용된다.
+	-template: 새로 생성되는 인덱스에 적용되는 settings, mappings 같은 인덱스 설정을 정의한다.
+https://www.elastic.co/guide/en/elasticsearch/reference/7.10/indices-put-template.html
+
+ex) 이건 위 템플릿 적용
+PUT test_index1/_doc/1
+{
+	"name": "kim",
+	"age": 10,
+	"gender": "male"
+}
+
+ex) 이건 적용 안됨
+PUT train_index1/_doc/1
+{
+	"name": "kim",
+	"age": 10,
+	"gender": "male"
+}
+
+ex) 템플릿 매핑값과 다른 도큐먼트 인덱싱
+PUT test_index2/_doc/1
+{
+	"name": "lee",
+	"age": "19 years"
+}
+
+-이렇게 하면 400 오류가 난다. 숫자형 데이터에 문자형 데이터가 들어왔다는 내용의 오류 메시지를 준다.
+
+3.7.2.3 템플릿 삭제
+
+-템플릿 생성 시 기존 인덱스들은 영향을 받지 않는다. 삭제도 마찬가지다. DELETE 메서드로 삭제한다.
+	DELETE _index_template/test_template
+
+3.7.3 템플릿 우선순위
+
+-priority 파라미터가 클 수록 우선순위가 높다.
+ex)
+PUT _index_template/multi_template1
+{
+  "index_patterns": ["multi_*"],
+  "priority": 1,
+  "template": {
+    "mappings": {
+      "properties": {
+        "age": {"type": "sinteger"},
+        "name": {"type": "text"},
+      }
+    }
+  }
+}
+
+PUT _index_template/multi_template2
+{
+  "index_patterns": ["multi_data_*"],
+  "priority": 2,
+  "template": {
+    "mappings": {
+      "properties": {
+        "name": {"type": "keyword"}
+      }
+    }
+  }
+}
+
+PUT multi_data_index
+
+-인덱스 이름이 multi_data_index 니 앞에서 만든 multi_template1, multi_template2 에 모두 매핑되지만 우선순위가 높은 multi_template2 가 적용된다.
+	-7.8 버전 이전 레거시 템플릿에선 우선순위가 낮은 템플릿부터 차례대로 병합됐지만, 새로운 인덱스 템플릿은 우선순위가 높은 템플릿으로 덮어쓰인다.
+
+3.7.4 다이내믹 템플릿
+
+-매핑을 다이나믹하게 지정하는 템플릿 기술. 로그 시스템이나 비정형화된 데이터를 인덱싱하는 경우 구조를 모르기 때문에 필드 타입을 정확히 정의하기 힘들고, 필드 개수를 정할 수 없을 때도 있다. 이처럼 매핑을 정확하게 알 수 없고 대략적인 데이터 구조만 알고 있을 때 사용한다.
+
+-인덱스를 만들 때 dynamic_templates 을 추가하면 된다.
+ex)
+PUT dynamic_index1
+{
+	"mappings": {
+		"dynamic_templates": [
+		{
+			"my_string_fields": {
+				"matching_mapping_type": "string",
+				"mapping": {"type": "keyword"}
+			}
+		}
+		]
+	}
+}
+
+-dynamic_index1 은 다이나믹 템플릿(dynamic_templates)을 사용한다. my_string_fields 는 임의로 정의한 다이나믹 템플릿의 이름으로 설정 2개를 가진다. matching_mapping_type 은 조건문 또는 매핑 트리거로, 조건이 만족하면 트리거링 된다. 예제에선 문자열(string) 타입 데이터가 있으면 조건을 만족한다. 매핑(mapping)은 실제로 매핑을 적용하는 부분으로, 문자열(string) 타입 데이터가 들어오면 키워드(keyword) 타입으로 매핑한다.
+ex)
+PUT dynamic_index1/_doc/1
+{
+	"name": "mr. kim",
+	"age": 40
+}
+=> 다이나믹 템플릿이 문자열을 가진 데이터를 모두 키워드 타입으로 바꾼다(name). age 는 이 조건에 만족하지 않아 시스템의 기본 다이나믹 매핑으로 숫자로 매핑된다.
+
+PUT dynamic_index2
+{
+	"mappings": {
+		"dynamic_templates": [
+		{
+			"my_long_fields": {
+				"match": "long_*",
+				"unmatch": "*_text",
+				"mapping": {"type": "long"}
+			}
+		}
+		]
+	}
+}
+
+-dynamic_index2 인덱스가 생성됐고 my_long_fields 다이나믹 템플릿을 적용했다. match 는 정규표현식으로 필드 이름을 검사한다. match 는 조건에 맞으면 mapping 으로 필드들은 모두 숫자(long) 타입을 갖는다. unmatch 는 조건에 맞으면 mapping 에서 제외한다.
+ex)
+PUT dynamic_index2/_doc/1
+{
+	"long_num": "5",
+	"long_text": "170"
+}
+
+-long_num 은 match 조건으로 문자열이 숫자(long) 타입으로 매핑된다. long_text 는 match 조건에 부합되지만 unmatch 에도 부합해서 다이나믹 템플릿에서 제외돼 다이나믹 매핑으로 텍스트 - 키워드를 갖는 멀티 필드 타입이 됐다.
+
+>표 3.7 다이내믹 템플릿 조건문
+	-match_mapping_type: 데이터 타입을 확인하고 타입(boolean, date, double, long, object, string)들 중 일부를 지정한 매핑 타입으로 바꾼다.
+	-match: 필드 이름이 패턴과 일치하면 매핑 타입으로 변경
+	-unmatch: match 패턴과 일치하는 경우에 제외할 패턴을 설정할 수 있다
+	-match_pattern: match 패턴에서 사용할 수 있는 파라미터를 조정한다.(ex: 정규식(regex), 와일드 패턴 등)
+	-path_match, path_unmatch: match, unmatch 와 비슷하지만 점(.)이 들어가는 필드명에 사용
+https://www.elastic.co/guide/en/elasticsearch/reference/7.10/dynamic-templates.html
+
+
+3.8 분석기
+
+-엘라스틱서치는 전문 검색을 지원하기 위해 역인덱싱 기술을 사용한다. 전문 검색은 장문의 문자열에서 부분 검색을 하는 것이며, 역인덱싱은 이 문자열을 분석해 작은 단위로 쪼개 인덱싱한다. 이때 좋은 결과를 얻으려면 문자열을 나누는 기준이 중요하며, 엘라스틱서치는 이를 위해 캐릭터 필터, 토크나이저(tokenizer), 토큰 필터로 구성되는 분석기 모듈을 가진다.
+
+-분석기엔 하나의 토크나이저가 반드시 포함돼야 하며 캐릭터 필터와 토큰 필터는 옵션이므로 없어도 되고 여러 개를 함꼐 사용해도 된다.
+
+-엘라스틱서치가 제공하는 분석기를 사용하거나 필터와 토크나이저를 조합해 원하는 분석기를 직접 만들어 사용하면 된다.
+
+@ 토큰과 용어
+
+-문자열이 분석기를 거쳐 인덱스에 저장될 때, 분석기는 먼저 캐릭터 필터로 원문에서 불필요한 문자들을 제거한다. 이때까진 문자열이 분리되지 않으므로 그저 필터링된 문자열 정도로 볼 수 있다.
+
+-이후 분석기는 토크나이저를 이용해 필터링된 문자열을 자르며 이 잘린 단위를 토큰(token)이라 부른다. 토큰들은 여러 개의 필터를 거치며 정제되는데, 정제 후 최종으로 역딘덱스에 저장되는 상태의 토큰들을 용어라 한다.
+
+-토큰은 분석기 안에서 일시적으로 존재하는 상태고, 인덱싱돼 있는 단위, 또 검색에 사용되는 단위는 모두 용어(term)이라 한다.
+
+3.8.1 분석기 구성
+
+>표 3.8 분석기 구성 요소
+	-캐릭터 필터: 입력받은 문자열을 바꾸거나 불필요한 문자를 제거
+	-토크나이저: 문자열을 토큰으로 분리. 이 때 토큰의 순서나 시작, 끝 위치도 기록
+	-토큰 필터: 분리된 토큰들을 필터링. 대소문자 구분, 형태소 분석 등의 작업이 가능.
+
+-캐릭터 필터는 문자열의 전처리 작업을 하고, 토크나이저는 문자열을 토큰으로 분리한다. 분리된 토큰은 필터를 거쳐 최종적으로 용어가 되며, 이를 인덱싱해 전문 검색에 활용한다. 토큰 필터는 토크나이저에서 분리된 토큰들에 후처리 작업을 한다.
+
+3.8.1.1 역인덱싱
+
+-분석기는 문자열을 토큰화하고 인덱싱하는데 이를 역인덱싱이라 한다. 
+	-책 앞면의 목차와 달리 뒷면에서 색인(찾아보기). 많이 쓰는 단어들을 선별해 그 단어가 몇 페이지에 나와있는지 알려주는 것.
+
+-엘라스틱서치는 이렇게 단어들을 역인덱싱해서 도큐먼트를 쉽게 찾을 수 있다.
+ex) 2개의 문서가 분석기를 거치면서 역인덱싱. 분석기는 여러 필터와 토크나이저로 이뤄져 있는데, 여기서는 스탠다드(standard) 토크나이저와 스톱(stop) 필터, 소문자 변경(lowercase) 필터, 스테머(stemmer) 필터가 조합된 분석기를 사용했다.
+
+-역인덱스 테이블은 용어가 어떤 문석에 속해 있는지 기록돼 있어 쉽게 문서를 찾을 수 있다.
+
+3.8.1.2 분석기 API
+
+-엘라스틱서치는 필터와 토크나이저를 테스트할 수 있는 analyze 라는 이름의 REST API 를 제공한다.
+	-analyze API 온라인 문서: https://www.elastic.co/guide/en/elasticsearch/reference/7.10/indices-analyze.html
+	-책에선 analyzer, text, tokenizer 만 설명하고 explain, attributes 는 제외
+
+-analyzer 에 원하는 분석기를 선택하고 text 에 분석할 문자열을 입력한다.
+	-스톱(stop) 분석기는 소문자 변경(lowercase) 토크나이저와 스톱(stop) 토큰 필터로 구성된다.
+ex) 스톱 분석기 테스트
+POST _analyze
+{
+	"analyzer": "stop",
+	"text": "The 10 most loving dog breeds."
+}
+
+-스톱 분석기는 불용어(데이터 집합에 나오는 빈도는 매우 높지만 의미가 없는 단어)를 처리한다.
+
+3.8.1.3 분석기 종류
+
+-엘라스틱서치는 다양한 분석기를 제공하며, 버전에 따라 변화가 많다.
+	-전체 분석기 종류: https://www.elastic.co/guide/en/elasticsearch/reference/7.10/analysis-analyzers.html
+
+>표 3.9 자주 사용되는 분석기
+	-standard: 특별한 설정이 없으면 엘라스틱서치가 기본으로 사용하는 분석기. 영문법 기준으로 한 스탠다드 토크나이저와 소문자 변경 필터, 스톱 필터가 포함.
+		=> [the, 10, most, loving, dog, breeds]
+	-simple: 문자만 토큰화. 공백, 숫자, 하이픈(-), 작은 따옴표(') 등은 토큰화하지 않는다.
+		=> [the, most, loving, dog, breeds]
+	-whitespace: 공백 기준으로 구분해 토큰화
+		=> [The, 10, most, loving, dog, breeds]
+	-stop: simple 분석기와 비슷하지만 스톱 필터 포함.
+		=> [most, loving, dog, breeds]
+
+3.8.2 토크나이저
+
+-분석기는 반드시 하나의 토크나이저를 포함해야 하며, 토크나이저는 문자열을 분리해 토큰화한다.
+
+>표 3.10 대표적인 토크나이저의 예
+	-standard: 스탠다드 분석기가 사용하는 토크나이저. 디펄트. 쉼표(,)나 점(.) 같은 기호를 제거하며 텍스트 기반으로 토큰화.
+	-lowercase: 텍스트 기반으로 모든 문자를 소문자로 바꿔서 토큰화.
+	-ngram: 원문으로부터 N 개의 연속된 글자 단위를 모두 토큰화.
+		ex) "엘라스틱서치"를 2gram 으로 토큰화하면 [엘라,라스,스틱,틱서,서치]로 연속된 두 글자를 모두 추출.
+		사실상 원문으로부터 검색할 수 있는 모든 조합을 얻어낼 수 있어 정밀 부분검색에 좋지만, 토크나이징한 N 개 이하의 글자수로는 검색이 불가능하며, 모든 조합을 추출하기 떄문에 저장공간을 많이 차지.
+	-uax_url_email: 스탠다드 분석기와 비슷하지만 URL 이나 이메일을 토큰화할 때 좋음.
+
+-어날라이저 처럼 토크나이저도 테스트 카능
+ex)
+POST _analyze
+{
+	"tokenizer": "uax_url_email",
+	"text": "email: elastic@elk-company.com"
+}
+
+=> [email, elastic@elk-company.com]으로 토크나이징 됨.
+
+3.8.3 필터
+
+-분석기에서 필터는 옵션으로 하나 이상을 포함할 수 있지만 없어도 상관없다. 엘라스틱에서 제공하는 분석기들은 대부분 하나 이상의 필터를 포함한다.
+
+-필터는 단독으로 사용할 수 없고 반드시 토크나이저가 있어야 한다.
+ex)
+POST _analyze
+{
+	"tokenizer": "standard",
+	"filter": ["uppercase"],
+	"text": "The 10 most loving dog breeds."
+}
+
+-필터는 [] 안에 여러 개를 적을 수 있으며, 순서대로 적용된다.
+
+3.8.3.1 캐릭터 필터
+
+-캐릭터 필터는 토크나이저 전에 위치하며 문자들을 전처리한다. HTML  문법을 제거/변경 하거나 특정 문자가 왔을 때 다른 문자로 대체한다.
+ex) html 에서 &nbsp; 를 공백으로 바꾸기
+
+-엘라스틱서치가 제공하는 대부분의 분석기는 캐릭터 필터를 포함하지 않으므로 캐릭터 필터를 사용하려면 커스텀 분석기를 만들어 쓰는게 좋다.
+
+3.8.3.2 토큰 필터
+
+-토큰 필터는 토크나이저가 토큰화한 문자들에 필터를 적용해 토큰들을 바꾸거나 삭제하고 추가할 수 있다.
+	-전체 토큰 필터는 https://www.elastic.co/guide/en/elasticsearch/reference/7.10/analysis-tokenfilters.html
+
+>표 3.11 자주 사용하는 토큰 필터
+	-lowercase: 모든 문자를 소문자로 변환. 반대는 uppercase
+	-stemmer: 영어 문법을 분석. 한글은 아리랑, 노리 같은 오픈소스 있음.
+	-stop: 기본 필터에서 제거하지 못하는 특정 단어를 제거.
+
+-stop 필터는 주로 불용어(stop word: a, the, you 등)를 제거할 때 사용한다. 기본적으로 영어를 기반으로 동작하므로 한글엔 잘 동작하지 않는다.
+
+-stemmer 필터는 형태소를 분석해 어간을 분석한다. 마찬가지로 영어를 기반으로 동작한다.
+ex) loving, loved, love 를 같은 어간, breeds, breed 를 같은 어간.
+
+3.8.4 커스텀 분석기 설정
+
+-custom analyzer. 직접 토크나이저, 필더 등을 조합해 만드는 분석기.
+
+3.8.4.1 커스텀 분석기 설정
+
+ex) 커스텀 분석기를 적용한 customer_analyzer 인덱스 생성
+PUT customer_analyzer
+{
+  "settings": {
+    "analysis": {
+      "filter": {
+        "my_stopwords": {
+          "type": "stop",
+          "stopwords": ["lions"]
+        }
+      },
+      "analyzer": {
+        "my_analyzer": {
+          "type": "custom",
+          "char_filter": [],
+          "tokenizer": "standard",
+          "filter": ["lowercase","my_stopwords"]
+        }
+      }
+    }
+  }
+}
+
+-인덱스 설정(settings)에 analysis 파라미터를 추가하고 그 아래 필터(filter)와 분석기(analyzer)를 추가한다. 분석기 이름을 지정(my_analyzer)하고 타입(type)을 custom 으로 지정하면 커스텀 분석기다.
+
+-분석기엔 반드시 토크나이저가 하나 들어가야 하는데, 기본 스탠다드(standard) 토크나이저를 사용하고 캐릭터 필터(char_filter)는 사용하지 않는다. 토큰 필터는 소문자 변경(lowercase) 내장 필터와 직접 만든 필터(my_stopwords)를 사용했다.
+
+-사용자가 만든 필터는 analysis 파라미터 밑에 필터(filter)에서 이름을 지정(my_stopwords)하고 타입(type)과 타입에 맞는 설정을 작성한다. 여기선 내장 stop 필터에 사용자가 지정한 불용어를 추가했다.
+ex)
+GET customer_analyzer/_analyze
+{
+	"analyzer": "my_analyzer",
+	"text": "Cats Lions Dogs"
+}
+
+=> [cats, dogs] 둘만 남는다
+
+3.8.4.2 필터 적용 순서
+
+-커스텀 분석기에서 필터를 여러 개 사용한다면 필터 순서에 주의해야 한다. 필터 배열의 첫번째 순서부터 필터가 적용된다.
+
+-가능하면 모든 문자를 소문자로 변환한 다음 필터를 적용하는 것이 좋다.
+
+3.9 정리
+
+
+<04 엘라스틱서치: 검색>
+
+-엘라스틱 스택의 핵심인 엘라스틱서치는 전문 검색 기능을 시작으로 다양한 검색 쿼리를 지원한다. like 같은 단순 텍스트 매칭 기법을 넘어 텍스트를 여러 단어로 변형해 검색할 수 있으며, 스코어링 알고리즘을 적용해 연관성이 높은 결과에 대한 제어가 가능하다.
+
+4.1 쿼리 컨텍스트와 필터 컨텍스트
+
+-과거 엘라스틱서치의 검색은 크게 쿼리 컨텍스트(query context)와 필터 컨텍스트(filter context)로 구분됐다. 쿼리 컨텍스트는 질의에 대한 유사도를 계산해 이를 기준으로 더 정확한 결과를 먼저 보여주며, 필터 컨텍스트는 유사도 계산 없이 일치 여부에 따른 결과만을 리턴한다.
+ex) 도큐먼트에서 '엘라스틱'이 포함돼 있는지 찾을 때는 쿼리 컨텍스트를 이용하며, 연관성을 계산해 최대한 비슷한 도큐먼트들을 찾아준다. 도큐먼트 제목이 정확히 '엘라스틱'인 문서를 찾으려면 필터 컨텍스트를 이용하며, 맞는지 아닌지에 대한 예/아니오 결과만 확인한다.
+
+-엘라스틱서치는 쿼리/필터 컨텍스트 방식에 따라 리턴하는 결과가 다르다. 쿼리 컨텍스트는 연관성에 따른 스코어 결과를 제공하고, 필터 컨텍스트는 예/아니오 결과를 제공한다.
+
+-내부 동작 방식에서도 필터 컨텍스트는 스코어를 계산하지 않아 쿼리 속도가 빠르며, 결과 업데이트를 매번 수행할 필요가 없으니 캐시를 이용할 수 있다. 엘라스틱서치는 기본적으로 힙 메모리의 10%를 캐시로 쓰므로 이걸 활용하려면 필터 컨텍스트를 이용해야 한다.
+ex) 쿼리 컨텍스트 실행
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"match": {
+			"category": "clothing"
+		}
+	}
+}
+
+-_search 는 엘라스틱이 제공하는 검색 쿼리 REST API 다. match 는 전문 검색을 위한 쿼리로, 역인덱싱된 용어를 검색할 때 사용한다.
+	-책 예제의 hits.total 은 인덱스에서 3927개의 도큐먼트를 찾았음을 의미하며, hits.hits 엔 엘라스틱서치가 찾은 3927개의 도큐먼트가 높은 스코어 순으로 정렬돼 있다.
+
+-쿼리 컨텍스트는 유사도 계산 알고리즘으로 가장 연관성이 높은 도큐먼트를 찾는다. _score 값은 요청한 검색과 유사도를 나타내는 지표로, 보통 값이 클 수록 찾고자 하는 도큐먼트일 확률이 높다.
+
+ex) 필터 컨텍스트 실행
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"bool": {
+			"filter": {
+				"term": {
+					"day_of_week": "Friday"
+				}
+			}
+		}
+	}
+}
+
+-필터 컨텍스트와 쿼리 컨텍스트를 구분하는 특별한 API 는 없고 둘 다 search API 를 쓴다. 필터 컨텍스트는 논리(bool) 쿼리 안의 filter 타입에 적용된다. 이번엔 스코어가 계산되지 않고 0.0으로 나온다.
+
+-과거 엘라스틱 1.x 버전에선 용어 검색(term query)와 용어 필터(term filter)처럼 둘이 명확히 구분돼 문법상 쿼리와 필터 컨텍스트를 구분할 수 있었지만, 논리 쿼리가 나오면서 필터 컨텍스트는 모두 논리 쿼리에 포함됐다.
+
+
+4.2 쿼리 스트링과 쿼리 DSL
+
+-엘라스틱서치에서 쿼리를 사용하는 방법은 쿼리 스트링(query string)과 쿼리 DSL(query Domain Specific Language) 두가지다.
+
+-쿼리 스트링은 한 줄 정도의 간단한 쿼리에, 쿼리 dsl 은 복잡한 쿼리에 쓴다.
+
+4.2.1 쿼리 스트링
+
+-REST API URI 주소에 쿼리문을 작성하는 식으로 실행할 수 있어 curl 등으로 사용하기 쉽지만, 조건이 복잡해지면 괄호를 써야하고 가독성이 나빠진다.
+ex) GET kibana_sample_data_ecommerce/_search?q=customer_full_name:Mary
+
+4.2.2 쿼리 DSL
+
+-쿼리 dsl 은 rest api 의 요청 본문 안에 json 형태로 쿼리를 작성한다. 엘라스틱서치의 모든 쿼리 스펙을 지원한다.
+ex) 전문 검색 매치(match) 쿼리
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"match": {
+			"customer_full_name": "Mary"
+		}
+	}
+}
+
+4.3 유사도 스코어
+
+-쿼리 컨텍스트는 엘라스틱이 지원하는 다양한 스코어 알고리즘을 사용할 수 있는데, 기본적으론 BM25 알고리즘으로 유사도를 계산한다.
+
+-유사도 스코어는 질의문과 도큐먼트의 유사도를 표현하는 값으로, 스코어가 높을 수록 찾고자 하는 도큐먼트에 가깝다는 것을 의미한다.
+
+-쿼리를 요청하고 스코어가 어떻게 계산됐는지 알아보려면 쿼리에 explain 옵션을 추가한다. explain: true 를 추가하면 쿼리 내부적인 최적화 방법과 어떤 경로로 검색됐으며 어떤 기준으로 스코어가 계산됐는지 알 수 있다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"match" :{
+			"products.product_name": "Pants"
+		}
+	},
+	"explain": true
+}
+
+4.3.1 스코어 알고리즘(BM25) 이해하기
+
+-쿼리 컨텍스트로 요청한 응답값을 보면 히트(hits)된 도큐먼트는 모두 스코어(_score) 값을 가진다. 스코어는 도큐먼트와 쿼리 사이의 연관성 수치로, 값이 클 수록 연관성이 높다.
+
+-엘라스틱서치는 5.x 이전 버전에선 TF-IDF 알고리즘을 사용했지만 5.x 부터 BM25 알고리즘을 기본으로 사용한다. 루씬이 기본 스코어 알고리즘을 BM25 로 바꾸면서 루씬을 코어로 쓰는 엘라스틱서치도 이를 따라갔다.
+	-BM25 알고리즘은 검색, 추천에 많이 사용되는 알고리즘으로 TF(Term Frequency), IDF(Inverse Document Frequency) 개념에 문서 길이를 고려한 알고리즘이다. 검색어가 문서에서 얼마나 자주 나타나는지, 검색어가 문서 안에서 중요한 용어인지 등을 판단하는 근거를 제공한다.
+
+-IDF 와 TF 값을 알면 스코어를 구할 수 있다.
+
+4.3.2 IDF 계산
+
+-문서 빈도(document frequency)는 특정 용어가 얼마나 자주 나왔는지를 뜻하는 지표다. 일반적으로 자주 나오는 용어는 중요하지 않을 확률이 높다.(ex: to, the 같은 관사, 그리고, 그러나 같은 접속부사) 그래서 도큐먼트 안에서 발생 빈도가 적을 수록 가중치를 높게 주는데, 이를 문서 빈도의 역수(Inverse Document Frequency, IDF)라 한다. 전체 문서에서 자주 나오는 단어일 수록 중요하지 않은 단어로 인식하고 가중치를 낮춘다.
+
+-idf 계산식은 엘라스틱서치가 다음과 같이 정의한다. 변수 N,n 값만 알면 IDF 를 구할 수 있다. 변수에 대한 설명과 값도 결과에서 자세히 보여준다.
+	"idf, computed as log(1 + (N - n + 0.5) ? (n + 0.5)) from:",
+
+-n 은 검색했던 용어(term)가 몇 개의 도큐먼트에 있는지 알려주는 값이다. N 은 인덱스의 전체 도큐먼트 수다.
+
+4.3.3 TF 계산
+
+-용어 빈도(Term Frequency, TF)는 특정 용어가 하나의 도큐먼트에 얼마나 많이 나왔나를 의미하는 지표다. 일반적으로 특정 용어가 도큐먼트에서 자주 나왔다면 그 용어는 도큐먼트의 주제와 연관돼 있을 확률이 높다.(ex: 엘라스틱을 주제로 글을 쓰면 '엘라스틱' 용어가 자주 나오는 것처럼)
+
+-하나의 도큐먼트에서 특정 용어가 자주 나오면 그 용어를 중요한 용어로 인식하고 가중치를 높인다.
+
+-tf 계산식은 엘라스틱서치가 다음과 같이 정의한다. freq 는 도큐먼트 안에서 용어가 나온 횟수다. k1 과 b 는 알고리즘을 정규화하기 위한 가중치로, 엘라스틱서치가 디펄트로 취하는 상수다. dl 은 필드 길이, avgdl 은 전체 도큐먼트에서의 평균 필드 길이다.
+	"tf, computed as freq / (frq+k1 * (1 - b + b * dl / avgdl)) from:",
+
+-dl 이 작고 avgdl 이 클 수록 tf 값이 크게 나온다. 이는 짧은 글에서 찾고자 하는 용어가 포함될 수록 가중치가 높다는 뜻이다.(ex: 한 문장의 도큐먼트에서 엘라스틱 용어가 한번 들어간 것과 책 한권 분량 도큐먼트에서 엘라스틱 용어가 한번 들어간 경우 첫번째 도큐먼트가 엘라스틱과 관련있는 도큐먼트일 확률이 높다.)
+
+-dl 은 현재 도큐먼트를 토큰화했을 때의 토큰 수, avgdl 은 인덱스 안의 모든 도큐먼트를 토큰화했을 때의 도큐먼트를 갖는 평균 토큰수다.
+
+-최종 스코어는 IDF 와 TF, boost 변수를 곱하면 된다. boost 는 엘라스틱이 지정한 고정값으로 2.2다.
+	"score(freq=1.0), computed as boost * idf * tf from:"
+
+
+4.4 쿼리
+
+-엘라스틱서치는 검색(search)을 위해 쿼리를 지원하는데 크게 리프 쿼리(leaf query)와 복합 쿼리(compund query)로 나눌 수 있다.
+
+-리프 쿼리는 특정 필드에서 용어를 찾는 쿼리로 매치(match), 용어(term), 범위(range) 쿼리 등이 있다.
+
+-복합 쿼리는 쿼리를 조합해 사용하는 쿼리로 대표적으로논리(bool) 쿼리 등이 있다.
+
+-책에선 전문 쿼리(full text query)와 용어 수준 쿼리(term level query)를 다룬다.
+	-쿼리 dsl 종류: https://www.elastic.co/guide/en/elasticsearch/reference/7.10/query-dsl.html
+
+4.4.1 전문 쿼리와 용어 수준 쿼리
+
+-전문 쿼리는 전문 검색을 위해 사용되며, 전문 검색을 할 필드는 인덱스 매핑 시 텍스트 타입으로 매핑해야 한다. 용어 수준 쿼리는 정확히 일치하는 용어를 찾기 위해 사용되며, 인덱스 매핑 시 필드를 키워드 타입으로 매핑해야 한다.(강제는 아니지만 정확한 결과를 얻기 위한 권장 사항이다)
+ex)
+PUT qindex/_doc/1
+{
+	"contents": I Love Elastic Stack."
+}
+-qindex 인덱스를 생성하고 contents 필드를 갖는 도큐먼트를 인덱싱한다. contents 필드는 텍스트 타입으로 매핑한다. 텍스트 타입으로 매핑된 문자열은 분석기에 의해 토큰으로 분리된다: [i, love, elastic, stack]
+
+
+GET qindex/_search
+{
+	"match": {
+		"contents": elastic world"
+	}
+}
+-전문 쿼리인 매치(match) 쿼리로 전문 검색을 한다. 전문 쿼리를 사용하면 검색어도 분석기로 토큰화된다: [elastic, world]. 이제 토큰화된 검색어와 토큰화된 도큐먼트 용어들이 매칭돼 스코어를 계산하고 검색한다.
+
+-전문 쿼리는 일반적으로 블로그처럼 텍스트가 많은 필드에서 특정 용어를 검색할 때 사용된다. 전문 쿼리의 종류엔 매치 쿼리(match query), 매치 프레이즈 쿼리(match phrase query), 멀티 캐치 쿼리(multi-match query), 쿼리 스트링 쿼리(query string query) 등이 있다.
+	https://www.elastic.co/guide/en/elasticsearch/reference/7.10/full-text-queries.html
+
+-용어 수준 쿼리는 전문 쿼리와 동작 방식이 조금 다르다.
+ex) category 는 키워드 타입
+PUT qindex/_doc/1
+{
+	"category": "Tech"
+}
+
+-qindex 인덱스를 생성하고 category 필드를 갖는 도큐먼트를 인덱싱한다. category 필드는 키워드 타입으로 매핑되므로 인덱싱 과정에서 분석기를 거치지 않는다.
+
+GET qindex/_search
+{
+	"term": {
+		"category": "tech"
+	}
+}
+
+-용어(term) 쿼리로 tech 도 분석기를 거치지 않고 그대로 사용한다. 따라서 Tech 와 tech 를 비교하는데 대소문자 차이로 매칭에 실패한다.
+
+-용어 수준 쿼리는 전문 쿼리와 달리 정확한 용어를 검색할 때 사용한다. 일반적으로 숫자, 날짜, 범주형 데이터를 정확히 검색할 때 사용되며, sql 의 WHERE 와 비슷하다.
+
+-용어 수준 쿼리엔 용어 쿼리(term query), 용어들 쿼리(terms query), 퍼지 쿼리(fuzzy query)등이 있다.
+	https://www.elastic.co/guide/en/elasticsearch/reference/7.10/term-level-queries.html
+
+-결론적으로 전문 쿼리는 텍스트 타입 필드에서 검색어를 찾을 때, 용어 수준 쿼리는 키워드, 숫자, 범위형 타입 필드에서 검색어를 찾을 때 쓴다.
+
+4.4.2 매치 쿼리
+
+-매치 쿼리는 가장 기본이 되는 대표적인 전문 쿼리로 전체 텍스트 중 특정 용어들을 검색할 때 쓴다. 검색하고 싶은 필드를 알아야 한다.
+	-필드 이름을 모르면 쿼리를 요청할 수 없으니 인덱스에 포함된 필드를 확인해야 한다.
+	ex) GET kibana_sample_data_ecommerce/_mapping
+
+-_source 파라미터는 특정 필드만 보여달라는 요청으로, 이걸 적지 않으면 모든 필드를 보여준다.
+ex) customer_full_name 에서 Mary 용어를 가진 도큐먼트를 찾아달라는 요청
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["customer_full_name"],
+	"query": {
+		"match": {
+			"customer_full_name": "Mary"
+		}
+	}
+}
+
+-전문 쿼리는 검색어도 토큰화가 된다.
+ex) 복수개의 용어 검색
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["customer_full_name"],
+	"query": {
+		"match": {
+			"customer_full_name": "mary bailey"
+		}
+	}
+}
+=> [mary, bailey]로 토큰화.
+
+-매치 쿼리에서 용어들 사이의 공백은 OR 로 인식한다. 따라서 둘 중 하나라도 포함된 도큐먼트가 있으면 매칭된다.
+
+-둘 다 포함된 도큐먼트를 찾으려면 operator 파라미터를 바꾼다. 이 값은 기본이 or 이니 and 로 바꿔주면 된다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["customer_full_name"],
+	"query": {
+		"match": {
+			"customer_full_name": {
+				"query": "mary bailey",
+				"operator": "and"
+			}
+		}
+	}
+}
+
+
+4.4.3 매치 프레이즈 쿼리
+
+-매치 프레이즈 쿼리는 구(phrase) 검색에 사용한다. 구는 동사가 아닌 2개 이상의 단어가 연결되어 만들어지는 단어로 검색할 단어가 모두 있어야 하며 그 순서도 중요하다.(ex: 빨간색 바지, 65인치 텔레비전)
+
+-매치 프레이즈 쿼리는 검색어의 용어들이 모두 포함되면서 용어의 순서까지 맞아야 한다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"source": ["customer_full_name"],
+	"query": {
+		"match_phrase": {
+			"customer_full_name": "mary bailey"
+		}
+	}
+}
+
+-검색할 때 리소스를 많이 사용하기 때문에 자주 사용하면 나쁘다.
+
+4.4.4 용어 쿼리
+
+-용어 쿼리는 용어 수준 쿼리의 대표적 쿼리다. 검색어가 분석기를 거치지 않으므로 토큰화되지 않고 정확한 용어가 있을 때만 매칭이 된다. 대소문자도 정확히 맞아야 한다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["customer_full_name"],
+	"query": {
+		"term": {
+			"customer_full_name": "Mary Bailey"
+		}
+	}
+}
+
+ex) customer_full_name 이 텍스트와 키워드 타입의 멀티 필드로 지정돼 있다면 customer_full_name.keyword 필드에 용어 쿼리 요청
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["customer_full_name"],
+	"query": {
+		"term": {
+			"customer_full_name.keyword": "Mary Bailey"
+		}
+	}
+}
+
+-용도를 명확히 구분해서 용어 쿼리와 매치 쿼리를 사용해야 한다.
+
+4.4.5 용어들 쿼리
+
+-용어 수준 쿼리의 일종으로 여러 용어를 검색한다. 키워드 타입으로 매핑된 필드에서 사용해야 하며 분석기를 거치지 않으니 대소문자도 신경써야 한다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["day_of_week"],
+	"query": {
+		"terms": {
+			"day_of_week": ["Monday","Sunday"]
+		}
+	}
+}
+
+4.4.6 멀티 매치 쿼리
+
+-검색할 용어나 구절이 정확히 어떤 필드에 있는지 모를 때가 있다. 특히 전문 검색 서비스면 흔한 일이다.(ex: 트럼프를 검색하고 싶은데 이게 블로그 제목에 있을지 뉴스 기사에 있을지) 이럴 땐 필드 하나가 아니라 여러 개에서 검색해야 한다. 이러럐ㄸ 멀티 매치 쿼리를 쓰며 텍스트 타입으로 매핑된 필드에서 사용하는게 좋다.
+ex)
+GET kibana_sample_data_ecommerce/_search?explain=true
+{
+	"_source": ["customer_first_name","customer_last_name","customer_full_name"],
+	"query": {
+		"multi_match": {
+			"query": "mary",
+			"fields": [
+				"customer_full_name",
+				"customer_first_name",
+				"customer_last_name"
+			]
+		}
+	}
+}
+
+-멀티 매치 쿼리는 하나 이상의 필드에 쿼리를 요청할 수 있다. 위 예제는 3개의 필드에 대해 'mary' 용어로 매치 쿼리를 하고 3개의 필드에서 개별 스코어를 구한 다음 그 중 가장 큰 값을 대표 스코어로 구한다.
+
+-대표 스코어 선택 방식은 사용자가 결정할 수 있지만 특별한 설정을 하지 않으면 기본으로 가장 큰 스코어를 사용한다. explain 을 true 로 설정해서 개별 필드의 스코어 계산과 대표 스코어 선정 방법을 확인할 수 있다.
+
+-검색할 필드가 너무 많으면 *처럼 와일드카드를 사용해 이름이 비슷한 여러 필드를 선택할 수 있다.
+ex)
+GET kibana_sample_data_ecommerce/_search?explain=true
+{
+	"_source": ["customer_first_name","customer_last_name","customer_full_name"],
+	"query": {
+		"multi_match": {
+			"query": "mary",
+			"fields": ["customer_*_name"]
+		}
+	}
+}
+
+4.4.6.1 필드에 가중치 두기
+
+-여러 필드 중 특정 필드에 가중치를 두는 방법을 부스팅(boosting) 기법이라 하며 멀티 매치 쿼리에서 자주 사용된다.
+ex) '엘라스틱'을 블로그에서 검색할 때 본문에 있는 것 과 제목에 있는 것 중 제목에 있는 쪽이 더 중요할 가능성이 높으니 제목 필드에 가중치를 높게 준다.
+
+-가중치를 줄 필드에 ^와 숫자를 적어주면 된다.
+ex) customer_full_name 의 스코어를 2배로
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"multi_match": {
+			"query": "mary",
+			"fields": [
+				"customer_full_name^2",
+				"customer_first_name",
+				"customer_last_name"
+			]
+		}
+	}
+}
+
+4.4.7 범위 쿼리
+
+-특정 날짜나 숫자의 범위를 지정해 범위 안에 포함된 데이터를 검색할 때 사용. 날짜/숫자/IP 타입 데이터는 가능하지만 문자,키워드 타입의 데이터엔 불가능하다.
+ex)
+GET kibana_sample_data_flights/_search
+{
+	"query": {
+		"range": {
+			"timestamp" {
+				"gte": "2020-12-15",
+				"lt": "2020-12-16"
+			}
+		}
+	}
+}
+
+-위 예제에서 kibana_sample_data_flights 인덱스의 timestamp 필드는 yyyy-mm-dd 포맷을 사용하므로 yyyy/mm/dd 같은 형식으로 작성하면 parse_exception 이 발생한다.
+
+-파라미터 gte,le 는 범위를 지정하는 방식이다.
+>표 4.1 검색 범위를 지정하는 파라미터
+	-gte: 크거나 같은 값
+		ex) (gte: 10)
+		ex) (gte: 2021-01-21)
+	-gt: 큰 값
+	-lte: 작거나 같은 값
+	-lt: 작은 값
+
+4.4.7.1 날짜/시간 데이터 타입
+
+-날짜 시간은 현재 시간을 기준으로 하는 경우가 많은데, 일주일 전, 하루 전 도큐먼트들을 가져오거나 할 수 있다.
+ex) 현재 시각 기준으로 한달 전까지의 모든 데이터 가져오기
+GET kibana_sample_data_flights/_search
+{
+	"query": {
+		"range": {
+			"timestamp": {
+				"gte": "now-1M"
+			}
+		}
+	}
+}
+
+-이렇게 하면 날짜와 시간을 직접 입력할 필요가 없어서 시스템을 운영할 때 유연하다.
+
+>표 4.2 날짜/시간 관련 범위 표현식
+	-now: 현재 시각
+	-now+1d: 현재 시각 +1일
+	-now+1h+30m+10s: 현재 시각 + 1시 30분 10초
+	-2021-01-21||+1M: 2021-01-21 + 1달
+
+>표 4.3 날짜/시간 단위 표기법
+	-y(year): 년
+	-M(month): 월
+	-w(weeks): 주
+	-d(days): 일
+	-H 또는 h(hours): 시
+	-m(minutes): 분 (시간 관련 설정은 모두 소문자다)
+	-s(seconds): 초
+
+4.4.7.2 범위 데이터 타입
+
+-범위 데이터 타입(integer_range, float_range, long_range, double_range, date_range, ip_range)
+ex)
+PUT range_test_index
+{
+	"mappings": {
+		"properties": {
+			"test_date": {
+				"type": "date_range"
+			}
+		}
+	}
+}
+
+PUT range_test_index/_doc/1
+{
+	"test_date": {
+		"gte": "2021-01-21",
+		"lt": "2021-01-25"
+	}
+}
+
+-날짜/시간 범위 타입은 gte,lt 같은 파라미터로 범위를 지정해야 하며, 그냥 "test_date": "2021-01-21"처럼 넣으면 mapper_parsing_exception 이 발생한다. 범위 타입 데이터는 항상 시작과 끝 범위를 지정해야 한다.
+
+-범위 쿼리는 relation 파라미터로 어떤 범위를 포함할지 걸정할 수 있다.
+ex)
+GET range_test_index/_search
+{
+	"query": {
+		"range": {
+			"test_date": {
+				"gte": "2021-01-21",
+				"lte": "2021-01-28",
+				"relation": "within"
+			}
+		}
+	}
+}
+
+-relation 에 들어갈 수 있는 값은 세 가지다.
+>표 4.4 relation 에 들어갈 수 있는 값들
+	-intersects(기본값): 쿼리 범위 값이 도큐먼트의 범위 데이터를 일부라도 포함하면 된다
+	-contains: 도큐먼트의 범위 데이터가 쿼리 범위 값을 모두 포함해야 한다
+	-within: 도큐먼트의 범위 데이터가 쿼리 범위 값 안에 모두 들어가야 한다
+
+4.4.8 논리 쿼리
+
+-논리 쿼리는 복합 쿼리(compound query)로 앞서 나온 쿼리들을 조합할 수 있다.(ex: 2021년 1월 21일에 생성된 로그 중 상태가 불량인 것, 서울에서 발생하고 제주도에선 발생하지 않은 데이터 검색)
+
+-논리 쿼리는 쿼리를 조합할 수 있게 4개의 타입을 지원한다.
+
+GET <index>/_search
+{
+	"query": {
+		"bool": {
+			"must": [
+				{쿼리문},...
+			],
+			"must_not": [
+				{쿼리문},...
+			],
+			"should": [
+				{쿼리문},...
+			],
+			"filter": [
+				{쿼리문},...
+			]
+		}
+	}
+}
+
+-4개 타입 아래에서 전문(full text) 쿼리나 용어 수준(term level) 쿼리, 범위(range) 쿼리, 지역(geo) 쿼리 등을 사용할 수 있다.
+
+>표 4.5 논리 쿼리 타입
+	-must: 쿼리를 실행하여 참인 도큐먼트를 찾는다. 쿼리 여러개를 실행하면 AND 연산을 한다.
+	-must_not: 쿼리를 실행하여 거짓은 도큐먼트를 찾는다. 다른 타입과 같이 사용하면 도큐먼트에서 제외된다.
+	-should: 단독으로 사용하면 쿼리를 실행해 참인 도큐먼트를 찾는다. 여러 개의 쿼리를 실행하면 OR 연산을 하며, 다른 타입과 같이 사용하면 스코어에만 활용된다.
+	-filter: 쿼리를 실행해 '예/아니오' 형식의 필터 컨텍스트를 수행한다.
+
+
+4.4.8.1 must 타입
+
+-must 타입은 쿼리를 실행하고 참인 도큐먼트를 찾는다.
+ex) customer_first_name 필드에서 mary 가 들어간 도큐먼트 검색
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"bool": {
+			"must": {
+				"match": {"customer_first_name": "mary"}
+			}
+		}
+	}
+}
+
+-must 타입에 여러 개의 쿼리를 실행하면 AND 이며, 대괄호[]로 묶어야 한다.
+ex) must 밑에 용어(term) 쿼리와 매치(match) 쿼리를 함께 사용 => ANMD 조건으로 묶였다.
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["day_of_week", "customer_full_name"],
+	"query": {
+		"bool": {
+			"must": [
+				{"term": {"day_of_week": "Sunday"}},
+				{"match": {"customer_first_name": "mary"}}
+			]
+		}
+	}
+}
+
+
+4.4.8.2 must_not 타입
+
+-must_not 타입은 도큐먼트에서 제외할 쿼리를 실행한다.
+ex) mary 용어를 갖지 않은 도큐먼트를 찾기
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"bool": {
+			"must_not": {
+				"match": {"customer_full_name": "mary"}
+			}
+		}
+	}
+}
+-must_not 타입 아래 쿼리는 거짓인 도큐먼트를 찾는다. 다른 타입과 함께 사용하면 효과적이다.
+ex) customer_first_name 에 mary 가 들어간 도큐먼트 중 customer_last_name 에 bailey 가 들어간 것을 제외
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["customer_full_name"],
+	"query": {
+		"bool" {
+			"must": {
+				"match": {"customer_first_name": "mary"}
+			},
+			"must_not": {
+				"term": {"customer_last_name": "bailey"}
+			}
+		}
+	}
+}
+
+4.4.8.3 should 타입
+
+-should 타입에 쿼리 하나를 사용하면 must 와 결과가 같다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"bool": {
+			"should": {
+				"match": {"customer_full_name": "mary"}
+			}
+		}
+	}
+}
+
+-여러 개의 쿼리를 사용하면 OR 효과다.
+ex) day_of_week 가 Sunday 거나 customer_full_name 에 mary 가 들어있는 도큐먼트 찾기
+GET kibana_sample_data_flights/_search
+{
+	"_source": ["day_of_week", "customer_full_name"],
+	"query": {
+		"bool": {
+			"should": [
+				{"term":{"day_of_week": "Sunday"}},
+				{"match": {"customer_full_name": "mary"}}
+			]
+		}
+	}
+}
+
+-should 타입을 다른 타입과 함께 사용하면 should 쿼리는 검색 결과엔 영향을 주지 않고 스코어에만 영향을 준다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["customer_full_name", "day_of_week"],
+	"query": {
+		"bool" {
+			"must": {
+				"match": {"customer_full_name": "mary"}
+			}
+		}
+	}
+}
+
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["customer_full_name", "day_of_week"],
+	"query": {
+		"bool" {
+			"must": {
+				"match": {"customer_full_name": "mary"}
+			},
+			"should": {
+				"term": {"day_of_week": "Monday"}
+			}
+		}
+	}
+}
+
+-위 쿼리는 day_of_week 가 Monday 인 도큐먼트의 우선순위를 높인다.
+
+-이렇게 should 를 사용해 도큐먼트의 검색 순위를 최적화할 수 있다.
+
+4.4.8.4 filter 타입
+
+-filter 는 must 와 같은 동작을 하지만 필터 컨텍스트로 동작하기 때문에 유사도 스코어에 영향을 미치지 않는다. 즉, 예/아니오 두 가지 결과만 제공할 뿐 유사도를 고려하지 않는다.
+ex) 스코어가 계산되지 않아 0.0으로 표시되고 products.base_price 가 30 이상 60 이하인 모든 도큐먼트가 검색된다.
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": ["products.base_price"],
+	"query": {
+		"bool": {
+			"filter": {
+				"range": {
+					"products.base_price": {
+						"gte": 30,
+						"lte": 60
+					}
+				}
+			}
+		}
+	}
+}
+
+4.4.9 패턴 검색
+
+-검색하려는 검색어가 길거나 정확히 알지 못하는 경우가 있다. 패턴을 이용한 검색은 와일드카드를 사용하는 와일드카드 쿼리(wildcard query)와 정규 표현식을 사용하는 정규식 쿼리(regexp query) 두가지 방법이 존재한다. 둘 다 용어 수준 쿼리에 해당해서 분석기가 분리된 용어를 찾기 위한 쿼리다. 따라서 SQL 의 LIKE 처럼 원문에서 특정 문자열을 검색하는 용도로는 적합하지 않다.
+
+-패턴 검색은 리소스를 많이 사용해야 하므로 필요할 때 효율적으로 사용해야 한다.
+
+4.4.9.1 와일드카드 쿼리
+
+-와일드카드는 *와 ? 둘을 사용할 수 있다. *는 공백까지 포함해 글자 수에 상관없이 모든 문자를 매핑할 수 있고, ?는 오직 한 문자만 매칭할 수 있다.
+
+-검색하려는 용어의 맨 앞에 *와 ?를 사용하면 속도가 매우 느려지기 때문에 검색어 앞에는 사용하지 말아야 한다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"_source": "customer_full_name",
+	"query": {
+		"wildcard": {
+			"customer_full_name.keyword": "M?r*"
+		}
+	}
+}
+-customer_full_name 필드는 텍스트 타입과 키워드 타입을 갖는 멀티 필드이므로 keyword 필드에 와일드카드 패턴을 적용한다.
+
+4.4.9.2 정규식 쿼리
+
+- .은 하나의 문자를 의미하고 어떤 문자와도 매칭된다.
+
+- +는 앞 문자와 같은 문자가 한번 이상 반복되면 매칭됐다고 판단한다.
+
+- *는 앞 문자와 같은 문자가 0번 이상 반복되면 매칭됐다고 판단한다. 즉, 나오지 않아도 된다.
+
+- ?는 앞 문자와 같은 문자가 0번 또는 한번 나타나면 매칭됐다고 판단한다.
+
+-정규 표현식에서 +,?,*  기호는 맨 앞에 나올 수 없다.
+
+- ()는 문자를 그룹핑해 반복되는 문자들을 매칭시킨다. +,?,* 같은 기호들과 섞어서 사용한다.
+
+- []는 문자를 클래스화하여 특정 범위의 문자들을 매칭한다
+ex) [ab]: a 나 b, [a-z]: a 에서 z 사이, [^k]: k 가 아닌 다른 문자
+
+ex) Mar 다음 공백이 아닌 글자 하나가 오면 매칭
+GET kibana_sample_data_ecommerce/_search
+{
+	"query": {
+		"regexp": {
+			"customer_first_name.keyword": "Mar."
+		}
+	}
+}
+
+
+4.5 정리
+
+
+<05 엘라스틱서치: 집계>
+
+-엘라스틱서치에서 집계(aggregation)는 데이터를 그룹핑하고 통곗값을 얻는 기능으로 sql 의 GROUP BY 와 통계 함수에 대응된다.
+
+5.1 집계의 요청 - 응답 형태
+
+-따로 api 는 없고 search API 요청 본문에 aggs 파라미터를 추가해 집계 결과를 생성할 수 있다.
+
+>집계를 위한 기본 형태
+GET <인덱스>/_search
+{
+	"aggs": {
+		"my_aggs": {
+			"agg_type": {
+				...
+			}
+		}
+	}
+}
+
+-aggs 는 집계 요청을 하겠다는 의미다. my_aggs 는 사용자가 지정한 집계 이름으로 응답 결과에서 확인할 수 있다. agg_type 은 집계 타입으로 엘라스틱서치엔 크게 메트릭 집계(metric aggregations)와 버킷 집계(bucket aggregations) 두 가지 종류가 있다.
+
+-메트릭 집계는 통계나 계산에, 버킷 집계는 도큐먼트 그룹핑에 사용된다.
+
+> 집계 응답 기본 형태
+{
+	...
+	"hits": {
+		"total": {
+			...
+		}
+	},
+	"aggregations": {
+		"my_aggs": {
+			"value":
+		}
+	}
+}
+
+
+-aggregations 는 응답 메시지가 집계 요청에 대한 결과임을 알려주고, value 는 실제 집계 결과다.
+
+
+5.2 메트릭 집계
+
+-메트릭 집계는 필드의 최소,최대,합계,평균,중간값 같은 통계 결과를 보여준다. 필드 타입에 따라서 사용 가능한 집계 타입에 제한이 있다.(ex: 텍스트 필드엔 합계나 평균같은 수치 연산 적용 불가)
+
+>표 5.1 메트릭 집계 종류
+	-avg: 필드의 평균값 계산
+	-min: 최솟값
+	-max: 최댓값
+	-sum: 총합
+	-percentiles: 백분윗값
+	-stats: 필드의 min,max,sum,avg,count(도큐먼트 개수)를 한번에 보기
+	-cardinality: 필드의 유니크한 값 개수
+	-geo-centroid: 필드 안의 위치 정보 중심점 계산
+https://www.elastic.co/guide/en/elasticsearch/reference/7.10/search-aggregations-metrics.html
+
+5.2.1 평균값/중간값 구하기
+
+-평균값을 구할 수 있는 평균 집계(avg aggregation), 충간값을 구할 수 있는 백분위 집계(percentiles aggregation) 등.
+ex) 평균값을 구하는 집계 요청
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"stats_aggs": {
+			"avg": {
+				"field": "products.base_price"
+			}
+		}
+	}
+}
+
+-평균 집계(avg)를 이용해 products.base_price 필드의 평균값 구하기. 집계 이름은 원하는 형태로 정할 수 있으며 여기선 stats_aggs 를 사용. 집계 타입은 avg. size 를 0으로 해서 집계에 사용한 도큐먼트를 결과에 포함하지 않는다.
+
+-평균 집계를 사용하려면 필드 타입이 정수나 실수 타입이어야 한다.
+
+-집계 결과는 aggregations 아래의 value 에서 확인할 수 있다.
+
+ex) products.base_price 의 백분위 구하기
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"stats_aggs": {
+			"percentiles": {
+				"field": "products.base_price",
+				"percents": [
+					25,50
+				]
+			}
+		}
+	}
+}
+
+-백분위 집계는 필드의 특정 백분위에 속하는 데이터를 찾아준다. 중간값은 50, 최댓값은 100이며, 예제는 25%와 50%를 요청했다.
+
+5.2.2 필드의 유니크한 값 개수 확인하기
+
+-카디널리티 집계(cardinality aggregation)는 필드의 중복된 값들을 제외하고 유니크한 데이터 개수만 보여준다. SQL 의 distinct count 역할이다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		cardi_aggs": {
+			"cardinality" {
+				"field": "day_of_week",
+				"precision_threshold": 100
+			}
+		}
+	}
+}
+
+-precision_threshold 파라미터는 정확도 수치로 값이 크면 정확도가 올라가지만 시스템 리소스를 많이 쓰고, 작으면 정확도는 떨어지지만 시스템 리소스를 덜 쓴다.
+
+-카디널리티는 적은 메모리로 집합의 원소 개수를 추정할 수 있는 HyperLogLog++ 알고리즘 기반으로 동작하며 precision_threshold 로 정확도와 리소스를 등가교환한다.
+	-이 알고리즘은 HyperLogLog 를 병렬 처리로 개선한 버전이다. 일반적으로 5% 이내의 오차를 보이며, 정밀도를 직접 지정해 오차율을 낮출 수 있다. 또한 카디널리티가 낮은, 즉 중복을 제거한 항목 수가 적은 집합일 수록 정확도가 높아진다. 집계 대상의 아무리 커도 지정한 정밀도 이상의 메모리를 사용하지 않기 때문에 엘라스틱서치처럼 대용량 데이터베이스에서 유용하다.
+
+-일반적으로 precision_threshold 값은 카디널리티의 실제 결과보다 크게 잡아야 하지만, 처음엔 결과를 모를테니 이 값을 바꿔가면서 달라지지 않는 임계점을 찾는게 좋다. 기본값은 3000이며 최대 40000까지 설정할 수 있다.
+
+-유니크한 필드 값은 버킷 집계의 일종인 용어 집계(terms)를 사용하면 유니크한 필드 개수와 함께 필드 값들을 확인할 수 있다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"cardi_aggs": {
+			"terms": {
+				"field": "day_of_week"
+			}
+		}
+	}
+}
+
+-결과의 doc_count 는 각각의 유니크한 필드를 가진 도큐먼트 개수다.
+
+5.2.3 검색 결과 내에서의 집계
+
+-검색 쿼리와 집계를 함께 사용하기.
+ex) day_of_week 가 Monday 인 도큐먼트만으로 메트릭 집계하기.
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"query": {
+		"term": {
+			"day_of_week": "Monday"
+		}
+	},
+	"aggs": {
+		"query_aggs": {
+			"sum": {
+				"field": "products.base_price"
+			}
+		}
+	}
+}
+
+-집계를 하기 전에 쿼리로 도큐먼트 범위를 제한했다.
+
+5.3 버킷 집계
+
+-메트릭 집계가 특정 필드를 기준으로 통계를 내는 목적이라면 버킷 집계는 특정 기준에 맞춰 도큐먼트를 그룹핑한다. 버킷은 도큐먼트가 분할되는 단위로 나뉜 각 그룹이다.
+ex) 데이터를 요일별로 나누기
+
+>표 5.2 버킷 집계 종류
+	-histogram: 숫자 타입 필드를 일정 간격으로 분류
+	-date_histogram: 날짜/시간 타입 필드를 일정 날짜/시간 간격으로 분류
+	-range: 숫자 타입 필드를 사용자가 지정하는 범위 간격으로 분류
+	-date_range
+	-terms: 필드에 많이 나타나는 용어(값)들을 기준으로 분류
+	-significant_terms: terms 와 비슷하지만 모든 값이 대상이 아니라 인덱스 안 전체 문서 대비 현재 검색 조건에서 통계적으로 유의미한 값들을 기준으로 분류
+	-filters: 각 그룹에 포함시킬 문서의 조건을 직접 지정. 조건은 일반적으로 검색에 쓰는 쿼리와 같다.
+	https://www.elastic.co/guide/en/elasticsearch/reference/7.10/search-aggregations-bucket.html
+
+5.3.1 히스토그램 집계
+
+-histogram aggregation. 숫자 타입 필드를 일정 간격(interval) 기준으로 구분해주는 집계.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"histogram_aggs": {
+			"histogram": {
+				"field": "products.base_price",
+				"interval": 100
+			}
+		}
+	}
+}
+
+
+-집계 타입을 히스토그램(histogram)으로 지정, 집계 대상 필드 이름(field)과 간격(interval)을 설정한다.
+
+-결과는 대상 필드 값을 100단위로 구분했는데, key 가 0은 필드값이 0~99 사이의 값임을 의미한다. doc_count 는 그 버킷에 속한 도큐먼트의 개수다.
+
+-날짜 히스토그램 집계(date histogram aggregation)도 있다.
+
+5.3.2 범위 집계
+
+-히스토그램 집계는 설정이 간단하지만 각 버킷의 범위를 같게 지정할 수 밖에 없다는 단점이 있다. 따라서 특정 구간에 데이터가 몰려있거나 데이터 편차가 크다면 모든 데이터를 표현할 때 비효율적이다.
+
+-범위 집계(range aggregation)는 사용자가 각 버킷의 범위를 직접 설정할 수 있다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"range_aggs": {
+			"range": {
+				"field": "products.base_price",
+				"ranges": [
+					{"from": 0, "to": 50},
+					{"from": 50, "to": 100},
+					{"from": 100, "to": 200},
+					{"from": 200, "to": 1000}
+				]
+			}
+		}
+	}
+}
+
+
+5.3.3 용어 집계
+
+-terms aggregation. 필드의 유니크한 값을 기준으로 버킷을 나눌 때 사용한다.
+ex) day_of_week 필드 값 기준으로 도큐먼트 수가 많은 상위 6개 버킷 요청.
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"term_aggs": {
+			"terms": {
+				"field": "day_of_week",
+				"size": 6
+			}
+		}
+	}
+}
+
+-size 파라미터는 만들 버킷 수를 지정하며, 없으면 기본값은 10이다. size 가 생성되는 버킷보다 작으면 size 로 지정한 버킷만 보인다.
+
+-결과의 doc_count_error_upper_bound 는 버킷이 잠재적으로 카운트하지 못할 도큐먼트 수고, sum_other_doc_count 는 버킷엔 있지만 size 때문에 보이지 않는 도큐먼트 수다.
+
+5.3.3.1 용어 집계가 정확하지 않은 이유
+
+-용어 집계가 부정확도를 표시하는 이유는 분산 시스템의 집계 과정에서 발생하는 잠재적인 오류 가능성 때문이다. 분산 시스템에선 데이터를 여러 노드에 분산하고 취합하는 과정에서 오류가 발생할 수 있다.
+
+-엘라스틱서치는 샤드에 도큐먼트를 저장하고 이를 분산하는데 size 설정값과 샤드 개수 등에 의해 집계에 오류가 생길 수 있다.
+
+-오류가 발생하는 이유는 집계가 모든 도큐먼트를 가져와 한번에 집계하는게 아니라 분산된 개별 노드단에서 먼저 집계를 하고 그 결과를 취합해 다시 집계하기 때문이다.(ex: 상대적으로 큰 값들이 어느 샤드에 몰려있다면 큰 값들이 버려질 수 있다.) 이렇게 정확한 값과 다른 결과가 나올 수 있는데 이 정보가 응답 결과의 doc_count_error_upper_bound 에 표시된다.
+
+5.3.3.2 용어 집계 정확성 높이기
+
+-고속 처리를 위한 리소스와 속도 사이 트레이드오프 일환으로 리소스 소비량을 늘리면 정확도를 높일 수 있다.
+ex) 용어 집계 오류 확인 요청
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"term_aggs": {
+			"terms": {
+				"field": "day_of_week",
+				"size": 6,
+				"show_term_doc_count_error": true
+			}
+		}
+	}
+}
+
+-show_term_doc_count_error 파라미터를 추가하면 doc_count_error_upper_bound 값을 버킷마다 확인할 수 있다. 이 값이 0이면 오류가 없다는 뜻이다.
+
+-확인했을 때 이상값이 나오면 샤드 크기 파라미터를 늘릴 필요가 있다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"term_aggs": {
+			"terms": {
+				"field": "day_of_week",
+				"size": 6,
+				"shard_size": 100
+			}
+		}
+	}
+}
+
+-용어 집계 시 shard_size 파라미터로 샤드 크기를 늘릴 수 있다. 샤드 크기는 용어 집계 과정에서 개별 샤드에서 집계를 위해 처리하는 개수다. 샤드 크기를 크게 하면 정확도가 올라가지만 리소스 사용량도 올라가 성능이 떨어질 수 있다.
+
+-샤드 크기는 기본적으로 size*1.5+10 이며, size 는 버킷 개수다.
+
+
+5.4 집계의 조합
+
+-rdb 에서 group by 로 그룹핑한 다음 함수를 사용하는 것처럼 버킷 집계와 메트릭 집계를 조합할 수 있다.
+
+5.4.1 버킷 집계와 메트릭 집계
+
+-집계의 가장 기본적인 형태는 버킷 집계로 도큐먼트를 그룹핑한 다음 각 버킷 집계별 메트릭 집계를 사용하는 것이다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"term_aggs": {
+			"terms": {
+				"field": "day_of_week",
+				"size": 5
+			},
+			"aggs": {
+				"avg_aggs": {
+					"avg": {
+						"field": "products.base_price"
+					}
+				}
+			}
+		}
+	}
+}
+
+-terms_aggs 용어 집계로 day_of_week 용일별 버킷을 나눈 다음 상위 5개를 사용. 그 다음 메트릭 집계인 평균 집계(avg_aggs)는 용어 집계(term_aggs) 안에서 불려 각각의 버킷 안에서 대상 필드의 평균값을 구한다.
+
+-다음으로 버킷을 나누고 각 버킷에서 복수 개의 메트릭 집계를 수행하기. 버킷 안에서 평균 말고도 총합, 최소, 최대 같은 다양한 통계 데이터를 볼 수 있다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"term_aggs": {
+			"terms": {
+				"field": "day_of_week",
+				"size": 5
+			},
+			"aggs": {
+				"avg_aggs": {
+					"avg": {
+						"field": "products.base_price"
+					}
+				},
+				"sum_aggs": {
+					"sum": {
+						"field": "products.base_price"
+					}
+				}
+			}
+		}
+	}
+}
+
+5.4.2 서브 버킷 집계
+
+-서브 버킷(sub bucket)은 버킷 안에서 다시 버킷 집계를 요청하는 집계다. 버킷 집계로 버킷을 생성한 다음 버킷 안에서 다시 버킷 집계를 한다. 트리 구조와 같다.
+ex)
+GET kibana_sample_data_ecommerce/_search
+{
+	"size": 0,
+	"aggs": {
+		"histogram_aggs": {
+			"histogram": {
+				"field": "products.base_price",
+				"interval": 100
+			},
+			"aggs": {
+				"term_aggs": {
+					"terms": {
+						"field": "day_of_week",
+						"size": 2
+					}
+				}
+			}
+		}
+	}
+}
+
+-먼저 버킷 집계인 히스토그램 집계로 products.base_price 필드를 100단위로 구분한다. 이후 버킷 집계인 용어 집계는 히스토그램 집계로 나누어진 버킷 내부에서 다시 버킷을 나눈다. day_of_week 를 유니크한 값 기준으로 구분하는데 상위 2개의 버킷만 결과를 만든다.
+
+-서브 버킷은 2단계를 넘겨서 만들지 않는게 좋다. 서브 버킷을 많이 만들 수록 버킷의 수는 기하급수적으로 늘어날 수 있으며, 이렇게 되면 집계의 성능이 느려질 뿐만 아니라 클러스터에 과도한 부하를 가할 수 있다.
+
+5.5 파이프라인 집계
+
+-파이프라인 집계(pipeline aggregation)은 이전 결과를 다음 단계에서 이용하는 파이프라인 개념을 차용한다. 부모 집계(parent aggregation)와 형제 집계(sibling aggregation)의 두 가지 유형이 있는데, 둘의 가장 큰 차이점은 집계가 작성되는 위치다. 부모는 기존 집계 내부에 작성하고 형제는 기존 집계 외부에서 새로 작성한다.
+
+>표 5.3 부모/형제 집계
+	-부모 집계: 기존 집계 결과를 이용해 새로운 집계를 만든다. 결과는 기존 집계 안에서 나온다.
+	{
+		"aggs": {
+			...
+			"aggs": {
+				...
+				"부모 집계"
+			}
+		}
+	}
+	-형제 집계: 기존 집계를 참고해 집계한다. 결과는 기존 집계와 동일선상에서 나온다.
+	{
+		"aggs": {
+			...
+			"aggs": {
+				...
+			},
+			"형제 집계"
+		}
+	}
+
+
+-자주 사용되는 파이프라인 집계
+>표 5.4 파이프라인 집계 종류
+	-형제 집계:
+		-min_bucket: 기존 집계 중 최솟값을 구한다
+		-max_bucket: 최댓값
+		-avg_bucket: 평균값
+		-sum_bucket: 총합
+		-stat_bucket: 기존 집계의 min,max,sum,count,avg
+		-percentile_bucket: 기존 집계의 백분윗값을 구한다
+		-moving_avg: 기존 집계의 이동 평균. 단, 기존 집계는 순차적인 데이터 구조여야 한다.
+	-부모 집계:
+		-derivative: 기존 집계의 미분
+		-cumulative_sum: 기존 집계의 누적합
+	https://www.elastic.co/guide/en/elasticsearch/reference/7.10/search-aggregations-pipeline.html
+
+5.5.1 부모 집계
+
+-파이프라인 집계는 이전 결과를 입력으로 사용하는 집계다. 따라서 부모 집계는 단독으로 사용할 수 없고 반드시 먼저 다른 집계가 있어야 하며 그 결과를 가지고 집계한다.
+
+-부모 집계는 이전 집계 안에서 실행하며, 결괏값도 기존 집계 안에 나타난다.
+ex) 누적합 부모 집계
+<cum_sum_parent_agg>
+GET kibana_sample_data_ecommerce/_search
+{
+  "size": 0,
+  "aggs": {
+    "histogram_aggs": {
+      "histogram": {
+        "field": "products.base_price",
+        "interval": 100
+      },
+      "aggs": {
+        "sum_aggs": {
+          "sum": {
+            "field": "taxful_total_price"
+          }
+        },
+        "cum_sum": {
+          "cumulative_sum": {
+            "buckets_path": "sum_aggs"
+          }
+        }
+      }
+    }
+  }
+}
+
+
+-cumulative_sum 을 구하는 부모 집계. 히스토그램 집계와 합계 집계 결과를 입력으로 사용함.
+
+-먼저 products.base_price 를 100 기준으로 버킷을 나누고 각 버킷에서 taxful_total_price 합을 구하는 집계가 있다. 부모 집계는 합계 집계(sum_aggs)를 입력으로 받아 최종적으로 각 버킷의 누적합(cumulative_sum)을 계산한다. 
+
+-파이프라인 집계는 반드시 버킷 경로(buckets_path)를 입력해야 하는데 입력으로 사용했던 sum_aggs 를 적는다.
+
+-결과적으로 누적합 결과인 cum_sum 이 개별 버킷 내부에서 보이고 점점 누적된다.
+
+5.5.2 형제 집계
+
+-형제 집계는 기본 집계 내부가 아닌 외부에서 기존 집계를 이용해 집계 작업을 한다.
+ex) 총합을 구하는 형제 집계
+<total_sum_sibling_agg>
+GET kibana_sample_data_ecommerce/_search
+{
+  "size": 0,
+  "aggs": {
+    "term_aggs": {
+      "terms": {
+        "field": "day_of_week",
+        "size": 2
+      },
+      "aggs": {
+        "sum_aggs": {
+          "sum": {
+            "field": "products.base_price"
+          }
+        }
+      }
+    },
+    "sum_total_price": {
+      "sum_bucket": {
+        "buckets_path": "term_aggs>sum_aggs"
+      }
+    }
+  }
+}
+
+-term_aggs 는 용어 집계로 day_of_week 필드를 기준으로 요일별 버킷을 나눈다. size 가 2이니 상위 2개의 버킷을 생성하고, sum_aggs 에서 products.base_price 필드의 총합을 구한다. 다음으로 sum_bucket 형제 집계를 이용해 기존 버킷별 합을 구한 집계를 다시 합친다. 파이프라인 집계는 버킷 경로(buckets_path)를 입력해야 하는데, 여기선 > 기호가 들어간다. 버킷 경로에서 '>'는 하위 집계 경로를 나타낼 때 사용한다.
+
+-sum_total_price 형제 집계는 기존 집계 내부가 아니라 외부에서 결과를 보여주며 모든 버킷에서 나온 값이 합산됐다.
+
+5.6 정리
+
+
+<06 로그스태시>
+
+-Logstash. 로그(log)를 저장한다(stash).
+
+-로그 형태는 표준화되어 있지 않은 반정형 데이터이다. 결국 수집하는 쪽에서 로그 형태를 분석하고 시스템에서 인식할 수 있게 정제하는 작업이 필요하다.
+
+-로그스태시는 로그를 수집 - 가공 - 전송하는 일련의 과정을 간편하게 구현할 수 있다.
+
+
+6.1 로그스태시 소개
+
+-플러그인 기반 오픈소스 데이터 처리 파이프라인 도구다. 데이터 전처리 과정을 따로 어플리케이션 작성 없이 간단한 설정만으로 수행할 수 있다. 데이터를 저장하기 전에 사용자가 원하는 형태로 변경할 수 있고, 장애 대응 로직이나 성능 저하 요인을 쉽게 파악할 수 있는 모니터링 API, 성능을 튜닝할 수 있는 파라미터들도 있다.
+
+6.1.1 로그스태시 특징
+
+-플러그인 기반
+	-로그스태시의 파이프라인을 구성하는 각 요소들은 모두 플러그인 형태로, 기본으로 제공되는 플러그인 말고도 수 많은 커뮤니티 플러그인이 있으며 간단히 새로 만들 수도 있다. 이를 위해 플러그인 개발을 위한 프레임워크를 포함하고 있으며 플러그인 관리 기능도 제공한다.
+
+-모든 형태의 데이터 처리
+	-기본 제공되는 플러그인 조합만으로도 대부분의 데이터 소스에서 JSON, XML 등 구조화된 텍스트 뿐만 아니라 다양한 형태의 데이터를 입력받아 가공하고 저장할 수 있다.
+	-특히 이벤트 데이터, 즉 시간에 따라 발생하는 데이터를 처리하는 데 최적화돼 있다.
+	-RDB 에서 데이터를 마이그레이션하거나 엘라스틱서치에 이미 저장된 도큐먼트들을 리인덱싱 하는 등 시간과 무관하게 데이터를 처리하는 작업에서도 유연하게 사용할 수 있다.
+
+-성능
+	-자체적으로 내장된 메모리와 파일 기반의 큐를 사용하므로 처리 속도와 안정성이 높다. 또한 인덱싱할 도큐먼트 수와 용량을 종합적으로 고려해 벌크 인덱싱을 수행할 뿐만 아니라, 파이프라인 배치 크기 조정으로 병목현상을 방지하고 성능을 최적화할 수 있다.
+
+-안정성
+	-엘라스틱서치의 장애 상황에 대응하기 위한 재시도 로직이나 오류가 발생한 도큐먼트를 따로 보관하는 데드 레터 큐(dead letter queue)를 내장한다. 파일 기반 큐를 사용하면 뜻하지 않은 로그스태시 장애 상황에서도 도큐먼트 유실을 최소화할 수 있다.
+
+6.2 로그스태시 설치
+
+https://www.elastic.co/guide/en/logstash/7.10/installing-logstash.html
+
+6.2.3 로그스태시 실행
+
+-로그스태시를 실행하려면 반드시 파이프라인 설정이 필요하다. 일반적으로 파이프라인은 따로 설정 파일을 만들어서 기록하거나 config 디렉토리의 pipelines.yml 에 기록하는데, -e 옵션을 주면 콘솔에서 직접 파이프라인을 설정할 수 있다.
+
+- --log.level 로 로그 레벨을 지정할 수 있다.
+
+>표 6.1 로그 레벨
+	-fatal
+	-error
+	-warn
+	-info
+	-debug
+	-trace
+
+
+6.3 파이프라인
+
+-로그스태시의 가장 중요한 부분은 파이프라인이다. 파이프라인은 데이터를 입력받아 실시간으로 바꾸고 이를 다른 시스템에 전달한다.
+
+-입력, 필터, 출력의 세 가지 구성요소로 이뤄진다. 입력(input)과 출력(output)은 필수고 필터(filter)는 옵션이다. 순서는 입력->필터->출력.
+
+-입력은 소스로부터 데이터를 받는 모듈, 필터는 입력으로 들어오는 데이터를 원하는 형태로 가공하는 모듈, 출력은 데이터를 외부로 보내는 모듈이다.
+
+-각 단계에서 여러 개의 플러그인을 포함히킬 수 있다.
+ex) logstash -e "input {stdin{}} output {stdout{}}"
+
+-로그스태시는 json 형태로 데이터를 출력하는데, @version 이나 @timestamp 는 로그스태시가 만든 필드로, 사용자가 만든 필드와 충돌하지 않도록 @가 붙어있다.
+
+-message, host 필드는 데이터와 시스템 사용자를 나타낸다.
+
+-@ 는 로그스태시가 생성한 필드, 나머지는 수집으로 얻은 정보다.
+
+-작업의 이력 관리를 위해 pipelines.yml 이나 설정 파일을 만들어 로그스태시를 쓰는게 좋다.
+
+>리스트 6.2 파이프라인 기본 템플릿
+input {
+	{ 입력 플러그인 }
+}
+
+filter {
+	{ 필터 플러그인 }
+}
+
+output {
+	{ 출력 플러그인 }
+}
+
+-파이프라인 구성요소인 입력, 필터, 출력에 플러그인을 지정할 수 있다.
+
+6.3.1 입력
+
+-파이프라인의 가장 앞에서 소스 원본으로부터 데이터를 입력받는 단계다. 직접 대상에 접근해 읽거나 서버를 열고 받아들이는 형태도 가능하다.
+
+>표 6.2 자주 사용하는 입력 플러그인
+	-file: 리눅스의 tail -f 처럼 파일을 스트리밍하며 이벤트를 읽는다
+	-syslog: 네트워크로 전달되는 시스로그 수신
+	-kafka: 카프카 토픽에서 데이터를 읽는다
+	-jdbc: JDBC 드라이버로 지정한 일정마다 쿼리를 실행해 결과를 읽는다
+
+-로그스태시의 config 디렉토리에 logstash-test.conf 설정파일 만들기.
+ex)
+<input_file_es_log>
+input {
+  file {
+    path => "C:/elasticsearch-7.10.1/logs/elasticsearch.log"
+    start_position => "beginning"
+  }
+}
+
+output {
+  stdout { }
+}
+
+
+-필터 플러그인 없이 입력으로 파일(file) 플러그인, 출력으로 표준 출력(stdout) 플러그인을 사용했다.
+
+-파일 플러그인엔 여러 옵션이 있는데 path 는 읽을 파일 위치다. 파일에 로그가 쌓이면 실시간으로 elasticsearch.log 파일의 변경을 감지해 읽는다.
+
+-start_position 은 최초 파일을 발견했을 때 파일을 읽을 위치로 시작 부분부터 읽을지, 끝부분부터 새로운 라인만 읽을지를 정한다.
+
+-출력은 표준 출력 플러그인을 사용했으므로 입력을 모니터에 출력한다.
+
+-로그스태시를 실행할 때 -f 옵션으로 설정 파일이나 디렉토리를 지정할 수 있다.
+ex) logstash -f ./config/logstash-test.conf
+
+
+6.3.2 필터
+
+-입력 플러그인이 받은 데이터를 의미 있는 데이터로 구조화한다. 필수 구성요소는 아니지만 보통 필요하다.
+
+-로그스태시 필터는 비정형 데이터를 정형화하고 데이터 분석을 위한 구조를 잡아준다.
+
+>표 6.3 자주 사용되는 필터 플러그인
+	-grok: grok 패턴을 사용해 메시지를 구조화된 형태로 분석한다. grok 패턴은 일반적인 정규식과 비슷하지만, 추가적으로 미리 정의된 패턴이나 필드 이름 설정, 데이터 타입 정의 등을 도와준다.
+	-dissect: 간단한 패턴으로 메시지를 구조화된 형태로 분석한다. 정규식을 사용하지 않아 grok 보다 자유도는 떨어지지만 더 빠르다.
+	-mutate: 필드 이름을 바꾸거나 문자열 처리 등 일반적인 가공 함수들을 제공한다.
+	-date: 문자열을 지정한 패턴의 날짜형으로 분석한다.
+ex)
+<filter-example.log>
+[2020-01-02 14:17] [ID1] 192.10.2.6 9500 [INFO] - connected.
+[2020/01/02 14:19:25] [ID2] 218.25.32.70 1070 [warn] - busy server.
+
+<input_file_static_file>
+input {
+  file {
+    path => "C:/logstash-7.10.1/config/filter-example.log"
+    start_position => "beginning"
+    sincedb_path => "nul"
+  }
+}
+
+output {
+  stdout { }
+}
+
+
+-파일 플러그인에 sincedb_path 옵션을 추가했다. start_position 은 beginning 과 end 중 하나를 지정할 수 있다.
+
+>sincedb 데이터베이스 파일
+	-sincedb 데이터베이스 파일은 파일을 어디까지 읽었는지 기록하는 파일이다. start_position 은 파일을 불러들이는 처음 한번만 적용된다. 그 다음부턴 sincedb 파일에 어디까지 읽었는지 기록하는데, 이후 로그스태시를 재실행하면 sincedb 파일을 보고 있다면 여기에 기록된 위치부터 읽는다.
+	-sincedb_path 를 따로 지정하지 않으면 기본값으로 로그스태시 data 디렉토리의 data/plugins/inputs/file 위치에 sincedb 파일을 생성한다.
+
+6.3.2.1 문자열 자르기
+
+ex)
+<filter_mutate_split>
+input {
+  file {
+    path => "C:/logstash-7.10.1/config/filter-example.log"
+    start_position => "beginning"
+    sincedb_path => "nul"
+  }
+}
+
+filter {
+  mutate {
+    split => { "message" => " " }
+  }
+}
+
+output {
+  stdout { }
+}
+
+-mutate 플러그인은 필드를 변형하는 다양한 기능을 제공한다.
+>표 6.4 mutate 옵션
+	-split: , 같은 구분자 기준으로 문자열을 배열로 나눈다
+	-rename: 필드 이름을 바꾼다
+	-replace: 필드 값을 특정 값으로 바꾼다
+	-uppercase: 대문자로
+	-lowercase
+	-join: 배열을 , 같은 구분 문자로 연결해 하나의 문자열로 합친다
+	-gsub: 정규식이 일치하는 항목을 다른 문자열로 대체한다
+	-merge: 특정 필드를 다른 필드에 포함시킨다
+	-coerce: null 인 필드값에 기본값을 추가
+	-strip: 필드의 좌우 공백 제거
+
+-mutate 는 순서가 중요한데 coerce - rename - update - replace - convert - gsub - uppercase - capitalize - lowercase - strip - remove - split - join - merge - copy 순으로 적용된다.
+	https://www.elastic.co/guide/en/logstash/7.10/plugins-filters-mutate.html
+

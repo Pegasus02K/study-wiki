@@ -1,0 +1,2434 @@
+전공지식
+
+#####Garbage collection#####
+
+<<The Garbage Collection Handbook>>
+
+<2장. 마크 스윕 가비지 컬렉션>
+
+-가장 단순. 1차적으로 마크하고, 2차적으로 마크가 안된걸 지운다.
+
+-단편화 문제.
+
+
+<3장. 마크 컴팩트 가비지 컬렉션>
+
+-마킹하고 나서 객체를 재배치하는 과정이 들어간다.(임의 배치, 또는 슬라이딩(한쪽으로 밀기))
+
+-다만 그만큼 오버헤드는 있다.
+
+-주소값이 바뀌니 특히 멀티스레드에선 안됨.
+
+
+<4장. 복사 가비지 컬렉션>
+
+-반공간 복사 컬렉션: 프롬 스페이스, 투 스페이스로 나누고 한쪽에서 다른쪽으로 반전(flip)
+
+-쬐끔 이해가 안간다.
+
+-복사 비용을 고려할 필요가 있다. 다만 추가 포인터는 어차피 반전이니 상관없음.
+
+
+<5장. 참조 카운팅>
+
+-객체가 가비지가 되지마자 메모리를 재활용 가능.
+
+-C++ 같은건 물론이고 OS 파일 관리자도 이방식을 사용함.
+
+-다만 순환참조가 있다면 영영 해제하지 못함.
+
+-뮤테이터 오버헤드 등 성능에 오버헤드, 스레드 경쟁을 방지하기 위해 참조 카운트 조작이나 포인터 로드 및 저장 양쪽 모두를 원자적 동작으로 막아야 함.
+
+-엮인게 많은게 한꺼번에 삭제될 때는 재귀적 삭제 과정에서 여전히 정지가 발생할 수 있음.
+
+
+<6장. 가비지 컬렉터 비교>
+
+
+
+
+https://free-strings.blogspot.com/2016/02/jvm-garbage-collector.html
+
+시스템이 운영되다 보면 성능개선을 해야 할 때가 생긴다. 새로 코드를 구현하는 방법이 제일 좋겠지만 가비지 컬렉터(Garbage Collector)를 튜닝 하는 것도 성능개선에 많은 도움이 된다. 튜닝을 경험해볼 일은 없어보이지만 평소 모호하게 알고있었던 내용이기도 해서 JVM가비지 컬렉터 종류와 어떤 일을 하는지 정도를 정리해 둠.
+
+
+GC 개요
+
+GC는 더이상 사용되지 않는 객체를 찾는 작업과 메모리에서 제거하는작업으로 나뉘는데, JVM은 더는 참조되지 않는객체를 찾아 메모리에서 제거하는 작업을 할 때 힙(heap)을 주기적으로 검색한다. 그런 후 GC 대상이 되는 객체가 차지했던 메모리를 다른 객체가 쓸 수 있게 메모리에서 비우게 된다. 이때 Compacting이라는 작업도 함께 이루어진다. Compacting은 메모리 파편화(memory fragmentation)가 생기지 않게 남은 공간을 잘 합쳐두는것을 말한다.
+
+
+Compacting (출처: dynatrace.com)
+Stop-the-world
+자바는 멀티 쓰레드 환경인데 쓰레드는 어플리케이션에서만 쓰는것이 아니라 GC도 특정 쓰레드에서 실행이 된다. GC 쓰레드가 동작할 때는 모든 애플리케이션 쓰레드는 동작을 멈춘다. 때문에 Full GC가 생기면 시스템이 멈추게 된다. 그렇기 때문에 GC가 동작될때 애플리케이션 쓰레드가 멈추는 시간을 최소화하는 것이 GC 튜닝의 기본이라고 한다.
+
+Young Generation과 Old Generation
+가비지 컬렉터는 Young Generation과 Old Generation으로 나눠서 작업한다.(Young Generation은 또 edan영역과 survivor영역으로 나뉜다) 이렇게 나누는 이유는 GC 시간을 최소화 하는것과 관련이 있다. 처음에 객체는 Young Generation에 할당된다. Young Generation이 가득차면 가비지 컬렉터가 애플리케이션 쓰레드를 멈추고 사용되지 않는 객체를 찾아 Young generation에서 제거한다. 이 과정을 Minor GC라 한다.
+
+
+자바 코딩을 할 때 일반적으로 아래와 같이 객체를 많이 생성하게 된다.
+List<Actor> actors = this.jdbcTemplate.query(
+        "select first_name, last_name from t_actor",
+        new RowMapper<Actor>() {
+            public Actor mapRow(ResultSet rs, int rowNum) throws SQLException {
+                Actor actor = new Actor();
+                actor.setFirstName(rs.getString("first_name"));
+                actor.setLastName(rs.getString("last_name"));
+                return actor;
+            }
+        });
+
+Gabage Collector는 Generation을 구분해서 동작하도록 디자인 되었다. 그래서 위처럼 임시객체가 많이 생성되는 상황에서 이런 디자인은 이점을 가질 수 있다. Generation도 힙(heap)의 한 부분이기 때문에 영역이 구분되면 GC가 힙 전체를 대상으로 실행되지 않아서 GC 시간이 짧기 때문이다. 그리고 객체는 Young Generation에서 edan이나 Old Generation으로 옮겨지게 된다. 옮기는 과정에서 Young Generation이 자동으로 정렬(compaction)되어 메모리 단편화가 해결된다.
+
+그렇지만 Old Generation에서 GC는 다르다. Old Generation에서 쓰이지 않는 객체를 찾아서 메모리에서 제거하고 힙을 정렬(compact)하는 절차를 Full GC라고 한다. Full GC때는 애플리케이션 쓰레드가 멈추는 시간도 길다. 그래서 Concurrent 컬렉터인 CMS와 G1 컬렉터는 애플리케이션 쓰레드가 동작중에 사용되지 않는 객체를 찾는다. 그리고 Concurrent 컬렉터는 Old Generation을 정렬(compact)하는 방법도 다르며, CMS나 G1 컬렉터를 쓰면 애플리케이션 쓰레드가 멈추는 시간을 최소화 할 수 있다. 그렇지만 CPU 사용률은 높다.
+
+GC 알고리즘
+Serial Garbage Collector
+32-bit Windows나 싱글 프로세스 머신에서 기본 컬렉터로 사용되며 Full GC 할 때 Old Generation 영역 전체를 정렬(compaction)한다.
+
+Throughput Collector
+서버머신로 사용되는 multi-CPU 유닉스 머신이나, 64-bit JVM 머신에 사용되는 기본 컬렉터다. Young Generation과 Old Generation 모두 멀티 쓰레드가 사용되며 JDK 7u4이후에는 기본동작된다. 그리고 멀티 쓰레드를 사용하기 때문에 Parallel Collector 라 부른다.
+
+
+이 컬렉터는 Minor GC와 Full GC 모두 애플리케이션 쓰레드를 멈추며, Full GC 때는 Old Generation 영역을 전체 정렬(compaction)한다. 그리고 대부분의 상황에 사용되는 기본 컬렉터이기 때문에 기본으로 활성화되어있다.
+
+CMS 컬렉터
+CMS 컬렉터는 Serial/Throughput 컬렉터가 Full GC 때 Long Pause 되는걸 막기 위해 디자인 되었다. Full GC 동안 애플리케이션 쓰레드를 멈추는 대신 하나 이상의 백그라운드 쓰레드가 주기적으로 Old Generation을 스캔하고 사용되지 않는 객체를 제거한다. 그리고 동일하게 Minor GC 때 애플리케이션 쓰레드 전체를 멈춘다.
+
+
+그렇지만 CPU 소모량이 많고, 백그라운드 쓰레드는 정렬(compaction)을 하지 못하기 때문에 메모리 단편화가 생긴다. 그리고 CMS 백그라운드 쓰레드가 작업을 완료할 만큼 충분한 CPU 얻지 못하거나 힙에 메모리 단편화가 많으면 CMS는 Serial Collector로 동작한다. 즉 싱글 쓰레드를 사용해 전체 애플리케이션 쓰레드를 멈추고 Old Generation 영역을 정리한다. 그런 후 작업이 끝나면 다시 CMS 컬렉터로 동작한다.
+
+G1(Garbege First) 컬렉터
+4GB가 넘는 큰 힙을 처리하기 위해 디자인 된 컬렉터다. 동일하게 Pause를 최소화 하는 Minimal Pause 이며, 힙을 여러 영역(region)으로 나누어 GC한다.
+
+Young Generation을 여러개로 영역으로 나누고 다른 컬렉터와 동일하게 애플리케이션 쓰레드를 멈추고 GC한다.
+
+Old Generation은 백그라운드 쓰레드로 애플리케이션 쓰레드를 멈추지 않고 GC하며 GC하는 방식은 나누어진 영역중 하나를 다른 영역으로 복사하는 방식을 사용한다. 이 과정에서 힙이 정렬(compaction)되어 파편화가 거의 없다. 그래서 G1은 Concurrent 컬렉터라 부른다.
+
+CMS처럼 여러 백그라운드 쓰레드가 애플리케이션 쓰레드와 동시에 동작될 수 있게 CPU cycle이 가용해야 한다. 기본 컬렉터가 아니기 때문에 별도 -XX:+UseG1GC옵션으로 실행 시켜야 한다.
+
+CMS vs G1
+CMS알고리즘은 G1보다 간단하므로 더 빠를 수 있지만 힙크기가 4GB 이상될 때 G1이 더 나은 성능을 보인다. CMS의 백그라운드 쓰레드는 객체를 메모리에서 해제하기 위해 전체 Old Generation 영역을 스캔하므로 힙크기에 영향을 받기 때문이다. 그리고 CMS는 Concurrent 모드가 되지 않으면 싱글 쓰레드로 Full GC하는 단점도 있다. G1도 역시 Concurrent 모드가 되지 않을 수 있지만, 영역이 나뉘어져 있고 여러 쓰레드가 영역별로 작업을 분담할 수 있으므로 Concurrent 모드가 실패하는 경우는 많지 않다. 두가지 알고리즘 모두 Concurrent 모드를 유지하는게 중요한 이슈가 될 수 있다.
+
+덧붙이면 G1은 최신 알고리즘이기도 하고 Java8 에서는 성능에 이점이 많다고 한다.
+
+결론
+GC 알고리즘은 애플리케이션의 목적에 따라 선택이 되어야 한다. 가령 Serial Collector는 적은 메모리를 사용하는 애플리케이션에 적합할 텐데, 힙이 작기 때문에 Throughput Collector와 같이 병렬 GC나 백그라운드로 GC하는 CMS나 G1은 도움되지 않는다. 대부분의 어프리케이션은 Throughput Collector나 Concurrent Collector가 적합하며 성능 목표나 상황에 맞게 선택되어야 한다. CMS와 G1의 비교에서 알 수 있듯이 힙영역이 클수록 G1이 나은 선택이 될 수 있다.
+
+
+
+
+
+@ 템플릿이 헤더에 있어야 하는 이유
+https://stackoverflow.com/questions/495021/why-can-templates-only-be-implemented-in-the-header-file
+https://isocpp.org/wiki/faq/templates#templates-defn-vs-decl
+
+템플릿을 만나면 코드를 만들어내야 하는데, 헤더가 아니라 딴 곳에 있으면 이걸 컴파일러가 찾아낼 수 없다. 다만 다음의 방식으로 헤더에서 다른 파일을 include 해서 구현을 분리하는 것은 가능하다.
+
+#include "Foo.tpp"
+
+
+
+@ 리눅스 fork()
+
+-Copy-On-Write: 즉, 포크 시점엔 같은 주소공간을 가리키다 변경이 생기면 그때 복사한다는 것.
+
+https://talkingaboutme.tistory.com/entry/Study-Copy-On-Write-COW
+
+
+
+@ Mutex VS Semaphore
+
+https://jwprogramming.tistory.com/13
+https://www.geeksforgeeks.org/mutex-vs-semaphore/
+https://techdifferences.com/difference-between-semaphore-and-mutex.html
+
+<Key Differences Between Semaphore and Mutex>
+
+1) Semaphore is a signalling mechanism as wait() and signal() operation performed on semaphore variable indicates whether a process is acquiring the resource or releasing the resource. On the other hands, the mutex is a locking mechanism, as to acquire a resource, a process needs to lock the mutex object and while releasing a resource process has to unlock mutex object.
+
+2)Semaphore is typically an integer variable whereas, mutex is an object.
+
+3) Semaphore allows multiple program threads to access the finite instance of resources. On the other hands, Mutex allows multiple program threads to access a single shared resource but one at a time.
+
+4) Semaphore variable value can be modified by any process that acquires or releases resource by performing wait() and signal() operation. On the other hands, lock acquired on the mutex object can be released only by the process that has acquired the lock on mutex object.
+
+5) Semaphore are of two types counting semaphore and binary semaphore which is quite similar to the mutex.
+
+6) Semaphore variable value is modified by wait() and signal() operation apart from initialization. However, the mute object is locked or unlocked by the process acquiring or releasing the resource.
+
+7) If all the resources are acquired by the process, and no resource is free then the process desiring to acquire resource performs wait() operation on semaphore variable and blocks itself till the count of semaphore become greater than 0. But if a mutex object is already locked then the process desiring to acquire resource waits and get queued by the system till the resource is released and mutex object gets unlocked.
+
+
+@ OSI 7계층
+
+https://ko.wikipedia.org/wiki/OSI_%EB%AA%A8%ED%98%95
+
+계층 1: 물리 계층
+물리 계층(Physical layer)은 네트워크의 기본 네트워크 하드웨어 전송 기술을 이룬다. 네트워크의 높은 수준의 기능의 논리 데이터 구조를 기초로 하는 필수 계층이다. 다양한 특징의 하드웨어 기술이 접목되어 있기에 OSI 아키텍처에서 가장 복잡한 계층으로 간주된다.
+
+계층 2: 데이터 링크 계층.
+데이터 링크 계층(Data [3]link layer)은 포인트 투 포인트(Point to Point) 간 신뢰성있는 전송을 보장하기 위한 계층으로 CRC 기반의 오류 제어와 흐름 제어가 필요하다. 네트워크 위의 개체들 간 데이터를 전달하고, 물리 계층에서 발생할 수 있는 오류를 찾아 내고, 수정하는 데 필요한 기능적, 절차적 수단을 제공한다. 주소 값은 물리적으로 할당 받는데, 이는 네트워크 카드가 만들어질 때부터 맥 주소(MAC address)가 정해져 있다는 뜻이다. 주소 체계는 계층이 없는 단일 구조이다. 데이터 링크 계층의 가장 잘 알려진 예는 이더넷이다. 이 외에도 HDLC나 ADCCP 같은 포인트 투 포인트(point-to-point) 프로토콜이나 패킷 스위칭 네트워크나 LLC, ALOHA 같은 근거리 네트워크용 프로토콜이 있다. 네트워크 브릿지나 스위치 등이 이 계층에서 동작하며, 직접 이어진 곳에만 연결할 수 있다.
+	프레임에 주소부여(MAC - 물리적주소)
+	에러검출/재전송/흐름제어
+
+계층 3: 네트워크 계층
+네트워크 계층(Network layer)은 여러개의 노드를 거칠때마다 경로를 찾아주는 역할을 하는 계층으로 다양한 길이의 데이터를 네트워크들을 통해 전달하고, 그 과정에서 전송 계층이 요구하는 서비스 품질(QoS)을 제공하기 위한 기능적, 절차적 수단을 제공한다. 네트워크 계층은 라우팅, 흐름 제어, 세그멘테이션(segmentation/desegmentation), 오류 제어, 인터네트워킹(Internetworking) 등을 수행한다. 라우터가 이 계층에서 동작하고 이 계층에서 동작하는 스위치도 있다. 데이터를 연결하는 다른 네트워크를 통해 전달함으로써 인터넷이 가능하게 만드는 계층이다. 논리적인 주소 구조(IP), 곧 네트워크 관리자가 직접 주소를 할당하는 구조를 가지며, 계층적(hierarchical)이다.
+
+서브네트의 최상위 계층으로 경로를 설정하고, 청구 정보를 관리한다. 개방형 시스템들의 사이에서 네트워크 연결을 설정, 유지, 해제하는 기능을 부여하고, 전송 계층 사이에 네트워크 서비스 데이터 유닛(NSDU : Network Service Data Unit)을 교환하는 기능을 제공한다.
+	주소부여(IP)
+	경로설정(Route)
+
+계층 4: 전송 계층
+전송 계층(Transport layer)은 양 끝단(End to end)의 사용자들이 신뢰성있는 데이터를 주고 받을 수 있도록 해 주어, 상위 계층들이 데이터 전달의 유효성이나 효율성을 생각하지 않도록 해준다. 시퀀스 넘버 기반의 오류 제어 방식을 사용한다. 전송 계층은 특정 연결의 유효성을 제어하고, 일부 프로토콜은 상태 개념이 있고(stateful), 연결 기반(connection oriented)이다. 이는 전송 계층이 패킷들의 전송이 유효한지 확인하고 전송 실패한 패킷들을 다시 전송한다는 것을 뜻한다. 가장 잘 알려진 전송 계층의 예는 TCP이다.
+
+종단간(end-to-end) 통신을 다루는 최하위 계층으로 종단간 신뢰성 있고 효율적인 데이터를 전송하며, 기능은 오류검출 및 복구와 흐름제어, 중복검사 등을 수행한다.
+
+	패킷 생성(Assembly/Sequencing/Deassembly/Error detection/Request repeat/Flow control)
+
+계층 5: 세션 계층
+세션 계층(Session layer)은 양 끝단의 응용 프로세스가 통신을 관리하기 위한 방법을 제공한다. 동시 송수신 방식(duplex), 반이중 방식(half-duplex), 전이중 방식(Full Duplex)의 통신과 함께, 체크 포인팅과 유휴, 종료, 다시 시작 과정 등을 수행한다. 이 계층은 TCP/IP 세션을 만들고 없애는 책임을 진다.
+
+통신하는 사용자들을 동기화하고 오류복구 명령들을 일괄적으로 다룬다.
+
+	통신을 하기 위한 세션을 확립/유지/중단 (운영체제가 해줌)
+
+계층 6: 표현 계층
+표현 계층(Presentation layer)은 코드 간의 번역을 담당하여 사용자 시스템에서 데이터의 형식상 차이를 다루는 부담을 응용 계층으로부터 덜어 준다. MIME 인코딩이나 암호화 등의 동작이 이 계층에서 이루어진다. 예를 들면, EBCDIC로 인코딩된 문서 파일을 ASCII로 인코딩된 파일로 바꿔 주는 것이 표현 계층의 몫이다.
+
+	사용자의 명령어를 완성및 결과 표현.
+	포장/압축/암호화
+
+계층 7: 응용 계층
+응용 계층(Application layer)은 응용 프로세스와 직접 관계하여 일반적인 응용 서비스를 수행한다. 일반적인 응용 서비스는 관련된 응용 프로세스들 사이의 전환을 제공한다. 응용 서비스의 예로, 가상 터미널(예를 들어, 텔넷), "Job transfer and Manipulation protocol" (JTM, 표준 ISO/IEC 8832) 등이 있다.
+	네트워크 소프트웨어 UI 부분
+	사용자의 입출력(I/O)부분
+
+계층 별 예시
+계층	기타	TCP/IP 스위트	SS7	AppleTalk 스위트ㅁ	OSI 스위트	IPX 스위트	SNA	UMTS
+7 - 응용(Application)	HL7, Modbus, SIP	HTTP, SMTP, SNMP, FTP, 텔넷, NFS, NTP	ISUP, INAP, MAP, TUP, TCAP	AFP, PAP	FTAM, X.400, X.500, DAP	 	APPC	 
+6 - 표현(Presentation)	TDI, ASCII, EBCDIC, MIDI, MPEG	XDR	 	AFP, PAP	 	 	 	 
+5 - 세션(Session)	FIFO(파이프), 넷바이오스, SAP, SDP, SSL, TLS	TCP의 세션 관리 부분,	 	ASP, ADSP, ZIP	 	NWLink	DLC?	 
+4 - 전송(Transport)	NetBEUI	TCP, UDP, RTP, SCTP	 	ATP, NBP, AEP, RTMP	TP0, TP1, TP2, TP3, TP4, OSPF	SPX, RIP	 	 
+3 - 네트워크(Network)	NetBEUI, Q.931	IP, ICMP, IPsec, ARP, RIP, BGP	MTP-3, SCCP	DDP	X.25 (PLP), CLNP	IPX	 	RRC (라디오 리소스 제어)
+2 - 데이터 링크(Data Link)	이더넷, 토큰링, FDDI, PPP, HDLC, Q.921, 프레임 릴레이, ATM, Fibre Channel	 	MTP-2	로컬토크, 토큰토크, 이더토크, 애플 리모트 액세스, PPP	X.25 (LAPB), 토큰 버스	802.3 프레이밍, 이더넷 II 프레이밍	SDLC	미디어 접근 제어(MAC)
+1 - 물리(Physical)	RS-232, V.35, V.34, Q.911, T1, E1, 10BASE-T, 100BASE-TX, ISDN, SONET, DSL	 	MTP-1	Localtalk on shielded, Localtalk on unshielded (PhoneNet)	X.25 (X.21bis, EIA/TIA-232, EIA-422, EIA/TIA-449, EIA-485, EIA-530, G.703)	 	Twinax	PHY (물리 계층: Physical Layer)
+
+https://shineild-security.tistory.com/8
+
+
+네크워크의 기본 OSI7 계층
+
+
+
+네트워크에서 아주 기본적인 지식은 OSI7 계층입니다. OSI7계층은 국제 표준기구인 ISO(International Organization for Standardization)으로부터 탄생합니다.
+
+
+
+처음 네트워크 장치는 중구난방이었습니다. 때문에 회사의 장비마다 호환이 되지 않으며 복잡했었죠. 이에따라 네트워크를 7계층으로 분리하면서 표준을 만들게 되었습니다. 그것이 바로 OSI 7 계층입니다.
+
+
+
+
+
+OSI 7 계층 구조
+
+
+
+
+
+
+
+
+
+
+
+이렇게 생겨먹었습니다. 딱 7개로 나뉘어져 있지요?
+
+
+
+그림을 보면 알겠지만 응용계층에서 내려온 데이터부터 시작해서 계속 헤더가 붙는 것을 알 수 있습니다. 이 헤더에는 그 계층에 대한 정보가 기록되어있지요.
+
+
+
+우리가 이메일을 보낸다고 가정할때 처음 응용계층에서 헤더를 붙여 하위 계층으로 넘겨줍니다. 표현계층은 응용계층에서 내려온 헤더와 이메일 데이터를 하나의 데이터로 간주하게 됩니다. 그래서 다시 자신의 헤더를 붙이게 되지요. 이런 과정은 Encapsulation이라고 합니다.
+
+이런식으로 물리계층까지 내려오게 되면 그때부터 0과 1의 이진 비트가 전송되게 되는 것입니다.
+
+
+
+받은 수신자는 거꾸로 물리계층부터 시작해 헤더의 정보를 확인하고 떼어냅니다. 그리고 난 후 상위 계층으로 데이터를 전달하는 것이죠. 이렇게 헤더를 떼어내는 과정은 Decapsulation이라고 합니다.
+
+
+
+
+
+
+지금부터 응용계층부터 물리계층까지 간략하게 설명하도록 하지요.
+
+
+
+물리계층(Physical Layer)
+
+
+
+7계층 중 최하위 계층입니다. 주로 전기적, 기계적, 기능적인 특성을 이용해 데이터를 전송하게 됩니다. 데이터는 0과 1의 비트열, 즉 On, Off의 전기적 신호 상태로 이루어져있지요.
+
+
+
+이 계층은 단지 데이터를 전달하기만 합니다. 어떤 에러가 있는지 등 그런 기능에는 전혀 관여하지 않습니다.
+
+
+
+데이터링크 계층(Data-Link Layer)
+
+
+
+물리 계층에서 송수신되는 정보의 오류와 흐름을 관리하여 안전한 정보의 전달을 수행할 수 있도록 도와주는 역할을 합니다.
+
+데이터 링크 계층의 데이터 전송은 Point-To-Point 간 입니다. 
+
+안전한 정보의 전달이라는 것은 오류나 재전송하는 기능을 갖고 있다는 이야기죠. 또한 우리가 언젠가 한번 들었을 MAC주소를 갖고 있습니다. 그래서 통신을 할 수 있지요.
+
+
+
+이 계층에서 부르는 데이터의 단위는 프레임(Frame)이라고 합니다.
+
+
+네트워크 계층(Network Layer)
+
+
+
+네트워크 계층은 네트워크에서 아주 중요합니다.
+
+중요한 기능 중 한가지는 바로 라우팅이라고 하는데요. 목적지까지 가장 안전하고 빠르게 데이터를 보내는 기능을 말합니다. 따라서 최적의 경로를 설정해야하지요.
+
+이런 라우팅 기능을 맡고 있는 계층이 네트워크 계층입니다.
+
+
+
+또한 어느 컴퓨터에게 데이터를 전송할지 주소를 갖고 있어서 통신을 합니다. 우리가 자주 듣는 IP 주소가 바로 네트워크 계층 헤더에 속해있습니다.
+
+
+
+네트워크 계층에서 부르는 데이터 단위는 패킷(Packet)이라고 합니다.
+
+
+
+전송 계층(Transport Layer)
+
+전송 계층 역시 네트워크에서 중요한 계층입니다. 전송 계층은 양 끝단의 사용자들이 신뢰성있는 데이터를 주고 받게 해주는 역할을 합니다.
+
+송신자와 수신자 간의 신뢰성있고 효율적인 데이터를 전송하기 위하여 오류검출 및 복구, 흐름제어와 중복검사 등을 수행합니다.
+
+
+
+중요한 것은 데이터 전송을 위해서 Port 번호가 사용이 됩니다. 대표적인 프로토콜로는 TCP와 UDP가 있습니다. 이 계층에서 사용하는 데이터 단위는 세그먼트(Segment)라고 합니다.
+
+
+
+
+
+
+세션 계층(Session Layer)
+
+
+
+세션 계층은 응용 프로세스가 통신을 관리하기 위한 방법을 정의합니다. 
+
+이 계층은 세션을 만들고 없애는 역할을 하고 있지요.
+
+
+
+표현 계층(Presentation Layer)
+
+데이터를 어떻게 표현할 지 정하는 역할을 하는 계층으로 일종의 확장자라고 이야기하면 편하겠네요.
+
+표현 계층은 세가지의 기능을 갖고 있습니다.
+
+
+
+1. 송신자에서 온 데이터를 해석하기 위한 응용계층 데이터 부호화, 변화
+
+2. 수신자에서 데이터의 압축을 풀수 있는 방식으로 된 데이터 압축
+
+3. 데이터의 암호화와 복호화
+
+
+
+MIME 인코딩이나 암호화 등의 동작이 표현계층에서 이루어집니다. EBCDIC로 인코딩된 파일을 ASCII 로 인코딩된 파일로 바꿔주는 것이 한가지 예이지요.
+
+
+
+응용 계층(Application Layer)
+
+
+
+사용자와 가장 가까운 계층이 바로 응용 계층입니다. 우리가 사용하는 응용 서비스나 프로세스가 바로 응용계층에서 동작합니다.
+
+
+
+이상 OSI 7 계층에 대해서 알아보았습니다.
+
+
+
+https://reakwon.tistory.com/59
+
+
+
+<CAP, ACID>
+https://blog.ifunfactory.com/2017/03/27/sql-%EC%9D%98-cap-%EC%9D%B4%EB%A1%A0%EA%B3%BC-nosql-%EC%9D%98-base/
+http://blog.naver.com/PostView.nhn?blogId=2evergr&logNo=220788616093&parentCategoryNo=&categoryNo=60&viewDate=&isShowPopularPosts=false&from=postView
+
+CAP 이론
+
+분산 시스템 설계에 많이 인용되는 CAP 이론은 UC Berkeley 의 Eric Brewer 교수님이 제안한 개념이다. 분산 시스템 설계니 당연히 한 대의 서버로 이루어진 시스템이 아니라 여러 서버로 이루어진 시스템을 가정하는데, Consistency, Availability, Partition Tolerance 라는 세 가지 속성의 약자를 따서 CAP 라고 이름이지어진 이 개념은 Partition tolerance 한 시스템을 구현하기 위해서는 Consistency 나 Availability 둘 다를 얻을 수 없음을 의미한다. 좀 더 쉽게 말하면 C, A, P 이 세 속성 중에 기껏해야 두 개 밖에 취할 수 없다는 뜻이다.
+
+여기서 Consistency 는 다른 서버에서도 가장 최근에 쓰여진 데이터가 읽혀야 됨을 의미한다. 예를 들어 A 와 B 라는 서버가 분산 시스템을 구성하고 있다면, A 라는 서버에 데이터를 쓰면 그 바로 뒤에 B 서버에서 누군가 그 데이터를 읽어들일 때 가장 최근의 데이터를 읽을 수 있어야 됨을 뜻한다.
+
+Availability 는 보낸 요청에 대해서는 응답을 줄 수 있어야 됨을 의미한다. 그 응답이 가장 최근의 응답이 되었든, 아니면 살짝 이전의 데이터가 되었든말이다. 이 자체로는 너무 쉽고 당연한 것 같지만, 시스템이 “가장 최근의 데이터만을 줘야된다” 라는 제약이 붙게 되면, 가장 최근인지 아닌지 판단을 할 수 없는 경우 응답을 보내지 못할 수도 있게 된다는 점을 기억하자.
+
+Partition tolerance 는 서버간의 통신에서 설령 네트워크가 끊긴 수준의 오류가 있더라도 시스템이 동작해야됨을 의미한다.
+
+.
+
+RDBMS 와 ACID 속성
+
+RDBMS 는 Relational Database Management System 의 약자이다. 우리가 보통 DB 라고 말하는 것은 원칙적으로 DBMS 를 의미한다. 그러니 RDBMS 도 보통 RDB 라는 이름으로 부르기도 한다. R에 해당하는 Relation(al) 은 “데이터를 테이블 형태” 로 관리함을 의미한다. SQL 서버들이 테이블을 만들고 그 안에 데이터를 저장하는 것을 기억하는가? SQL 쿼리 문도 “CREATE TABLE …” 로 시작한다. 바로 SQL 이 RDB 이기 때문이다. 우리가 일반적으로 사용하는 DB 들은 이 RDB 형태들이다.
+
+전통적인 RDB 에서는 Network Partition 을 크게 고려하지 않았다. DB 는 같은 데이터센터 안에, 심지어 같은 랙에 존재하고 있고 그 때문에 서버간 통신은 굉장히 잘 관리가 되는 안정적인 상황이었기 때문이다.
+
+대신 RDB 에서는 ACID 라는 속성을 중요하게 생각해왔다. Atomicity, Consistency, Isolation, Durability 의 약자를 모아서 단어를 만든 것이다.
+
+Atomicity 는 관련된 작업들은 전부 반영되거나 아니면 하나도 반영이 안되거나 해야된다는 것을 의미한다. “All or nothing” 인데, 쉽게 생각해서 우리가 SQL 에 transaction 을 만들면 그 안의 작업들이 모두 다같이 반영되어야 되는 것을 생각해보면 이해가 쉬울 것이다.
+
+Consistency 는 CAP 의 consistency 와는 약간 다르다. CAP 에서는 서로 다른 서버라 하더라도 가장 최근 데이터를 반환함을 의미하지만, 여기서 consistency 는 DB 의 상태가 늘 일관된 상태를 유지해야됨을 의미한다. 예를 들어 DB 데이터의 속성이나 테이블 내 제약 등이 지정되어있는 경우 이를 준수하는 상황이 계속 일관되게 이어져야 된다는 것이다.
+
+Isolation 은 여러 작업이 실행되더라도 그것이 순차적으로 실행된 것과 같은 결과를 내야됨을 의미한다. 만일 두 작업이 겹치는 것이 아예 없다면 이는 전혀 상관없이 동시에 실행될 수 있어야 되고, 만일 겹치는 부분이 있으면 순서대로 처리가 되어야지 겹쳐서 처리되어 데이터가 이상한 상태가 되어서는 안된다는 것을 뜻한다.
+
+Durability 는 일단 작업이 완료 되었다고 리포팅이 되었다면 그게 DB 에 영구적으로 반영이 되어야 함을 의미한다. 설령 DB 가 크래쉬 하더라도 말이다.
+
+.
+
+NoSQL 등장의 배경
+
+앞서 언급한 것처럼 DB 에서는 Partition 의 상황보다는 ACID 를 훨씬 중요한 가치로 생각을 하고 그쪽으로 많은 연구들이 이루어졌다. 그러나 구글이나 아마존, 페이스북 등 인터넷 회사들의 경우 데이터 센터가 여러곳에 분산되는 것이 일반적이다. 그런데 DB 는 한 곳에서만 가져다가 써야된다고 하면 이는 성능상의 큰 병목이 될 것이다. 그때문에 DB 역시 여러곳에 분산을 해야되는 상황이 되었고, 이 때문에 partition tolerance 를 중요한 가치로 인식하게 되었다.
+
+앞에서 Partition tolerance 를 취하면 consistency 나 availability 둘 중 하나 밖에 취할 수 없다고 말을 했다. 그런데 실제 상황에서 consistency 가 그렇게까지 강하게 요구되지 않는 경우들이 많다는 것을 알게 됐다. 구글 검색을 했는데, 방금 crawler 가 긁어온 최신의 데이터를 꼭 보여줘야될 필요는 없지 않은가. 친구가 facebook 에 글을 쓰고 1-2초 지나서 내 화면에 뜬다고 문제가 될 건 없는 경우 등도 마찬가지다.
+
+그래서 consistency 를 좀 약하게 보장하고 대신 시스템의  availability 를 좀 더 보장하는 방법들이 소개 되기 시작했다. 이 때 나온 개념이 eventual consistency 이다. 어느 한쪽이 데이터를 쓰더라도 다른쪽이 가장 최근의 데이터가 아니라 그 전의 데이터를 볼 수 있음을 의미한다. 이렇게 되면 “요청에 응답을 보내야 한다” 라는 availability 기준이 “이전 데이터라도” 보낼 수 있게 되니 크게 향상될 수 있다.
+
+기존에 데이터를 쓰면 다음에 데이터를 읽는 쪽에서는 가장 최근의 데이터를 받아야 된다는 것은 이와 대비해서 strong consistency 라는 표현을 쓴다.  그리고 이런 속성의 DB 는 strong consistency 의 RDB 와는 사뭇 다르다. 그래서 기존의 SQL 과 다른 DB 로 NoSQL 이라는 이름을 얻게 되었다.
+
+이런 속성으로 SQL 의 ACID 에 대응하는 NoSQL 의 주요 속성으로 BASE 를 이야기 한다. Basically Available, Soft-state, Eventual consistency 의 약자를 딴 것이다.
+
+.
+
+
+<Kernel mode and User mode>
+
+https://jhnyang.tistory.com/190
+https://blockdmask.tistory.com/69
+
+-커널 모드: 컴퓨터의 모든 자원에 접근, 조작할 수 있는 동작 모드
+
+-사용자 모드: 일반적으로 사용자 프로그램이 동작하는 동작 모드. system call 을 통해 커널 모드에 진입한다.
+
+
+<Kernel thread and User thread>
+https://coding-start.tistory.com/199
+https://www.crocus.co.kr/1255
+
+
+<Context switching>
+https://www.crocus.co.kr/1364
+https://jeong-pro.tistory.com/93
+
+-멀티프로세스 환경에서 CPU 가 하나의 프로세스를 실행하다 다음 프로세스로 넘어갈 때 기존 프로세스의 상태 정보를 저장하고 다음 프로세스의 상태 정보로 넘어가는 작업.
+
+-프로세스의 PCB(프로세스 컨트롤 블락)에 저장된다. - 프로세스 상태(생성, 준비, 실행, 대기, 정지), 프로그램 카운터, 레지스터, 프로세스 ID
+
+-인터럽트가 발생했을 때 스위칭된다(IO request, 수행 시간 만료, fork 등)
+
+
+
+https://modoocode.com/
+
+
+
+<Spring MVC>
+
+-모델(Model): 비즈니스 데이터와 사용자의 컨텍스트 내에서 어플리케이션의 상태.
+	ex) 전자상거래 웹사이트에서 사용자 프로필 정보, 쇼핑 카트 데이터, 주문 데이터 등
+-뷰(View): 원하는 형식으로 사용자에게 데이터를 제공하고 사용자와의 상호작용을 지원. 클라이언트 유효성 검증, i18n, 스타일 등 지원.
+-컨트롤러(Controller): 서비스 레이어와의 상호작용, 모델 업데이트, 실행 결과를 기반으로 사용자를 적절한 뷰로 이동시키는 등 프론트엔드에서 사용자가 수행한 요청 작업 처리
+
+@ 뷰 요청 처리
+
+1) 요청: 서버로 전송. 프레임웍들은 서블릿 형태의 디스패처를 서버에 제공.
+2) 호출: 디스패처가 HTTP 요청 정보와 웹 어플리케이션 구성을 기반으로 적절한 컨트롤러로 요청 전달
+3) 서비스 호출: 컨트롤러가 서비스 레이어에 요청 전달 후 처리 결과 리턴받음
+4) 모델 채움: 컨트롤러가 서비스 레이어에서 얻은 정보로 모델을 채움
+5) 뷰 생성: 모델을 기반으로 뷰 생성
+6) 응답: 컨트롤러가 사용자에게 대응하는 뷰 리턴
+
+@ 스프링
+
+-필터
+
+-디스패처 서블릿
+
+-공통 서비스
+
+-핸들러 매핑: 들어오는 요청을 핸들러(스프링 MVC 컨트롤러 클래스 내의 메서드)에 매핑. @RequestMapping
+
+-핸들러 인터셉터: 공통 로직 수행 용도의 핸들러 인터셉터.
+
+-핸들러 예외 리졸버
+
+-뷰 리졸버: 컨트롤러가 리턴한 논리적 이름을 기반으로 뷰를 해석해 찾아준다.
+
+
+<스프링 배치>
+
+-각 스텝은 사용자가 직성한 tasklet 구현체를 사용하거나 청크 기반(chunk-oriented) 처리에 참여하는 방식으로 단일 작접을 수행한다.
+
+-청크 기반 처리에서 스텝은 ItemReader 로 특정 형태 데이터를 읽고, ItemProcessor 로 데이터를 변환하며, ItemWriter 로 데이터를 기록한다.
+
+-스텝은 청크 크기(트랜잭션 당 처리할 데이터의 양), 다중 스레드 실행 여부, 건너뛰기 제한 등을 구성하는 다양한 어트리뷰트를 갖고 있다.
+
+-리스너는 스텝의 라이프 사이클을 포함해 다양한 이벤트를 받는다.
+
+@ Job: 배치 잡. 빌더 팩토리에서 잡 이름으로 잡을 불러와 배치 잡 실행
+
+@ Step: 청크 기반 처리를 위한 스텝. 빌더 팩토리에서 불러와 처리.
+
+
+
+<C++ sort>
+
+operator<로 한다.
+
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <string>
+
+using namespace std;
+
+class Person{
+public:
+    string name;
+    int age;
+    Person(string name, int age){
+        this->name = name;
+        this->age = age;
+    }
+    bool operator <(const Person &a) const {
+        return this->age < a.age;
+    }
+
+};
+
+int main(){
+    vector<Person> v;
+    v.push_back(Person("MinJi", 22));
+    v.push_back(Person("Kangho", 28));
+    v.push_back(Person("Minho", 26));
+    v.push_back(Person("Strange Yun", 25));
+    v.push_back(Person("JunEun", 40));
+    sort(v.begin(), v.end());
+    for (int i = 0; i < v.size(); i++)
+        cout << v[i].age  << ", " <<  v[i].name << endl;
+
+}
+
+sort(mMyClassVector.begin(), mMyClassVector.end(), 
+    [](const MyClass & a, const MyClass & b) -> bool
+{ 
+    return a.mProperty > b.mProperty; 
+});
+
+
+
+<자바 가비지 컬렉션>
+https://blog.voidmainvoid.net/190
+자바 가비지 컬렉션 설명 및 종류
+devwonyoung AndersonChoi  2019. 2. 1.
+Getting Started
+JVM 기반 언어와 C, C++과 가장 큰 다른점은 free()와 같은 메모리접근을 통한 명시적 메모리 해제 여부이다. 자바는 OS메모리 영역에 직접 접근하지 않고 JVM이라는 Process이자 가상머신을 통해 접근한다. 
+자바 application은 System.gc()와 같은 명시적 명령어를 통해 garbage collection을 수행할 수 있으나, 권장되지 않는다. 대신 JVM의 옵션에 따라 Serial GC, Parallel GC, CMS(Concurrent Mark Sweep) GC, G1 GC(after java 7)이 사용되고, 각 GC들은 특정 알고리즘과 주어진 옵션에 따라 메모리 관리를 하게 된다.
+What is garbage?
+Java application에서는 가비지 컬렉션을 통해 더이상 사용되지 않는 오브젝트들을 제거한다. 가비지 컬렉션에서 '더이상 사용되지 않는'의 의미는 'Unreachable object'라고 말할 수 있다. Unrechable object들은 Stack에 도달할 수 없는 Heap영역의 객체단위라고 할수 있다.
+Unreachable object
+Java application에서 unreachable object를 보여주는 예제를 아래에서 확인해보자.
+
+
+
+
+
+Integer i = new Integer(4);
+// 레퍼런스변수 i는 새로운 Integer 객체 인스턴스를 가르킨다.
+i = null;
+// 레퍼런스변수 i는 null로 할당됨
+// 이전에 만든 Integer객체 인스턴스는 unrechable object가 된다.
+heap memory 영역에 object가 선언된 이후 i에 null이 선언되면서 Integer(4)는 어느 누구도 참조하지 않는 unreachable object가 되었다. 이 object는 곧 JVM의 GC에 의해 반환된다.
+
+
+
+Garbage Collections 과정
+가비지 컬렉션의 과정에 대해 확인해보자.
+참고로 C언어와는 다르게, deallocating memory과정은 가비지 컬렉터에 의해 자동으로 실행된다.
+Step 1: Marking
+가비지 컬렉터는 메모리에서 live object를 확인 하고, unrechable object가 무엇인지 마킹하는 절차를 진행한다.
+
+
+Step 2: Normal Deletion
+가비지 컬렉터는 unrechable object를 삭제한다.
+
+
+Step 2a: Deletion with Compacting
+가비지 컬렉터중 일부는 memory를 더욱 효과적으로 쓰기위해  unreachable object를 삭제함과 동시에 압축을 진행하기도 한다.
+
+Java Garbage Collection 용어 정리
+
+
+# Young Generation : 최초로 new object가 생성되었을 경우 heap memory에서 위치하는 공간. MinorGC가 발생하면 unreachable object는 삭제되고, surviving object(참조되고 있는 객체들)은 Old generation으로 이동한다.
+# Old Generation : Long surviving object들이 머무는 공간. Old generation이 가득차게되면 MajorGC가 발생한다.
+# MinorGC : Young generation에서 발생하는 GC
+# MajorGC : Old Generation에서 발생하는 GC
+# Full GC : Heap memory전체를 clear하는 작업
+# Stop the World Event : MinorGC 발생시 Stop the world event가 발생한다. MinorGC를 수행할때는 모든 application thread가 중지하고, 예외는 없다.
+# Permanent generation : Java application에 필요한 클래스의 메타데이터를 자장하는 곳. Java8을 기준으로 Permanent generation은 heap memory가 아닌 native memory로 관리됨.(참고문서 : Java8에서 permSize를 대체하는 옵션?)
+Java Garbage Collector의 종류
+Serial GC
+-XX:+UseSerialGC
+MinorGC, MajorGC 모두 순차적으로 수행, Deletion and Compacting 수행
+Parallel GC
+-XX:+UseParallelGC
+여러 CPU를 효과적으로 활용하기 위해 GC수행시 멀티스레드를 사용. Default로 young generation에서만 멀티스레드를 활용하나, 옵션을 통해 old generation에서도 멀티스레딩 활용가능. Deletion and Compacting 수행
+CMS(Concurrent Mark Sweep) Collector
+-XX:+UseConcMarkSweepGC
+가비지 컬렉션 작업을 애플리케이션 스레드와 동시 수행. stop-the-world시간 최소화. Compacting수행하지 않아서 memory를 더 많이 차지.
+G1 Garbage Collector
+-XX:+UseG1GC
+Java7부터 사용가능. 여러 CPU와 아주 큰 memory에서 효과적인 GC를 활용하기 위함. Oracle문서에 따르면 heap size가 6GB보다 클 경우 GC의 latency를 0.5sec이하로 낮출수 있다고 한다.(Oracle G1 GC문서) Java9에서는 default GC로 설정되어 있다.(이전까지는 Parallel GC가 default)
+
+Oracle에서 G1 GC를 사용을 권하는(Recommend) 기준
+# Full GC durations are too long or too frequent. 
+
+# The rate of object allocation rate or promotion varies significantly. 
+
+# Undesired long garbage collection or compaction pauses (longer than 0.5 to 1 second)
+
+
+
+<공개키 암호화>
+
+https://ko.wikipedia.org/wiki/%EA%B3%B5%EA%B0%9C_%ED%82%A4_%EC%95%94%ED%98%B8_%EB%B0%A9%EC%8B%9D
+https://www.crocus.co.kr/1236
+
+1. 공개키 암호(Public Key Cryptography)란?
+
+공개키 암호학이 생기기 전에는 대칭키를 이용하여 암호화를 하였다. 
+즉, A와 B라는 사람이 서로 같은 키를 가지고 있어야하는데, 만나서 서로 키를 교환하면 안전할 수 있지만 만나지 않고 키를 전송하는 방식으로 교환하면 C라는 사람에게 탈취를 당할 수 있게 되는 문제점도 생기고 만약 여러 사람이 있다면, 각자의 사람이 서로의 키를 교환해야 하기 때문에 결국 nC2라는 키 생성이 필요하다. (즉, 사람이 많아질수록 키가 너무 방대하게 많아져 관리하기 불편해진다.)
+이러한 대칭키(비밀키) 방식을 이용하면 키의 분배, 디지털 서명이 불가능하다는 것에 대해 단점이 있긴 하지만, 비대칭키(공개키, 비공개키)보다는 약 1000배 빠르다고 알려져있다.
+하지만 속도를 감수하더라도 키의 분배의 편의성, 디지털 서명을 위해 비대칭키를 이용 할 수 있다.
+즉, 공개키(비대칭키) 방식은 A자신의 공개키를 여기저기 뿌려두고 B가 A에게 정보를 전송해야할 경우가 생기면 B는 A의 공개키로 암호화 한 후 A에게 보내면 그 정보는 A만 볼 수 있게 된다.
+
+1. B의 공개키와 개인키 생성
+2. B의 공개키는 공개하고 개인키는 개인이 소유
+3. A는 B의 공개키로 메시지를 암호화
+4. B는 자신의 개인키로 메시지 복호화
+(B의 개인키를 모르는 제 3자는 메시지 복호 불가능)
+
+공개키 알고리즘은 이제 다음과 같이 정리 할 수 있다.
+
+공개키 알고리즘
+
+두개의 다른 키를 사용한다.
+- 공개키 : 모든 사람이 접근 가능한 키(공개)
+- 개인키 : 각 사용자 자신만이 소유하는 키(비공개)
+
+공개키 알고리즘의 특징
+- 암호 알고리즘과 암호키를 알아도 복호키 계산이 불가능하다.
+- 두개의 키 중 하나는 암호에, 다른 하나는 복호에 사용된다.
+
+관용 암호(대칭 키) 
+- 암호/복호에 동일한 키와 동일한 알고리즘이 사용된다.
+- 수신자와 송신자는 키를 교환해야 한다.
+- 공유한 키(비밀키)는 비밀로 유지 
+- 키 분배가 어렵다. 
+- 속도가 비대칭키 방식에 비해 1000배 빠르다. 
+
+공개키 암호(비대칭 키) 
+- 암호/복호에 동일한 알고리즘 사용하지만 서로 다른 키를 이용 
+- 수신자와 송신자는 키 교환이 필요없다.(공개키 이용) 
+- 키 쌍중 하나(개인키)를 비밀로 유지 
+- 공개키만 공개하면 된다. 
+- 속도가 대칭키 방식에 비해 1000배 느리다. 
+
+
+대표적인 공개키 암호방식은 다음과 같다.
+
+2. 공개키 암호화 모델링 및 이용 방법
+
+공개키 암호의 단순 모델은 다음과 같다.
+
+대표적인 예로 공인인증서의 방식을 보자.
+
+1. B의 공개키와 개인키 생성
+2. B의 공개키는 공개하고 개인키는 개인이 소유
+3. A는 B의 공개키로 메시지를 암호화
+4. B는 자신의 개인키로 메시지 복호화
+    (B의 개인키를 모르는 제 3자는 메시지 복호 불가능)
+
+공개키 암호 시스템은 기밀성을가지고 있다.
+- 공개키로 암호화함으로써 메시지 기밀성을 제공할 수 있다.
+
+공개키 암호 시스템은 인증의 기능을 가질 수 있다.
+- 개인키로 서명함으로써 송신자가 인증했음을 알 수 있다.
+
+위의 두가지를 조합하여 공개키 암호 시스템의 기밀성과 인증의 기능 두가지를 다 이용해볼 수 있다.
+
+3. 공개키 암호의 문제점
+
+공격 유형
+1. 전사적 공격에 취약
+sol. 키의 크기를 크게 함으로써 방지(상대적으로 속도가 느려진다.)
+2. 공개키로부터 개인키를 계산하는 방법
+sol. 수학적으로 계산이 불가능함을 증명하지 못함(즉, 가능할 수 도 있다.)
+3. 가능한 메시지 공격(메시지 길이가 작을 때)
+모든 가능한 메시지를 공개키로 암호화하여 암호문과 비교
+sol. 메시지에 임의의 비트를 추가함으로써 방지
+
+공개키를 공개 발표하는경우 다음과 같은 상황이 일어날 수 있다.
+1. 어떤 사용자 C가 A와 B사이의 메시지 교환 중간에서 B의 공개키를 탈취하여 C의 공개키를 보낸다.
+2. A는 눈치채지 못한 채 C의 공개키로 평문을 암호화 하여 B에게 보낸다.
+3. C는 C의 개인키로 복호화하여 평문을 습득하고 다시 B의 공개키로 암호화하여 B에게 보낸다.
+4. B는 B의 개인키로 복호화하여 평문을 습득했지만, 이미 해킹당했다.
+이를 해결하기 위해 특별 기관을 이용하거나 다른 방식(디피 헬만 알고리즘 :: http://www.crocus.co.kr/1233) 을 이용하여 공개키 또한 안전하게 교환해야 한다.
+
+
+공개 키 암호 방식(public-key cryptography)은 암호 방식의 한 종류로 사전에 비밀 키를 나눠가지지 않은 사용자들이 안전하게 통신할 수 있도록 한다. 공개 키 암호 방식에서는 공개 키와 비밀 키가 존재하며, 공개 키는 누구나 알 수 있지만 그에 대응하는 비밀 키는 키의 소유자만이 알 수 있어야 한다. 공개 키는 보안 타협 없이 공개적으로 배포가 가능하다. 공개 키 암호를 구성하는 알고리즘은 대칭 키 암호 방식과 비교하여 비대칭 암호라고 부르기도 한다.
+
+공개 키 암호 방식은 크게 두 가지 종류로 나눌 수 있다.
+
+공개 키 암호 — 특정한 비밀 키를 가지고 있는 사용자만 내용을 열어볼 수 있음.
+공개 키 서명 — 특정한 비밀 키로 만들었다는 것을 누구나 확인할 수 있음.
+공개 키 암호 방식은 열쇠로 잠겨 있고 좁은 투입구가 있는 편지함에 비유할 수 있다. 이런 편지함은 위치(공개 키)만 알면 투입구를 통해 누구나 편지를 넣을 수 있지만 열쇠(개인 키)를 가진 사람만이 편지함을 열어 내용을 확인할 수 있다.
+
+공개 키 서명은 인장으로 편지봉투를 봉하는 것에 비유할 수 있다. 이렇게 봉인한 편지는 누구나 열어볼 수는 있지만 인장 확인을 통해 인장을 소유한 발신자가 이 편지를 보냈음을 증명할 수 있다.
+
+일반적으로, 공개 키 암호 방식은 비밀 키 암호보다 계산이 복잡한 단점이 있기 때문에, 효율을 위해 비밀 키 암호(혹은 대칭 암호)와 함께 사용된다. 메시지를 임의로 만들어진 비밀 키를 이용해 암호화한 다음 이 비밀 키를 다시 수신자의 공개 키로 암호화하여 메시지와 함께 전송하는 것이다. 이렇게 하면 공개 키 암호 기술로는 짧은 비밀 키만을 암호화하고 보다 효율적인 비밀 키 암호 기술로 전체 메시지를 암호화하므로 양쪽의 장점을 취할 수 있다.
+
+
+원리
+공개 키 암호 방식은 출제자만이 알고 있는 특정한 종류의 정보(비밀 키) 없이는 매우 풀기 어려운 수학적 문제(공개 키)를 바탕으로 만들어진다. 키를 만드는 사람은 이 문제(공개 키)를 일반에 공개하고 특정한 정보(비밀 키)는 자신만이 알수 있도록 숨긴다. 그러면 어떤 사람이건 이 문제를 이용해 메시지를 암호화하면 키를 만든 사람만이 이 문제를 풀어 원래 메시지를 해독할 수 있다.
+
+RSA 암호와 같은 초기 암호들은 두 개의 큰 소수를 곱한 숫자를 문제로 사용하였다. 사용자는 임의의 큰 소수를 두 개 골라 비밀 키로 삼고 그 곱한 값을 공개 키로 공개한다. 큰 수의 소인수 분해는 대단히 풀기 어려운 문제에 속하기 때문에 다른 사람들은 비밀 키를 알 수 없을 것이라는 사실이 보장된다. 그러나 최근 이 분야의 연구가 크게 진전되어 RSA의 안전성을 보장하기 위해서는 수천비트 이상의 큰 소수를 키로 사용해야 한다.
+
+또 다른 종류의 문제로는 a와 c가 알려진 상태에서 방정식 ab = c의 해 b를 구하는 문제가 있다. 실수나 복소수에 대해서는 로그 함수를 이용해 이 문제를 쉽게 풀 수 있다. 그러나 유한군에서는 이런 문제를 풀기가 어려운 것으로 알려져 있으며 이런 문제를 이산 로그 문제라 부른다. 타원곡선암호를 비롯한 여러 가지 공개 키 암호들이 이산 로그 문제를 바탕으로 만들어져 있다.
+
+역사
+암호화 역사 초기에는 안전하기는 하지만 암호화되지는 않은 키를 사용했다. 예를 들어서, 암호를 사용할 사람들이 미리 모여서 암호 키를 나누어가진다든지, 신뢰할 수 있는 전령을 시켜서 보내는 방식등이었다. 이 키는 양쪽에서 완벽하게 보안을 유지하고 교환되는 메시지를 암호화하는데 사용되었지만, 이러한 키 분배 방식에는 실용적으로 많은 어려운 문제가 따랐다. 공개 키 암호 방식은 이러한 문제를 해결하고, 사용자들이 사전에 미리 공유 키를 교환하지 않더라도 공개 채널 상에서 안전하게 통신할 수 있도록 해준다.
+
+1874년 윌리엄 스탠리 제본스는 자신의 책에서 단방향 함수와 암호화의 관계에 대해 설명하고 이어 RSA 시스템 내 트랩도어 함수 생성에 사용된 인수 분해 문제를 거론했다.
+
+1997년, 비대칭 키 알고리즘이 영국Government Communications Headquarters (GCHQ)에서 제임스 일리스, 클리포드 콕스, 그리고 말콤 윌리암슨에 의해 1973년에 개발된 것이라는 발표가 있었다. 이들은 디피-헬만 키 교환 방식과 RSA의 특별한 경우를 독립적으로 개발하였다. GCHQ의 암호학자들은 자신의 기법을 "비-보안 암호화"로 불렀으며 2010년에 IEEE 마일스톤에 등록되었다.
+
+1976년에 휘트필드 디피와 마틴 헬만이 랄프 머클의 공개 키 분배에 대한 연구를 참고하여 새로운 비대칭 키 암호체계를 발표했는데, 이 키 교환 방식이 디피-헬만 키 교환방식이다. 이 방식은 인증된 (그러나 공개된) 통신 채널 상에서 미리 키를 공유하지 않으면서도 공유 보안 키를 설정할 수 있는 최초의 실용적인 방법이었다. 머클의 공개 키 교환 기법은 머클의 퍼즐이라 부르는데 1974년에 고안되어 1978년에 발표되었다.
+
+로널드 라이베스트, 아디 샤미르, 레너드 에이들먼 세 명은 MIT에서 콕스가 제안했던 것과 거의 같은 암호방식을 재발견하고 이것을 1978년에 논문으로 썼다. 이들은 자신들의 머리글자를 따서 이 암호방식을 RSA라고 이름 지었다. RSA는 두 개의 큰 소수를 곱한 값 n을 이용하여 모듈로 지수승 연산한 것을 각각 암호화와 복호화에 이용하여 공개 키 암호와 공개 키 서명을 수행하는 방식이며, 이 방식을 사용할 경우 보안 수준은 큰 정수의 인수 분해처럼 극도로 어려워 일반적인 기법 중에는 알려진 효과적인 (실용적으로 빠른) 방법이 없다고 가정했다. 1979년, 미하엘 라빈이 공개 키의 인수 분해가 어려울 경우 보안이 검증된 라빈 암호체계를 발표했는데 RSA의 보안 수준도 동등한 것으로 간주되고 있다.
+
+1970년대 이후로 공개 키 암호 분야에서 암호, 서명, 키 합의, 및 다른 기법과 관련된 수많은 기술이 개발되었다. 타헤르 엘가말이 고안한 ElGamal 암호체계는 이산로그문제의 어려움에 기반하고 있으며, National Security Agency (NSA)가 개발하고 NIST가 발표한 DSA도 이와 비슷한 개념을 적용했다. 1980년대 중반에는 닐 코블리츠와 빅터 밀러가 각자 독자적으로 타원곡선암호를 제안했는데, 이는 이산 알고리즘 문제에 기반한 새로운 공개 키 알고리즘을 구축하였다. 타원곡선이 수학적으로는 더 복잡하지만 동등한 수준의 보안을 위해 더 작은 키를 사용하면서도 연산 속도는 빠르다는 장점이 있다.
+
+
+
+<웹브라우저에 요청시 일어나는 일>
+
+https://owlgwang.tistory.com/1
+
+우리가 흔히 쓰는 웹 브라우저(Chrome, Internet Explorer, Firefox)에 URL(Uniform Resource Locator)을 입력하고 Enter를 치면 어떻게 웹페이지가 우리 눈에 보여질까?
+
+1. 주소표시줄에 URL을 입력하고 Enter를 입력한다.
+2. 웹 브라우저가 URL을 해석한다.
+
+URL의 구조
+
+scheme:[//[user:password@]host[:port]][/]path[?query][#fragment]
+
+URL 문법 
+
+URL은 제일 앞에 자원에 접근할 방법을 정의해 둔 프로토콜 이름을 적는다. gopher, telnet, ftp, http, usenet 등이다.
+프로토콜 이름 다음에는 프로토콜 이름을 구분하는 구분자인 ":"을 적는다.
+만약 IP 혹은 Domain name 정보가 필요한 프로토콜이라면 ":" 다음에 "//"를 적는다.[3]
+프로토콜명 구분자인 ":" 혹은 "//" 다음에는 프로토콜 마다 특화된 정보를 넣는다.
+
+예1) http://www.somehost.com/a.gif- IP 혹은 Domain name 정보가 필요한 형태 ( www.somehost.com에 있는 a.gif를 가리키고 있음 )
+예2) ftp://id:pass@192.168.1.234/a.gif- IP 혹은 Domain name 정보가 필요한 형태 ( 192.168.1.234에 있는 a.gif를 가리키고 있음 )
+예3) mailto:somebody@mail.somehost.com - IP정보가 필요없는 프로토콜 ( mailto 프로토콜은 단지 메일을 받는 사람의 주소를 나타냄 )
+ 출처) 위키백과 - URL
+
+만약, URL이 문법에 맞지 않는다면 입력을 웹 브라우저의 기본 검색엔진으로 검색을 요청한다.
+
+3. URL이 문법에 맞으면 Punycode encoding을 url의 host부분에 적용한다.
+
+4. HSTS (HTTP Strict Transport Security)목록을 로드해서 확인한다.
+ HSTS 목록에 있으면 첫 요청을 HTTPS로 보내고, 아닌경우 HTTP로 보낸다.
+HTTP Strict Transport Security란? 
+ - HTTP 대신 HTTPS만을 사용하여 통신해야 한다고 웹 사이트가 웹 브라우저에 알리는 보안기능
+ 출처) MDN - Strict Transport Security
+
+5. DNS(Domain Name Server) 조회한다.
+  1) DNS에 요청을 보내기 전에 먼저 Browser에 해당 Domain이 cache돼 있는지 확인한다. (Chrome의 경우 chrome://net-internals/#dns 에서 확인 가능)
+  2) 없을 경우 로컬에 저장돼 있는 hosts파일에서 참조할 수 있는 Domain이 있는지 확인한다.
+  3) 1), 2)가 모두 실패 했을 경우 Network stack에 구성돼 있는 DNS로 요청을 보낸다. (DNS는 일반적으로 Local router, ISP의 캐싱 DNS)
+
+6. ARP(Address Resolution Protocol)로 대상의 IP와 MAC address를 알아낸다.
+  ARP broadcast를 보내려면 Network stack library가 조회 할 대상 IP 주소와 ARP broadcast에 사용할 인터페이스의 MAC address를 알아야 한다.
+  ARP cache는 대상 IP에 대한 ARP 항목을 확인해서 cache가 있을경우 MAC주소를 반환한다.
+  ARP cache가 없는 경우 : 
+   1) 대상 IP address가 local subnet에 있는지 확인하기 위해 routing table 조회
+   2) 있는경우 subnet과 연관된 interface 사용, 없는 경우 기본 gateway의 subnet과 연관된 interface 사용
+   3) Network library는 Link Layer(OSI Model Layer 2)에 ARP 요청을 보냄
+
+ARP Request:
+Sender MAC: interface:mac:address:here
+Sender IP: interface.ip.goes.here
+Target MAC: FF:FF:FF:FF:FF:FF (Broadcast)
+Target IP: target.ip.goes.here
+ARP Reply:
+Sender MAC: target:mac:address:here
+Sender IP: target.ip.goes.here
+Target MAC: interface:mac:address:here
+Target IP: interface.ip.goes.here
+    4) 응답에서 target의 MAC address와 IP address로 DNS 프로세스 다시 시작
+    5) DNS에 53번 포트를 열어서 UDP 요청을 보낸다. (응답 데이터가 큰경우 TCP가 대신 사용)
+    6) 로컬 / ISP DNS에 없는 경우 SOA(Service-oriented architecture)에 도달 할 때까지 재귀요청을 보내서 응답을 받는다.
+
+7. 대상과 TCP 통신을 통해 Socket을 연다.
+  1) 브라우저가 대상 서버의 IP 주소를 받으면 URL에서 해당 포트 번호(HTTP의 기본값은 80, HTTPS의 기본값은 443)를 가져와서, TCP Socket stream 요청
+  2) TCP segment가 만들어지는 Transport Layer(OSI Model Layer 4)로 전달. 대상 포트 header에 추가되고 source port는 시스템에서 동적 포트 범위내에서 임의 지정
+  3) TCP segment를 Network Layer(OSI Model Layer 3)로 전달. segment header에 대상 컴퓨터의 IP주소와 현재 컴퓨터의 IP주소가 삽입된packet 구성
+  4) packet이 Link Layer(OSI Model Layer 2)로 전달. 시스템의 MAC address와 gateway(local router)의 MAC주소를 포함하는 Frame header 추가 (gateway의 MAC address를 모르는경우 ARP를 이용해 찾아야 한다.)
+  5) packet이 ethernet, Wifi, Cellular data network 중 하나로 전송 
+    - 광인터넷을 쓸 경우 modem을 통해 광신호로 변경된 후 network node로 직접 전송
+  6) packet local subnet router 도착, AS(Autonomous System)경계 router들을 통과
+      해당 라우터에선 packet의 IP header에서 target address를 추출하여 적당한 다음 hop으로 routing 
+      IP header의 TTL(Time To Live)필드는 통과하는 라우터의 대해 하나씩 감소
+      TTL필드가 0이 되거나 현재 router 대기열에 공간이 없으면 네트워크 정체로 packet 삭제
+   7) TCP socket 통신 과정 
+
+8. HTTPS인 경우 TLS(Transport Layer Security) handshake가 추가된다. 
+  TLS는 SSL(Secure Sockets Layer)이 표준화 되면서 바뀐 이름이다. HTTPS로 통신을 하게 되면 7번 TCP socket 통신과정 전에 아래와 그림과 같은 통신이 추가 된다. 여기서 시간은 큰 의미는 없다.
+0~28ms : TCP socket 생성 - TLS는 TCP 통신으로만 전송 되기 때문에 일단 TCP socket이 생성 돼야 한다. 
+56ms : TCP 연결을 통해 클라이언트는 실행 중인 TLS protocol의 버전, 사용가능한 암호 세트, 사용할 수 있는 TLS 옵션 목록 등을 평문으로 보낸다.
+84ms : 서버는 통신할 때 사용 할 TLS의 버전을 선택하고, 클라이언트가 제공한 목록에서 암호 조합을 결정하고 인증서를 첨부해서 클라이언트에 보낸다. 선택적으로 서버는 다른 TLS 확장에 대한 클라이언트 인증서 및 매개 변수에 대해 요청을 보낼 수도 있다.
+112ms : 양측이 공통된 버전과 암호를 협살 할 수 있고, 클라이언트가 서버에서 제공한 인증서에 만족하면, 클라이언트는 RSA 또는 Diffie-hellman 키 교환을 시작한다. 이 교환은 이어지는 세션에서 사용할 대칭키를 설정한다.
+140ms : 서버는 클라이언트가 전송한 키 교환 매개변수를 처리하고 MAC address을 확인하여 메시지 무결성을 검사하고 암호화 된 Finished message를 클라이언트에 전송한다.
+168ms : 클라이언트를 협상 된 대칭키를 사용해 message 암호를 해독하고 MAC address를 확인해서 모두 정상이면 터널이 설정되고 통신을 시작한다.
+※ 참고 : 처음 연결하는 TLS handshake는 위와 같이 2-RTT(Round Trip Time)이지만 최적화를 하면 1-RTT로 배포 할 수 있다. 
+
+
+9. HTTP 프로토콜로 요청한다.
+  그냥 HTTP라면 7번의 connection set-up 이후 부터이고, HTTPS라면 8번에 있는 그림에서 168ms 부터이다.
+  client가 HTTP 프로토콜을 사용해서 서버에 다음과 같은 형식으로 요청을 보낸다.
+GET / HTTP/1.1
+Host: google.com
+Connection: close
+[other headers]
+  여기서 other headers는 콜론(:) 으로 구분된 key, value 쌍을 말하며 HTTP 사양에 따라 형식이 지정되고 단일의 한 행으로 구분된다. (HTTP header 목록)
+  영구 연결을 지원하지 않는 HTTP / 1.1 은 응답이 완료된 후 연결이 닫히도록 하는 close 연결 옵션을 포함해야 한다.
+Connection: close
+  요청과 header를 보낸 후 웹 브라우저는 요청 내용이 완료되었음을 알리는 단일 빈 줄 바꿈을 서버에 보낸다.
+  서버는 상태를 나타내는 코드를 아래와 같은 형식으로 응답한다.
+200 OK
+[response headers]
+   이 응답에 빈 줄이 한줄 들어가고 google.com의 HTML 내용의 Payload를 보낸다. 이 후에 서버는 연결을 close 할 수도 있고, 클라이언트가 보낸 헤더가 요청한 경우 추가 요청을 위해 연결을 유지 할 수도 있다.
+   만약 웹 브라우저가 보낸 HTTP header에 웹 브라우저가 캐시한 파일의 버전이 마지막 검색이후 수정되지 않았으면(HTTP header의 ETag 값으로 확인) 서버에선 다음과 같이 응답한다. 
+304 Not Modified
+[response headers]
+  이 응답에선 Payload가 없고 웹 브라우저는 캐시에서 HTML을 검색한다. HTML을 파싱한 후 웹 브라우저와 서버는 GET / HTTP/1.1요청이 아닌 HTML페이지에서 참조하는 모든 자원(Image, CSS, favicon.ico 등)에 대해 이 프로세스를 반복한다. 만약 HTML이 다른 Domain의 resource를 참조하는 경우 웹 브라우저는 다른 도메인을 확인하는 단계(5번 단계)로 돌아가고 해당 도메인에 대해 모든 단계를 수행한다. Host 요청의 header는 해당 서버의 이름으로 설정된다.
+
+10. HTTP 서버가 응답한다.
+  HTTPD(HTTP daemon) 서버는 요청 / 응답을 처리하는 서버이다. 가장 일반적인 HTTPD 서버는 Linux의 경우 Apache 또는 Nginx이고 Windows의 경우 IIS이다.
+  1) HTTPD 서버가 요청을 수신
+  2) 서버는 요청을 다음 매개변수로 구분
+    - HTTP method (GET, POST, PUT, DELETE, CONNECT, OPTIONS, TRACE, HEAD). 주소 표시줄에 직접 입력한 url의 경우는 GET
+    - 도메인 (여기서는 google.com)
+    - 요청 된 경로 ( /path 형태, 여기서는 /, 기본경로)
+  3) 서버는 google.com에 해당하는 서버에 구성된 가상 호스트가 있는지 확인 (하나에 서버에서 여러 도메인을 서비스 할 수 있음)
+  4) 서버는 google.com이 GET 요청을 수락할 수 있는지 확인
+  5) 서버는 클라이언트가 IP, 인증 등을 통해 이 method를 사용할 수 있는지 확인
+  6) 서버에 rewrite module이 설치 돼 있으면 (예 : Apache의 경우 mod_rewrite, IIS의 경우 URL Rewrite) 요청 된 rule 중 하나와 일치하도록 시도, 일치하는 rule 이 있는 경우 서버는 해당 rule을 사용하여 요청을 다시 작성
+  7) 서버는 요청에 해당하는 콘텐츠를 가져오고, 여기서는 "/"가 기본 경로이므로 이 경우 index파일을 해석
+  8) 서버는 핸들러에 따라 파일을 구문 분석한다. php인 경우는 php를 사용하여 index파일 해석 후 출력을 클라이언트로 스트리밍
+
+
+11. 웹 브라우저가 그린다. 
+  서버가 리소스(HTML, CSS, JS, Image 등)를 브라우저에 제공하면 브라우저는 아래 프로세스를 수행한다.
+   - 구문 분석 - HTML, CSS, JS
+   - 렌더링 - DOM Tree 구성 -> 렌더 트리 구성 -> 렌더트리 레이아웃 배치 -> 렌더트리 그리기
+
+  웹 브라우저의 기능은 서버에서 요청하고 브라우저 창에 표시하여 선택한 웹 리소스를 표시하는 것이다. 리소스는 일반적으로 HTML문서이지만 PDF, 이미지 또는 다른 유형의 콘텐츠일 수도 있다. 자원의 위치는 URI(Uniform Resource Identifier)를 사용하여 사용자가 지정한다.
+
+  브라우저가 HTML파일을 해석하고 표시하는 방법은 HTML 및 CSS 사양에 지정되어 있다. 이 사양은 웹 표준 단체인 W3C(World Wide Web Consortium)에서 관리한다.
+  브라우저의 일반적인 User Interface 요소
+  - URI를 입력하기 위한 주소표시줄
+  - 뒤로 및 앞으로 버튼
+  - 북마크 버튼
+  - 새로고침 및 중지 버튼
+  - 홈페이지 이동 버튼
+
+  브라우저 자세한 구조
+  - User InterFace : 사용자 인터페이스는 주소 표시줄, 뒤로 / 앞으로 버튼, 북마크 메뉴 등 포함. 요청한 페이지가 표시된 창을 제외하고 브라우저의 모든 부분
+  - Browser Engine : Browser Engine은 UI와 Rendering Engine 사이의 작업을 통제
+  - Rendering Engine : Rendering Engine은 요청된 콘텐츠를 표시한다. HTML의 경우 Rendering Engine은 HTML과 CSS를 구문 분석하고 파싱된 컨텐츠를 화면에 표시
+  - Networking : Networking은 인터페이스와 독립적으로 구현되어 HTTP 요청과 같은 Network호출을 처리
+  - UI backend : UI backend는 콤보 상자 및 창과 같은 기본 위젯을 그리는 데 사용. 특정 플랫폼이 아닌 일반 인터페이스 제공. 운영체제 사용자 인터페이스 method 사용
+  - Javascript Engine : Javascript 코드를 구문 분석하고 실행하는 데 사용.
+  - Data Storage : 브라우저는 쿠키와 같이 모든 종류의 데이터를 로컬로 저장해야 할 수도 있음. localStorage, IndexedDB, WebSQL, File System과 같은 저장 수단을 지원
+
+  HTML parsing
+  - 렌더링 엔진은 요청 된 문서의 내용을 네트워킹 계층에서 가져옴. 보통 8Kb단위로 이루어짐
+  - HTML의 마크업을 parse tree로 만드는 HTML parser의 기본 작업
+  - 생성된 트리(parse tree)는 DOM(Document Object Model)노드와 속성 노드의 트리이다. Javascript와 같이 HTML문서의 객체 표현과 HTML 요소의 인터페이스 이고, 트리의 root는 "Documnet"객체이다. 스크립팅을 통한 조작 전에는 마크업과 DOM은 거의 일대일 관계를 유지
+
+  Parsing 알고리즘
+  - HTML은 regular top-down 방식이나 bottom-up parsers를 사용할 수 없음
+  - 이유 
+    1) 관대한 언어이다.
+    2) 브라우저는 잘못된 HTML을 지원하기 위해 일반적인 오류 허용 범위를 갖고 있다.
+    3) HTML이 파싱되는 동안 변경될 가능성이 있다.(document.write()를 사용해서 동적 코드로 토큰을 추가할 수 있다.)
+  - 일반적인 parsing 기술을 사용할 수 없이 때문에 HTML을 구문 분석하기 위한 사용자 정의 parser를 사용. 구문분석 알고리즘은 HTML5 사양에 자세히 명세돼 있음.
+  - 이 알고리즘은 토큰화와 트리구조화의 두 단계로 구성
+  구문분석이 끝나면 브라우저는 페이지에 연결된 외부 리소스(CSS, Image, Javascript file)를 가져 온다. 이 단계에서 브라우저는 분서를 대화형으로 표시하고 문서가 구문 분석 된 후에 실행되어야 하는 "deferred"모드의 스크립트를 구문 분석한다. 문서 상태가 "complete"로 설정 되고 "load"이벤트가 발생한다.
+  HTML 페이지에는 "Invalid Syntax"오류가 없다. 브라우저가 잘못된 콘텐츠를 고쳐서 계속한다.
+
+  CSS parsing
+  - "CSS lexical and syntax grammar"를 사용하여 CSS파일, <style>태그 내용 및 style 속성 값을 parsing한다.
+  - 각 CSS file은 StyleSheet object로 parsing된다. 각 object에는 CSS문법에 해당하는 선택자와 객체가 일치하는 CSS 문법이 있다.
+  - CSS parser는 regular top-down 방식이거나 bottom-up parsers일 수 있다.
+
+  Page Rendering
+  1) DOM 노드를 탐색하고 각 노드에 대한 CSS 값을 계산하여 "Frame tree" 또는 "Render tree"를 만듦.
+  2) 자식 노드의 width와 수평 margin, border, padding 을 합해서 Frame tree의 아래쪽에 있는 각 노드의 기본 너비를 계산.
+  3) 각 노드의 사용 가능한 너비를 자식 노드에 할당하여 각 노드의 실제 width 값 계산.
+  4) 텍스트 배치를 적용하고 하위 노드의 height와 margin, border, padding을 합해 각 노드의 높이를 상향식으로 계산.
+  5) 위에서 계산 된 정보를 사용해서 각 노드의 좌표를 계산.
+  6) float, absolutely, relatively 와 같은 속성이 사용되었을 경우 더 복잡한 단계가 수행 된다. 
+      자세한건  http://dev.w3.org/csswg/css2/ 와 http://www.w3.org/Style/CSS/current-work 참조
+  7) 페이지의 어느 부분을 그룹으로 애니메이션화 할 수 있는지 설명하는 레이어를 만듦. frame/render object는 layer에 할당
+  8) 텍스처는 페이지의 각 레이어에 할당
+  9) 각 frame/render object를 통해서 각 레이어 별로 그리기 명령을 실행.
+  10) 위의 모든 단계를 웹페이지가 렌더링 된 마지막 시간에 계산 된 값을 재사용 할 수 있으므로 점진적 변경은 작업이 덜 필요하다.
+  11) 페이지 레이어는 합성 프로세스로 보내져 browser chrome, iframe, addon panels과 같은 시각적인 레이어와 결합된다.
+  12) 최종 레이어 위치가 계산되고 Direct3D / OpenGL을 통해 합성 명령이 실행된다. GPU 명령 버퍼는 비동기 렌더링을 위해 GPU로 출력되고 frame은 window server로 전송된다.
+
+  GPU rendering
+  - 렌더링 프로세스 동안 graphical computing layers는 CPU 또는 GPU를 사용할 수 있다.
+  - graphical rendering 계산에 GPU를 사용하는 경우 그래픽 소프트웨어 레이어에서 작업을 여러조각으로 분할하여 렌더링 프로세스에 필요한 부동 소수점 계산을 위해 GPU 대용량 병렬 처리를 사용 할 수 있다.
+  렌더링이 완료된 후 브라우저는 Javascript 실행을 통해 DOM과 CSSOM이 변경 될 수 있는데 레이아웃이 수정 되는 경우 페이지 렌더링 및 페인팅을 다시 수행한다.
+
+
+<REST API>
+https://meetup.toast.com/posts/92
+1. REST API의 탄생
+REST는 Representational State Transfer라는 용어의 약자로서 2000년도에 로이 필딩 (Roy Fielding)의 박사학위 논문에서 최초로 소개되었습니다. 로이 필딩은 HTTP의 주요 저자 중 한 사람으로 그 당시 웹(HTTP) 설계의 우수성에 비해 제대로 사용되어지지 못하는 모습에 안타까워하며 웹의 장점을 최대한 활용할 수 있는 아키텍처로써 REST를 발표했다고 합니다.
+
+2. REST 구성
+쉽게 말해 REST API는 다음의 구성으로 이루어져있습니다. 자세한 내용은 밑에서 설명하도록 하겠습니다.
+
+자원(RESOURCE) - URI
+행위(Verb) - HTTP METHOD
+표현(Representations)
+3. REST 의 특징
+1) Uniform (유니폼 인터페이스)
+Uniform Interface는 URI로 지정한 리소스에 대한 조작을 통일되고 한정적인 인터페이스로 수행하는 아키텍처 스타일을 말합니다.
+
+2) Stateless (무상태성)
+REST는 무상태성 성격을 갖습니다. 다시 말해 작업을 위한 상태정보를 따로 저장하고 관리하지 않습니다. 세션 정보나 쿠키정보를 별도로 저장하고 관리하지 않기 때문에 API 서버는 들어오는 요청만을 단순히 처리하면 됩니다. 때문에 서비스의 자유도가 높아지고 서버에서 불필요한 정보를 관리하지 않음으로써 구현이 단순해집니다.
+
+3) Cacheable (캐시 가능)
+REST의 가장 큰 특징 중 하나는 HTTP라는 기존 웹표준을 그대로 사용하기 때문에, 웹에서 사용하는 기존 인프라를 그대로 활용이 가능합니다. 따라서 HTTP가 가진 캐싱 기능이 적용 가능합니다. HTTP 프로토콜 표준에서 사용하는 Last-Modified태그나 E-Tag를 이용하면 캐싱 구현이 가능합니다.
+
+4) Self-descriptiveness (자체 표현 구조)
+REST의 또 다른 큰 특징 중 하나는 REST API 메시지만 보고도 이를 쉽게 이해 할 수 있는 자체 표현 구조로 되어 있다는 것입니다.
+
+5) Client - Server 구조
+REST 서버는 API 제공, 클라이언트는 사용자 인증이나 컨텍스트(세션, 로그인 정보)등을 직접 관리하는 구조로 각각의 역할이 확실히 구분되기 때문에 클라이언트와 서버에서 개발해야 할 내용이 명확해지고 서로간 의존성이 줄어들게 됩니다.
+
+6) 계층형 구조
+REST 서버는 다중 계층으로 구성될 수 있으며 보안, 로드 밸런싱, 암호화 계층을 추가해 구조상의 유연성을 둘 수 있고 PROXY, 게이트웨이 같은 네트워크 기반의 중간매체를 사용할 수 있게 합니다.
+
+4. REST API 디자인 가이드
+REST API 설계 시 가장 중요한 항목은 다음의 2가지로 요약할 수 있습니다.
+
+첫 번째, URI는 정보의 자원을 표현해야 한다.
+두 번째, 자원에 대한 행위는 HTTP Method(GET, POST, PUT, DELETE)로 표현한다.
+
+다른 것은 다 잊어도 위 내용은 꼭 기억하시길 바랍니다.
+
+4-1. REST API 중심 규칙
+1) URI는 정보의 자원을 표현해야 한다. (리소스명은 동사보다는 명사를 사용)
+    GET /members/delete/1
+위와 같은 방식은 REST를 제대로 적용하지 않은 URI입니다. URI는 자원을 표현하는데 중점을 두어야 합니다. delete와 같은 행위에 대한 표현이 들어가서는 안됩니다.
+
+2) 자원에 대한 행위는 HTTP Method(GET, POST, PUT, DELETE 등)로 표현
+위의 잘못 된 URI를 HTTP Method를 통해 수정해 보면
+
+    DELETE /members/1
+으로 수정할 수 있겠습니다.
+회원정보를 가져올 때는 GET, 회원 추가 시의 행위를 표현하고자 할 때는 POST METHOD를 사용하여 표현합니다.
+
+회원정보를 가져오는 URI
+
+    GET /members/show/1     (x)
+    GET /members/1          (o)
+회원을 추가할 때
+
+    GET /members/insert/2 (x)  - GET 메서드는 리소스 생성에 맞지 않습니다.
+    POST /members/2       (o)
+[참고]HTTP METHOD의 알맞은 역할
+POST, GET, PUT, DELETE 이 4가지의 Method를 가지고 CRUD를 할 수 있습니다.
+
+METHOD	역할
+POST	POST를 통해 해당 URI를 요청하면 리소스를 생성합니다.
+GET	GET를 통해 해당 리소스를 조회합니다. 리소스를 조회하고 해당 도큐먼트에 대한 자세한 정보를 가져온다.
+PUT	PUT를 통해 해당 리소스를 수정합니다.
+DELETE	DELETE를 통해 리소스를 삭제합니다.
+다음과 같은 식으로 URI는 자원을 표현하는 데에 집중하고 행위에 대한 정의는 HTTP METHOD를 통해 하는 것이 REST한 API를 설계하는 중심 규칙입니다.
+
+4-2. URI 설계 시 주의할 점
+1) 슬래시 구분자(/)는 계층 관계를 나타내는 데 사용
+    http://restapi.example.com/houses/apartments
+    http://restapi.example.com/animals/mammals/whales
+2) URI 마지막 문자로 슬래시(/)를 포함하지 않는다.
+URI에 포함되는 모든 글자는 리소스의 유일한 식별자로 사용되어야 하며 URI가 다르다는 것은 리소스가 다르다는 것이고, 역으로 리소스가 다르면 URI도 달라져야 합니다. REST API는 분명한 URI를 만들어 통신을 해야 하기 때문에 혼동을 주지 않도록 URI 경로의 마지막에는 슬래시(/)를 사용하지 않습니다.
+
+    http://restapi.example.com/houses/apartments/ (X)
+    http://restapi.example.com/houses/apartments  (0)
+3) 하이픈(-)은 URI 가독성을 높이는데 사용
+URI를 쉽게 읽고 해석하기 위해, 불가피하게 긴 URI경로를 사용하게 된다면 하이픈을 사용해 가독성을 높일 수 있습니다.
+
+4) 밑줄(_)은 URI에 사용하지 않는다.
+글꼴에 따라 다르긴 하지만 밑줄은 보기 어렵거나 밑줄 때문에 문자가 가려지기도 합니다. 이런 문제를 피하기 위해 밑줄 대신 하이픈(-)을 사용하는 것이 좋습니다.(가독성)
+
+5) URI 경로에는 소문자가 적합하다.
+URI 경로에 대문자 사용은 피하도록 해야 합니다. 대소문자에 따라 다른 리소스로 인식하게 되기 때문입니다. RFC 3986(URI 문법 형식)은 URI 스키마와 호스트를 제외하고는 대소문자를 구별하도록 규정하기 때문이지요.
+
+    RFC 3986 is the URI (Unified Resource Identifier) Syntax document
+6) 파일 확장자는 URI에 포함시키지 않는다.
+    http://restapi.example.com/members/soccer/345/photo.jpg (X)
+REST API에서는 메시지 바디 내용의 포맷을 나타내기 위한 파일 확장자를 URI 안에 포함시키지 않습니다. Accept header를 사용하도록 합시다.
+
+    GET / members/soccer/345/photo HTTP/1.1 Host: restapi.example.com Accept: image/jpg
+4-3. 리소스 간의 관계를 표현하는 방법
+REST 리소스 간에는 연관 관계가 있을 수 있고, 이런 경우 다음과 같은 표현방법으로 사용합니다.
+
+    /리소스명/리소스 ID/관계가 있는 다른 리소스명
+
+    ex)    GET : /users/{userid}/devices (일반적으로 소유 ‘has’의 관계를 표현할 때)
+만약에 관계명이 복잡하다면 이를 서브 리소스에 명시적으로 표현하는 방법이 있습니다. 예를 들어 사용자가 ‘좋아하는’ 디바이스 목록을 표현해야 할 경우 다음과 같은 형태로 사용될 수 있습니다.
+
+    GET : /users/{userid}/likes/devices (관계명이 애매하거나 구체적 표현이 필요할 때)
+4-4. 자원을 표현하는 Colllection과 Document
+Collection과 Document에 대해 알면 URI 설계가 한 층 더 쉬워집니다. DOCUMENT는 단순히 문서로 이해해도 되고, 한 객체라고 이해하셔도 될 것 같습니다. 컬렉션은 문서들의 집합, 객체들의 집합이라고 생각하시면 이해하시는데 좀더 편하실 것 같습니다. 컬렉션과 도큐먼트는 모두 리소스라고 표현할 수 있으며 URI에 표현됩니다. 예를 살펴보도록 하겠습니다.
+
+    http:// restapi.example.com/sports/soccer
+위 URI를 보시면 sports라는 컬렉션과 soccer라는 도큐먼트로 표현되고 있다고 생각하면 됩니다. 좀 더 예를 들어보자면
+
+    http:// restapi.example.com/sports/soccer/players/13
+sports, players 컬렉션과 soccer, 13(13번인 선수)를 의미하는 도큐먼트로 URI가 이루어지게 됩니다. 여기서 중요한 점은 컬렉션은 복수로 사용하고 있다는 점입니다. 좀 더 직관적인 REST API를 위해서는 컬렉션과 도큐먼트를 사용할 때 단수 복수도 지켜준다면 좀 더 이해하기 쉬운 URI를 설계할 수 있습니다.
+
+5. HTTP 응답 상태 코드
+마지막으로 응답 상태코드를 간단히 살펴보도록 하겠습니다. 잘 설계된 REST API는 URI만 잘 설계된 것이 아닌 그 리소스에 대한 응답을 잘 내어주는 것까지 포함되어야 합니다. 정확한 응답의 상태코드만으로도 많은 정보를 전달할 수가 있기 때문에 응답의 상태코드 값을 명확히 돌려주는 것은 생각보다 중요한 일이 될 수도 있습니다. 혹시 200이나 4XX관련 특정 코드 정도만 사용하고 있다면 처리 상태에 대한 좀 더 명확한 상태코드 값을 사용할 수 있기를 권장하는 바입니다.
+상태코드에 대해서는 몇 가지만 정리하도록 하겠습니다.
+
+상태코드	
+200	클라이언트의 요청을 정상적으로 수행함
+201	클라이언트가 어떠한 리소스 생성을 요청, 해당 리소스가 성공적으로 생성됨(POST를 통한 리소스 생성 작업 시)
+상태코드	
+400	클라이언트의 요청이 부적절 할 경우 사용하는 응답 코드
+401	클라이언트가 인증되지 않은 상태에서 보호된 리소스를 요청했을 때 사용하는 응답 코드
+(로그인 하지 않은 유저가 로그인 했을 때, 요청 가능한 리소스를 요청했을 때)
+403	유저 인증상태와 관계 없이 응답하고 싶지 않은 리소스를 클라이언트가 요청했을 때 사용하는 응답 코드
+(403 보다는 400이나 404를 사용할 것을 권고. 403 자체가 리소스가 존재한다는 뜻이기 때문에)
+405	클라이언트가 요청한 리소스에서는 사용 불가능한 Method를 이용했을 경우 사용하는 응답 코드
+상태코드	
+301	클라이언트가 요청한 리소스에 대한 URI가 변경 되었을 때 사용하는 응답 코드
+(응답 시 Location header에 변경된 URI를 적어 줘야 합니다.)
+500	서버에 문제가 있을 경우 사용하는 응답 코드
+글을 마치며
+RESTFul한 API를 설계하실 때 도움이 될만한 내용들을 제 나름의 우선순위를 가지고 정리해 보았습니다. 정리를 하면서 다시 한 번 느낀 것은 정확히 알지 못하면 '설명할 수 없다'는 것입니다. 누군가가 그런 말을 하였습니다. '당신이 어떤 것을 할머니에게 설명해 주지 못한다면, 그것은 진정으로 이해한 것이 아니다.' 저 문구를 항상 가슴 깊이 새기고 앞으로 무엇인가 새로운 지식을 학습해 실무에 적용할 때에도 '대충'이 아닌 '정확한 이해'를 바탕으로 문제를 해결해 나가도록 해야겠다는 다짐과 함께 글을 마무리 짓도록 하겠습니다.
+마지막으로 REST API는 정해진 명확한 표준이 없기 때문에 REST API를 사용함에 있어 '무엇이 옳고 그른지'가 아닌 개발하는 서비스의 특징과 개발 집단의 환경과 성향 등이 충분히 고려되어 설계되어야 할 것입니다.
+
+
+<유닉스/리눅스 시그널 관련>
+-각 시그널엔 기본 동작이 있고 그에 따른 시그널 핸들러 void (*func)(int)를 signal()로 등록할 수 있다. int 로 시그널 번호가 넘어간다.
+
+-signal()보다는 sigaction()을 쓰면 더 자세하게 조정할 수 있다.
+
+-SIGSTOP 과 SIGKILL 은 프로세스가 무시할 수 없다.
+
+
+
+<Sort 기본 비교 연산자>
+
+-C++
+	std::sort(begin(),end())
+	bool operator<(const data& rhs) const
+
+
+@ HTTP status code 매핑하기
+
+https://kinsta.com/blog/http-status-codes/
+https://softwareengineering.stackexchange.com/questions/358243/should-no-results-be-an-error-in-a-restful-response
+
+
+
+@ 트랜잭션
+
+https://manhyuk.github.io/transaction/
+
+분산 데이터베이스 트랜잭션
+네트워크로 물린 여러 데이터베이스가 참여 한다.
+
+A의 데이터는 A-a 라는 디비에 있고, B의 데이터는 B-b 라는 디비에 있다면
+
+거래를 하면서 돈이 없어지거나 복사되지 않는 다는 보장을 어떻게 보장 해야할까?
+
+해결 방안 1 - XA
+커밋할 준비(무결성 확인)와 실제 커밋(디스크에 쓰기)을 분리
+DB가 여럿일 때에도 고립성을 확보해준다.
+문제점
+장애 상황(서버 다운)에서 원자성을 보장하지 않는다.
+느림
+해결 방안 2 - 직접 만든다 ( 애플리케이션 레벨 분산 트랜잭션 )
+로컬 트랜잭션을 여러번 실행해서 분산 트랜잭션을 구현한다.
+
+하지만 물품 거래를 예로 들면 A의 트랜잭션 (물품 제거, 잔액 증가) 과 B의 트랜잭션(잔액 감소, 물품 추가)사이에서
+
+갑자기 B의 디비서버가 꺼진다면 트랜잭션의 무결성을 보장할 수 없게 된다.
+
+이러한 문제점을 보완하기 위해서는 두가지 접근 방법이 있다.
+
+작업하는 동안 다른 동작을 하게 한다
+비관적 동기화 ( 락 기반 동기화 )
+일단 진행하고, 문제가 생기면 롤백한다
+낙관적 동기화 ( 예/ 트랜잭셔널 메모리 )
+비관적 동기화의 문제점은 모든 디비 변경에서 락을 잡아야하고
+
+작업하는 동안 다른 동작을 못하게 할 수 없는 현상이 있다 ( 서버 다운 )
+
+낙관적 동기화의 문제점은 애플리케이션 레벨에서 롤백을 구현해야 한다는 점이다.
+
+애플리케이션 레벨에서의 트랜잭션을 구현하기 우ㅟ해서는 두 단계로 나눌 수 있다.
+
+퍼스트 로컬 트랜잭션 ( FLT )
+실패할 가능성이 있는 것
+안전하게 롤백할 수 있어야 한다. (롤백 해야 된다.)
+예/ 물품 제거, 잔액 감소
+세컨드 로컬 트랜잭션 ( SLT )
+실패할 가능성이 없는 것
+안전하게 롤백할 수 없어도 된다. (롤백 안해도 된다.)
+예/ 물품 추가, 잔액 증가
+절차를 보자면
+
+모든 디비에게 FLT 실행
+거래 대상이 되는 재산을 가압류 한다.
+모든 FLT가 성공하고 나면 SLT를 실행한다.
+모든 디비의 재산을 가압류 성공하면 거래를 마저 진행할 수 있다.
+만일 FLT가 하나라도 실패하면 전부 롤백한다.
+가압류를 풀고 없던일로 한다.
+구현의 문제점 1
+
+물품의 경우
+물품 테이블에 ‘거래 중’ 컬럼을 추가해야 하는지
+‘거래 중’ 테이블을 따로 추가 해야하는지?!
+돈
+가압류된 돈의 컬럼을 추가해야하나?
+구현의 문제점 2
+
+서버가 트랜잭션 하다가 다운된다면, 다른 곳에서 트랜잭션을 이어서 진행행야한다. ( 롤백 또는 SLT를 모두 수행해야 한다 )
+개별 트랜잭션 마다 복구 코드를 작성해야 한다.
+해결 방안
+
+롤백할 때 해야 할 일과, SLT할 때 해야할 일을 SQL 쿼리 텍스트로 만들어
+각 DB의 FLT 시점에 기록한다.
+SQL 쿼리 텍스트를 이용 하는 이유
+
+어떤 응용에서도 변하지 않는 부분 = 시스템 코드
+예/ FLT중 하나라도 실패하면 롤백하는 규칙, 중단된 분산 트랜잭셔녀이 있으면 이어서 실행해주는 코드
+응용에 따라 변하는 부분 = 로직 코드
+예/ 카드 거래, 쿠푠 사용 등등
+시스템 코드와 로직 코드를 분리 해야 하기 때문이다.
+
+로직 코드는 각각의 디비에 대해서
+
+빼거나 감소해야할 자원을 처리한다 = FLT
+FLT를 롤백할 때 행야 할 일을 SQL로 기록해 둔다.
+넘겨주기로 한 재산을 가압류 하는 컨셉
+거래가 취소되면 가압류를 푼다 -> 롤백 쿼리 실행.
+거래중에는 내가 함부로 처분 못한다 -> 실제 행을 지웠기 때문에
+SLT를 해야 할 때 해야 할 일을 SQL 쿼리로 기록해 둔다.
+넘겨받아야할 재산을 계약서에 명시하는 컨셉
+아직 내 소유인것이 아니다 -> 실제 행이 추가되지 않음.
+계약서에 쓰인대로 이행하면 내 재산이 된다.
+위의 3단계를 로컬 트랜잭션으로 묶어서 실행한다.
+
+시스템 코드 / 실행
+
+GET_LOCK(“dt_lock” + dt_id)
+각각의 디비에 로직 코드를 호출해서 FLT를 실행한다
+하나라도 실패하면, 모든 디비에 롤백을 실행한다.
+FLT가 모두 성공하면, 모든 디비에 SLT를 실행한다.
+RELEASE_LOCK(“dt_lock”+ dt_id)
+매 단계마다 현재 dt_id, 진행상태, 참여 디비를 기록한다 -> dt_catalog 테이블에
+
+시스템 코드 / 복구
+
+끝나지 않은 분산 트랜잭션이 있는지 dt_catalog를 계속 감시한다 (진행하던 서버가 오류로 죽어버린 상항을 위해)
+있으면 GET_LOCK을 시도
+성공하면 이어서 마루리 ( 롤백 또는 SLT를 모두 실행)
+실패하면 그냥 넘어간다.
+요약
+로컬 트랜잭션을 사용하여 애플리케이션 레벨 분산 트랜잭션 구현
+FLT / 재산을 압류해서 SQL 텍스트로 바꿈
+FLT가 하나라도 실패되면 롤백한다
+모든 참여 디비에 FLT가 성공하고 나면 SLT를 실행하여 재산을 재부여 한다.
+2단계 커밋 프로토콜 (2-Phase Commit Protocol)
+이번 핵데이에서 구현하고 싶던 핵심은 TCC를 이용한 REST 기반 분산 트랜잭션이었다.
+
+TCC가 2PC를 REST로 옮긴 것 같아 2PC 먼저 정리 한다.
+
+2단계 커밋 이란?
+트랜잭션 처리와, 데이터베이스 컴퓨터 네트워킹에서 정보가 성공적으로 수정되었음을 확인하기 위해서 사용하는 ACP(원자적 커밋 프로토콜)이다. 트랜잭션 성공과 실패(롤백)을 확인하고, 이러한 작업들이 원자적으로 이루어질 수 있도록 조정하는 분산 알고리즘을 제공한다.
+
+요약하자면, 2단계 커밋은 커밋과 취소(롤백)를 수행하는데 두 단계를 거친다는 것이다.
+첫번째 단계는 준비 단계로서, 데이터베이스는 커밋을 위한 모든 단계를 준비한다. 준비단계가 모두 끝나야 두번째 단계로 넘어 간다.
+두번째 단계는 커밋이 수행된다, 만약 분산 트랜잭션에 참여한 데이터베이스가 준비에 실패한다면 두번째 단계는 커밋이 아닌 취소(롤백)를 수행한다.
+분산 트랜잭션이란 네트워크에 분산되어 있는 자원들에 대한 트랜잭션을 의미한다.
+
+예를 들어 MySQL, 몽고디비 같이 따로 구성되어있는 네트워크에 대한 트랜잭션을 처리할때를 말한다.
+
+반대되는 개념으로는 로컬 트랜잭션이 있으며 단일 자원(DB)에 대한 1단계 커밋과 롤백으로 트랜잭션을 수행한다.
+
+트랜잭션은 하나의 RM 만을 포함하고 있다. 이 경우 RM은 보통 트랜잭션을 커밋하고 롤백하기 위한 대부분의 작업을 수행한다. (거의 모든 트랜잭션성 RM이 자체적인 트랜잭션 관리자를 내장하고 있는데, 이는 지역 트랜잭션, 즉 그 RM만이 참여한 트랜잭션을 처리할 수 있다.)
+
+그러나 트랜잭션이 두 개, 혹은 그 이상의 RM (아마도 두 개의 개별적인 데이터베이스, 혹은 데이터베이스와 JMS 큐, 또는 두 개의 개별적인 JMS provider)을 포함하고 있다면 “모두 처리하든지 아니면 아무것도 처리하지 않는”다는 의미론이 그 RM 내에서 뿐 아니라 트랜잭션 내의 모든 RM에게 적용되도록 하고 싶을 것이다. 이런 경우 TPM은 2단계 커밋 을 전개할 것이다.
+
+2PC
+
+Coordinator(트랜잭션 관리자, TM), Cohorts(자원 관리자, RM)
+
+2단계 커밋 흐름 예시
+TM은 ‘트랜잭션 시작’ 이라는 내용을 로그파일에 작성하고, RM에게 트랜잭션에 대한 요청을 보낸다.
+RM들은 참여하고 있는 디비는 자신의 로그에 트랜잭션을 기재하고 다른 사용자가 접근 못하게 락을 설정하고 작업을 수행한 뒤 커밋할 준비가 되었다고 TM에게 응답한다.
+TM은 커밋할 준비가 되었다는 메세지를 받고 ‘트랜잭선 종료’를 로그에 기록한 뒤, RM들에게 커밋 하라고 통보한다.
+RM들은 이 사실을 트랜잭션 로그에 기록한뒤 커밋을 하고 락을 푼다.
+만약 커밋하기전에 참여 RM중 문제가 발생하면 TM은 롤백하라고 RM들에게 통보한다.
+더 간단한 예시
+
+결혼식에서 신랑, 신부에게 ‘결혼에 동의하십니까?’ 를 묻는다.
+신랑, 신부 모두가 ‘예’ 라고 대답한다면 결혼이 성립된다 (커밋)
+모두가 ‘아니오’라고 대답하거나 둘중 한명이 ‘아니오’라고 대답한다면 (롤백)
+누가 먼저 ‘예’ 라고 대답했는지는 중요하지 않다, 왜냐하면 한 사람은 결혼하고 다른 쪽은 결혼하지 않은 상태로 남을일은 없어야 하기 때문.
+RM: Resource Manager(자원 관리자) 여기서는 간단하게 데이터베이스라고 생각하자
+
+AP: Application Program
+
+TM: Transaction Manager(트랜잭션 관리자)
+
+TCC (Try-Confirm/Cancel)
+rest-1
+
+주문을 처리하는 과정에서 재고를 차감하고 결제 처리는 성공했지만, 구매 주문 생성에 실패를 했다면 롤백처리를 해야 일관성 문제가 생기지 않는다.
+
+모노리틱 아키텍처에서는 일반적으로 데이터베이스의 트랜잭션에 의존하게 된다.
+
+하지만 마이크로 서비스의 경우 각 서비스마다 다른 데이터베이스를 사용하는 것이 일반적이고 이를 하나의 데이터 베이스 트랜잭션으로 처리하는 것은 기술적으로 어렵고(이 기종 데이터베이스일 수도 있고) 처리한다 해도 긴 트랜잭션(long transaction)이 발생하기 때문에 효용도 적다.
+
+TCC는 DZone에 올라온 Transactions for the REST of Us 글에서 나온 것으로 분산된 REST 시스템들 간의 트랜잭션을 HTTP와 REST 원칙으로 접근하여 해결하는 방법이다.
+
+관계형 디비의 경우 START TRANSACTION 키워드로 트랜잭션을 시작하고 정상적으로 작업이 끝나는 경우 COMMIT 키워드를 그렇지 않은 경우 ROLLBACK 키워드를 사용한다.
+
+TCC에서 트랜잭션을 제어하는 방법은 관계형 데이터베이스에서 트랜잭션을 제어하는 방법과 유사하다.
+
+주문 처리를 TCC 방식으로 변경하게 되면 아래처럼 된다.
+
+
+@ cpp stringstream
+
+https://myprivatestudy.tistory.com/48
+
+1. istringstream
+
+  string을 입력받아 다른 형식으로 바꿔주는 기능을 한다. 예제 코드를 보며 기능을 확인해보자.
+
+#include <iostream>
+#include <sstream>
+#include <string>
+using namespace std;
+
+int main() {
+	istringstream iss("test 123 aaa 456");
+	string s1, s2;
+	int i1, i2;
+	iss >> s1 >> i1 >> s2 >> i2; // 공백을 기준으로 문자열을 parsing하고, 변수 형식에 맞게 변환
+
+	cout << s1 << endl;
+	cout << i1 << endl;
+	cout << s2 << endl;
+	cout << i2 << endl;
+}
+
+이처럼 istringstream은 공백을 기준으로 문자열을 파싱하여 변수의 형식에 맞게 변환해준다.
+
+2. ostringstream
+
+  ostringstream은 string을 조립하거나, 특정 수치를 문자열로 변환하기 위해 사용한다. 마찬가지로 예제를 보며 기능을 확인해보자.
+
+ 
+
+#include <iostream>
+#include <sstream>
+#include <string>
+using namespace std;
+
+int main() {
+	ostringstream oss;
+	string s1 = "abc", s2 = "gjw";
+	int i1 = 19234;
+	double d1 = 3.591;
+	oss << s1 <<"\n"<< i1 <<"\n"<< s2 <<"\n"<< d1; // 문자열 붙이기
+	cout << oss.str() << endl; // str() : ostringstream 객체에서 조립된 문자열을 꺼낸다.
+}
+
+ostringstream은 문자열을 붙이는 것 외에도 int나 double형과 같은 수치값을 간단하게 string으로 바꿀 수 있다.
+ 
+
+3. stringstream
+
+stringstream은 가지고 있는 string에서 공백과 \n을 제외한 문자열을 차례대로 빼내는 역할을 수행한다.
+
+ 
+
+#include <iostream>
+#include <sstream>
+#include <string>
+using namespace std;
+
+int main() {
+	string str = "123 456 789\nabc\ndef", token;
+	stringstream ss(str);
+	while (ss >> token) {
+		cout << token << endl;
+	}
+}
+ 
+만약 공백이나 \n이 아닌 다른 문자를 기준으로 문자열을 분리하고 싶다면 어떻게 해야할까? 이럴 때는 std::getline() 함수를 사용하면 된다.
+ 
+
+#include <iostream>
+#include <sstream>
+#include <string>
+using namespace std;
+
+int main() {
+	string str = "gkg|qiew|789", token;
+	stringstream ss(str);
+	while (getline(ss, token, '|')) {
+		cout << token << endl;
+	}
+}
+
+
+@ cpp to_string, ostringstream
+
+https://stackoverflow.com/questions/19429546/stdto-string-vs-stringstream/19429923
+
+// Compute current sound time in minute and convert to string
+stringstream currentTime;
+currentTime << m_currentSoundTime / 60;
+m_currentSoundTimeInMinute =  currentTime.str();
+or
+
+m_currentSoundTimeInMinute = to_string( m_currentSoundTime / 60 );
+
+
+@ 
+
+ios_base::sync_with_stdio(false);
+cin.tie(null);
+
+ios_base::sync_with_stdio(false);의 장점
+ios_base::sync_with_stdio 구문은 c의 stdio와 cpp의 iostream을 동기화시켜주는 역할을 하는데, 이 때 iostream과 stdio의 버퍼를 모두 사용하기 때문에 딜레이가 발생합니다.
+
+따라서, ios_base::sync_with_stdio(false); 코드를 작성해줌으로써 동기화를 비활성화시켜줍니다.
+
+이로 인해, c++만의 독립적인 버퍼가 생성되어 c의 버퍼와 병행하여 사용할 수 없게 되지만, 사용하는 버퍼의 수가 줄어들었기 때문에 실행 속도는 빨라지게 됩니다.
+
+알고리즘 문제를 풀 때는 대부분 싱글 쓰레드 환경이기 때문에 해당 코드를 추가해줘도 문제가 발생하지 않을 확률이 높습니다.
+
+ 
+
+ios_base::sync_with_stdio(false);의 단점
+동기화된 C++ 버퍼의 경우 thread-safe하기 때문에 모든 IO의 순서가 예상한 것과 정확히 일치함을 보장할 수 있습니다.
+
+-> (output from different threads may interleave, but you get no data races).
+
+하지만, ios_base::sync_with_stdio(false); 코드를 추가함으로 인해 동기화가 비활성화됐기 때문에 멀티 쓰레드 환경에서는 출력 순서를 보장할 수 없습니다.
+
+그리고 버퍼가 분리되었기 때문에 cin과 C의 scanf, gets, getchar 등을 같이 사용하면 안되고 cout과 C의 printf, puts, putchar 등을 같이 사용하면 엉뚱한 결과가 나올 확률이 높기 때문에 사용하면 안 됩니다.
+
+ 
+
+cin.tie(null);
+결론부터 말하자면 cin.tie(null); 코드는 cin과 cout의 묶음을 풀어줍니다.
+
+기본적으로 cin과 cout은 묶여있고 묶여있는 스트림들은 한 스트림이 다른 스트림에서 각 IO 작업을 진행하기 전에 자동으로 버퍼를 비워줌을 보장합니다.
+
+ 
+
+아래의 코드로 예시를 들어보겠습니다.
+
+cout << "이름을 입력하세요: ";
+cin >> name;
+위 경우 cin과 cout이 묶여있기 때문에, 이름을 입력하기 전에 "이름을 입력하세요: " 구문이 먼저 출력될 것입니다.
+
+하지만, cin.tie(null); 코드를 추가한다면 cin과 cout의 묶음이 풀리면서 "이름을 입력하세요: "; 구문이 먼저 출력되지도 않았는데 먼저 이름을 입력을 받는 경우가 발생할 수 있습니다.
+
+이는 cout이 기본적으로 버퍼에 추가되고 바로 비워지지 않기 때문입니다. (출력 명령을 내리거나 버퍼가 가득 찼을 경우에만 버퍼를 비우고 출력합니다.)
+
+따라서, cin.tie(null); 코드를 추가했고 name을 입력받기 전에 "이름을 입력하세요: " 구문을 먼저 보고 싶다면 cout으로 "이름을 입력하세요: "를 출력할 때 버퍼를 비워줘야 합니다.
+
+ 
+
+결론
+알고리즘을 풀 때는 보통 싱글 쓰레드 환경이기 때문에 ios_base::sync_with_stdio(false); 코드를 추가해줘도 결과에 영향이 없고 C와 C++의 버퍼를 분리하기 때문에 속도가 빨라집니다. (이때, c 스타일의 입출력문을 혼용하지 않도록 주의해줘야 합니다.)
+
+기본적으로 cin으로 읽을 때 먼저 출력 버퍼를 비우는데, 마찬가지로 알고리즘을 풀 때는 화면에 바로 보이는 것이 중요하지 않습니다. 따라서, 입력과 출력을 여러 번 번갈아가며 반복해야 하는 경우 필수적으로 cin.tie(null); 코드를 추가하여 cout과 cin의 묶음을 풀어줘야 합니다.
+
+ 
+
+비고 
+추가적으로, c++ 스타일로 알고리즘을 푸는 초보자들은 흔히 endl 구문을 통해 개행을 합니다.
+
+하지만, endl의 경우 개행 문자 출력과 함께 출력 버퍼를 비우는 역할까지 같이 하기 때문에 딜레이가 발생합니다.
+
+따라서, 알고리즘을 풀 때는 실행 속도를 높이기 위해 C 스타일의 '\n'을 통해 개행을 진행합시다!
+https://stackoverflow.com/questions/31162367/significance-of-ios-basesync-with-stdiofalse-cin-tienull
+
+출처: https://jaimemin.tistory.com/1521 [꾸준함]
+
+
+@ [리눅스] 소켓(SOCKET) 개념과 예제(CONNECT, BIND, LISTEN, ACCEPT,SEND,RECV 사용)
+https://reakwon.tistory.com/81
+
+위의 그림은 TCP/IP에서의 인터넷 통신을 보여줍니다. 클라이언트의 컴퓨터의 물리적 주소(MAC 주소) DD-44-EE-55-FF-66이며 논리적 주소(IP 주소)는 10.2.2.2입니다. 클라이언트는 여러가지의 프로그램을 실행시키고 있는데 그 중 어떤 프로세스는 TCP 포트번호 12345를 사용합니다. 이 클라이언트 프로세스는 물리적 주소가 11-AA-22-BB-33-CC이며 논리적 주소 10.1.1.3인 서버 컴퓨터의 포트 번호 80번을 사용하는 서버 프로세스와 연결되어 있습니다.
+
+구체적으로 어떻게 통신할까요? 각 프로세스는 소켓을 통해서 통신을 하게 되는데, 소켓은 간단히 얘기해 ip주소와 포트번호를 갖고 있는 인터페이스라고 생각하면 됩니다. 소켓은 리눅스에서 파일로 다루어지며 프로세스는 이 소켓을 사용할때 파일디스크립터를 통해 사용합니다. 우리는 리눅스 파일 입출력에 대해 배울때 파일디스크립터를 사용했지요? 소켓 역시 파일디스크립터를 이용해서 읽기, 쓰기가 가능합니다.
+
+소켓 통신할때 필요한 주요함수는 무엇이 있을까요? 간단히 알아보도록 합시다. 
+
+1. socket(int domain, int type, int protocol)
+
+소켓을 만드는데 바로 이 함수를 사용합니다. 소켓 역시 파일로 다루어지기 때문에 반환값은 파일디스크립터입니다. 만약 소켓을 여는데 실패했다면 -1을 리턴합니다.
+
+2. connect(int fd, struct sockaddr *remote_host, socklen_t addr_length)
+
+원격 호스트(원격 컴퓨터)와 연결하는 함수입니다. 연결된 정보는 remote_host에 저장됩니다. 성공시 0, 오류시 -1을 반환합니다.
+
+3. bind(int fd, struct sockaddr *local_addr, socklen_t addr_length)
+
+소켓을 바인딩합니다. 이렇게 생각하면 됩니다. 지금 fd로 넘겨지는 소켓과 이 프로세스와 묶는다(bind)라고 생각하시면 됩니다. 그래서 해당 프로세스는 소켓을 통해 다른 컴퓨터로부터 연결을 받아들일 수 있습니다.
+
+4. listen(int fd, int backlog_queue_size)
+
+소켓을 통해 들어오는 연결을 듣습니다. backlog_queue_size만큼 연결 요청을 큐에 넣습니다. 성공시 0, 오류시 -1을 반환합니다.
+
+5. accept(int fd, sockaddr *remote_host, socklen_t *addr_length)
+
+어떤 컴퓨터에서 이 컴퓨터로 연결할때 연결을 받아들입니다. 함수 이름이 말해주고 있죠.
+
+연결된 원격 컴퓨터의 정보는 remote_host에 저장됩니다. 오류시에 -1을 반환합니다.
+
+6. send(int fd, void* buffer, size_t n, int flags)
+
+buffer를 소켓 파일 디스크립터인 fd로 전송합니다. 보낸 바이트수를 반환하며 실패시 -1을 반환합니다.
+
+7. recv(int fd, void* buffer, size_t n, int flags)
+
+send함수와 사용법이 거의 비슷합니다. n바이트를 buffer로 읽습니다. 성공시 받은 바이트수를 반환하며 실패시 -1을 반환합니다.
+
+이제 예제를 보며 더 자세한 설명을 하도록 하죠. 다음 예제는 서버 프로그램이 클라이언트 프로그램에서 전송한 메시지를 출력해주는 소스코드입니다. 클라이언트 프로그램은 텔넷을 사용할 것이기 때문에 따로 클라이언트 프로그램 소스코드는 없습니다.
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+
+#define PORT 12346
+#define BUF_SIZE 1024
+int main(void){
+        int socket_fd,accepted_fd;
+        struct sockaddr_in host_addr, client_addr;
+        socklen_t size;
+        int recv_length;
+        char buffer[BUF_SIZE];
+
+        socket_fd=socket(PF_INET,SOCK_STREAM,0);
+
+        host_addr.sin_family=AF_INET;
+        host_addr.sin_port=htons(PORT);
+        host_addr.sin_addr.s_addr=0;
+        memset(&(host_addr.sin_zero),0,8);
+
+        bind(socket_fd,(struct sockaddr *)&host_addr,sizeof(struct sockaddr));
+
+        listen(socket_fd,3);
+
+        while(1){
+                size=sizeof(struct sockaddr_in);
+                accepted_fd=accept(socket_fd,(struct sockaddr *)&client_addr,&size);
+
+                send(accepted_fd,"Connected",10,0);
+                printf("Client Info : IP %s, Port %d\n", inet_ntoa(client_addr.sin_addr),ntohs(client_addr.sin_port));
+
+                recv_length=recv(accepted_fd,&buffer,BUF_SIZE,0);
+                while(recv_length>0){
+                        printf("From Client : %s\n",buffer);
+                        recv_length=recv(accepted_fd,&buffer,BUF_SIZE,0);
+                }
+
+                close(accepted_fd);
+        }
+        return 0;
+}
+
+여기서 포트번호는 12346을 사용한다고 하겠습니다.
+
+socket_fd=socket(PF_INET,SOCK_STREAM,0);
+socket의 첫번째 인자는 프로토콜 체계 PF(Protocol Family)를 지정합니다. PF_INET은 인터넷 IP프로토콜 체계입니다. 사용하는 프로토콜 체계에는 여러가지가 있습니다. IP외에도 1970년대에 개발된 공중 데이터 네트워크에 대한 표준 X.25 외에도 애플토크,XEROX 네트워크 등등 있는데 우리는 IP를 사용할 것이기 때문에 PF_INET만 사용할 것입니다.
+
+두번째 인자는 소켓의 타입입니다. 가장 보편적으로 사용하는 타입은 Stream과 Datagram입니다. SOCK_STREAM은 연결형, SOCK_DGRAM은 비연결형이라고 생각하면 되겠습니다.
+
+세번째 인자는 프로토콜로, 일반적으로 0을 넣어주면 시스템이 자동으로 설정해줍니다.
+
+host_addr.sin_family=AF_INET;
+host_addr.sin_port=htons(PORT);
+host_addr.sin_addr.s_addr=0;
+memset(&(host_addr.sin_zero),0,8);
+
+bind(socket_fd,(struct sockaddr *)&host_addr,sizeof(struct sockaddr));
+
+다음은 바인드할때 구조체를 넘겨야하는데요. 이 프로세스가 사용할 소켓 fd와 컴퓨터의 IP주소, 포트와 묶는 작업이라고 보면 됩니다.
+
+우리는 TCP/IP 상에서의 통신이기 때문에 IPv4용 구조체인 sockaddr_in을 사용합니다.
+
+sin_family에는 IP용 Address Family(AF_INET)을 지정합니다. 
+
+sin_port는 이 프로세스가 사용할 포트번호를 지정합니다.
+
+sin_addr.s_addr에는 주소가 들어가게 되는데요. 0은 현재 컴퓨터의 주소를 자동으로 채우라는 의미입니다. 그것이 아니라면 주소를 직접 지정해주어야합니다.
+
+htons?
+
+sin_port에서 htons는 무슨 함수일까요? 이 함수의 풀 네임은 host-to-network short로 16비트 정수를 호스트 바이트 순서에서 네트워크 바이트 순서로 변환하는 함수입니다.
+
+AF_INET 소켓 주소 구조체에서 사용되는 포트 번호와 IP주소는 빅 엔디언(Big-Endian)이라는 네트워크 바이트 순서를 따릅니다. 이것은 보통 우리가 사용하는 x86의 리틀 엔디언과는 반대의 표기법이죠. 그래서 변환없이 그대로 사용하게 되면 바이트 순서가 달라지게 되어 제대로 동작하지 않습니다.
+
+이제 bind를 호출하는데 두번째 인자를 보세요. (struct sockaddr*)로 형 변환하고 있습니다. host_addr이라는 구조체 변수는 sockaddr_in이라는 구조체입니다.
+
+bind는 TCP/IP뿐만 아니라 X.25, 애플토크 등 여러 프로토콜이 존재하기 때문에 인자로 받아야할 구조체 형이 sockaddr_in뿐만이 아닙니다. 그래서 일반화된 구조체가 필요하게 되는데 그 구조체가 sockaddr입니다.
+
+sockaddr_in은 sockaddr로 형변환할 수 있습니다. 왜냐하면 구조체의 크기가 같기 때문이죠. sockaddr 구조체는 2바이트의 Address Family와 14바이트의 주소를 사용합니다. 반면 sockaddr_in의 IPv4 전용 구조체는 sa_data의 주소를 포트번호, ip주소, 기타 추가 비트를 포함하고 있죠.  우리는 일반화된 sockaddr에 sa_data에 직접 포트번호와 주소를 읽고 쓰기가 상당히 불편합니다.
+
+그래서 더 사용하기 편한 인터넷 전용 구조체를 사용합니다. 형변환에 문제가 없게 크기를 같게 만들어 호환성에 문제가 없습니다.
+
+listen(socket_fd,3);
+
+그 소켓으로 들어오는 연결을 기다립니다. 마지막인자는 백로그 큐의 최대크기입니다.
+
+while(1){
+	size=sizeof(struct sockaddr_in);
+	accepted_fd=accept(socket_fd,(struct sockaddr *)&client_addr,&size);
+
+	send(accepted_fd,"Connected",10,0);
+	printf("Client Info : IP %s, Port %d\n", inet_ntoa(client_addr.sin_addr),ntohs(client_addr.sin_port));
+
+	recv_length=recv(accepted_fd,&buffer,BUF_SIZE,0);
+	while(recv_length>0){
+		printf("From Client : %s\n",buffer);
+		recv_length=recv(accepted_fd,&buffer,BUF_SIZE,0);
+	}
+
+	close(accepted_fd);
+}
+
+accept를 통해서 이제 새롭게 연결된 클라이언트 전용 파일디스크립터를 얻어옵니다. 클라이언트에 대한 정보는 client_addr에 저장됩니다.
+
+연결이 성공돼었다면 send를 통해서 "Connected"라는 문자열을 클라이언트 쪽으로 보냅니다.
+
+그 후 클라이언트의 정보를 출력하지요. 두가지를 출력합니다. IP주소와 Port번호입니다.
+
+inet_ntoa(struct in_addr *network_addr)
+
+네트워크 주소를 숫자사이의 점을 찍는 IP주소로 network to acsii라는 뜻입니다. ip주소가 담긴 in_addr구조체는 32비트의 네트워크 주소를 갖고 있기 때문에 숫자사이에 점을 찍는 형태로 바꾸려면 이 함수를 사용합니다.
+
+ntohs(Network-to-Host Short)
+
+이것 역시 네트워크 바이트 순서가 빅 엔디안이고, 호스트의 바이트 순서가 리틀 엔디안일때 변환해야할때 사용합니다.
+
+그 후에는 계속 recv를 통해 클라이언트에서 입력받은 메시지를 서버에서 그대로 출력해줍니다.
+
+
+
+@ Socket programming
+
+https://www.binarytides.com/socket-programming-c-linux-tutorial/
+
+>Client
+
+#include<stdio.h>
+#include<string.h>	//strlen
+#include<sys/socket.h>
+#include<arpa/inet.h>	//inet_addr
+
+int main(int argc , char *argv[])
+{
+	int socket_desc;
+	struct sockaddr_in server;
+	char *message , server_reply[2000];
+	
+	//Create socket
+	socket_desc = socket(AF_INET , SOCK_STREAM , 0);
+	if (socket_desc == -1)
+	{
+		printf("Could not create socket");
+	}
+		
+	server.sin_addr.s_addr = inet_addr("74.125.235.20");
+	server.sin_family = AF_INET;
+	server.sin_port = htons( 80 );
+
+	//Connect to remote server
+	if (connect(socket_desc , (struct sockaddr *)&server , sizeof(server)) < 0)
+	{
+		puts("connect error");
+		return 1;
+	}
+	
+	puts("Connected\n");
+	
+	//Send some data
+	message = "GET / HTTP/1.1\r\n\r\n";
+	if( send(socket_desc , message , strlen(message) , 0) < 0)
+	{
+		puts("Send failed");
+		return 1;
+	}
+	puts("Data Send\n");
+	
+	//Receive a reply from the server
+	if( recv(socket_desc, server_reply , 2000 , 0) < 0)
+	{
+		puts("recv failed");
+	}
+	puts("Reply received\n");
+	puts(server_reply);
+	
+	close(socket_desc);
+	
+	return 0;
+}
+
+>Server
+#include<stdio.h>
+#include<string.h>	//strlen
+#include<stdlib.h>	//strlen
+#include<sys/socket.h>
+#include<arpa/inet.h>	//inet_addr
+#include<unistd.h>	//write
+
+#include<pthread.h> //for threading , link with lpthread
+
+void *connection_handler(void *);
+
+int main(int argc , char *argv[])
+{
+	int socket_desc , new_socket , c , *new_sock;
+	struct sockaddr_in server , client;
+	char *message;
+	
+	//Create socket
+	socket_desc = socket(AF_INET , SOCK_STREAM , 0);
+	if (socket_desc == -1)
+	{
+		printf("Could not create socket");
+	}
+	
+	//Prepare the sockaddr_in structure
+	server.sin_family = AF_INET;
+	server.sin_addr.s_addr = INADDR_ANY;
+	server.sin_port = htons( 8888 );
+	
+	//Bind
+	if( bind(socket_desc,(struct sockaddr *)&server , sizeof(server)) < 0)
+	{
+		puts("bind failed");
+		return 1;
+	}
+	puts("bind done");
+	
+	//Listen
+	listen(socket_desc , 3);
+	
+	//Accept and incoming connection
+	puts("Waiting for incoming connections...");
+	c = sizeof(struct sockaddr_in);
+	while( (new_socket = accept(socket_desc, (struct sockaddr *)&client, (socklen_t*)&c)) )
+	{
+		puts("Connection accepted");
+		
+		//Reply to the client
+		message = "Hello Client , I have received your connection. And now I will assign a handler for you\n";
+		write(new_socket , message , strlen(message));
+		
+		pthread_t sniffer_thread;
+		new_sock = malloc(1);
+		*new_sock = new_socket;
+		
+		if( pthread_create( &sniffer_thread , NULL ,  connection_handler , (void*) new_sock) < 0)
+		{
+			perror("could not create thread");
+			return 1;
+		}
+		
+		//Now join the thread , so that we dont terminate before the thread
+		//pthread_join( sniffer_thread , NULL);
+		puts("Handler assigned");
+	}
+	
+	if (new_socket<0)
+	{
+		perror("accept failed");
+		return 1;
+	}
+	
+	return 0;
+}
+
+/*
+ * This will handle connection for each client
+ * */
+void *connection_handler(void *socket_desc)
+{
+	//Get the socket descriptor
+	int sock = *(int*)socket_desc;
+	int read_size;
+	char *message , client_message[2000];
+	
+	//Send some messages to the client
+	message = "Greetings! I am your connection handler\n";
+	write(sock , message , strlen(message));
+	
+	message = "Now type something and i shall repeat what you type \n";
+	write(sock , message , strlen(message));
+	
+	//Receive a message from client
+	while( (read_size = recv(sock , client_message , 2000 , 0)) > 0 )
+	{
+		//Send the message back to client
+		write(sock , client_message , strlen(client_message));
+	}
+	
+	if(read_size == 0)
+	{
+		puts("Client disconnected");
+		fflush(stdout);
+	}
+	else if(read_size == -1)
+	{
+		perror("recv failed");
+	}
+		
+	//Free the socket pointer
+	free(socket_desc);
+	
+	return 0;
+}
+
+@ Handle multiple socket connections with select and fd_set on Linux
+https://www.binarytides.com/multiple-socket-connections-fdset-select-linux/
+
+/**
+	Handle multiple socket connections with select and fd_set on Linux
+*/
+ 
+#include <stdio.h>
+#include <string.h>   //strlen
+#include <stdlib.h>
+#include <errno.h>
+#include <unistd.h>   //close
+#include <arpa/inet.h>    //close
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <sys/time.h> //FD_SET, FD_ISSET, FD_ZERO macros
+ 
+#define TRUE   1
+#define FALSE  0
+#define PORT 8888
+
+int main(int argc , char *argv[])
+{
+    int opt = TRUE;
+    int master_socket , addrlen , new_socket , client_socket[30] , max_clients = 30 , activity, i , valread , sd;
+	int max_sd;
+    struct sockaddr_in address;
+     
+    char buffer[1025];  //data buffer of 1K
+     
+    //set of socket descriptors
+    fd_set readfds;
+     
+    //a message
+    char *message = "ECHO Daemon v1.0 \r\n";
+ 
+    //initialise all client_socket[] to 0 so not checked
+    for (i = 0; i < max_clients; i++) 
+    {
+        client_socket[i] = 0;
+    }
+     
+    //create a master socket
+    if( (master_socket = socket(AF_INET , SOCK_STREAM , 0)) == 0) 
+    {
+        perror("socket failed");
+        exit(EXIT_FAILURE);
+    }
+ 
+    //set master socket to allow multiple connections , this is just a good habit, it will work without this
+    if( setsockopt(master_socket, SOL_SOCKET, SO_REUSEADDR, (char *)&opt, sizeof(opt)) < 0 )
+    {
+        perror("setsockopt");
+        exit(EXIT_FAILURE);
+    }
+ 
+    //type of socket created
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = INADDR_ANY;
+    address.sin_port = htons( PORT );
+     
+    //bind the socket to localhost port 8888
+    if (bind(master_socket, (struct sockaddr *)&address, sizeof(address))<0) 
+    {
+        perror("bind failed");
+        exit(EXIT_FAILURE);
+    }
+	printf("Listener on port %d \n", PORT);
+	
+    //try to specify maximum of 3 pending connections for the master socket
+    if (listen(master_socket, 3) < 0)
+    {
+        perror("listen");
+        exit(EXIT_FAILURE);
+    }
+     
+    //accept the incoming connection
+    addrlen = sizeof(address);
+    puts("Waiting for connections ...");
+    
+	while(TRUE) 
+    {
+        //clear the socket set
+        FD_ZERO(&readfds);
+ 
+        //add master socket to set
+        FD_SET(master_socket, &readfds);
+        max_sd = master_socket;
+		
+        //add child sockets to set
+        for ( i = 0 ; i < max_clients ; i++) 
+        {
+            //socket descriptor
+			sd = client_socket[i];
+            
+			//if valid socket descriptor then add to read list
+			if(sd > 0)
+				FD_SET( sd , &readfds);
+            
+            //highest file descriptor number, need it for the select function
+            if(sd > max_sd)
+				max_sd = sd;
+        }
+ 
+        //wait for an activity on one of the sockets , timeout is NULL , so wait indefinitely
+        activity = select( max_sd + 1 , &readfds , NULL , NULL , NULL);
+   
+        if ((activity < 0) && (errno!=EINTR)) 
+        {
+            printf("select error");
+        }
+         
+        //If something happened on the master socket , then its an incoming connection
+        if (FD_ISSET(master_socket, &readfds)) 
+        {
+            if ((new_socket = accept(master_socket, (struct sockaddr *)&address, (socklen_t*)&addrlen))<0)
+            {
+                perror("accept");
+                exit(EXIT_FAILURE);
+            }
+         
+            //inform user of socket number - used in send and receive commands
+            printf("New connection , socket fd is %d , ip is : %s , port : %d \n" , new_socket , inet_ntoa(address.sin_addr) , ntohs(address.sin_port));
+       
+            //send new connection greeting message
+            if( send(new_socket, message, strlen(message), 0) != strlen(message) ) 
+            {
+                perror("send");
+            }
+             
+            puts("Welcome message sent successfully");
+             
+            //add new socket to array of sockets
+            for (i = 0; i < max_clients; i++) 
+            {
+                //if position is empty
+				if( client_socket[i] == 0 )
+                {
+                    client_socket[i] = new_socket;
+                    printf("Adding to list of sockets as %d\n" , i);
+					
+					break;
+                }
+            }
+        }
+         
+        //else its some IO operation on some other socket :)
+        for (i = 0; i < max_clients; i++) 
+        {
+            sd = client_socket[i];
+             
+            if (FD_ISSET( sd , &readfds)) 
+            {
+                //Check if it was for closing , and also read the incoming message
+                if ((valread = read( sd , buffer, 1024)) == 0)
+                {
+                    //Somebody disconnected , get his details and print
+                    getpeername(sd , (struct sockaddr*)&address , (socklen_t*)&addrlen);
+                    printf("Host disconnected , ip %s , port %d \n" , inet_ntoa(address.sin_addr) , ntohs(address.sin_port));
+                     
+                    //Close the socket and mark as 0 in list for reuse
+                    close( sd );
+                    client_socket[i] = 0;
+                }
+                 
+                //Echo back the message that came in
+                else
+                {
+                    //set the string terminating NULL byte on the end of the data read
+                    buffer[valread] = '\0';
+                    send(sd , buffer , strlen(buffer) , 0 );
+                }
+            }
+        }
+    }
+     
+    return 0;
+}
+
+
+-grep: 바이너리 빼고 라인수 grep -InHr
+
+
+
+
+<Transaction level>
+1. 개요
+동시에 여러 트랜잭션이 처리될 때, 트랜잭션끼리 얼마나 서로 고립되어 있는지 나타내는 것
+특정 트랜잭션이 다른 트랜잭션에 변경한 데이터를 볼 수 있도록 허용할지 말지를 결정하는 것
+
+
+
+2. 격리성 관련 동시성 이슈
+가정) 한 트랜잭션 = t1, 다른 트랜잭션 = t2
+
+1. Dirty Read
+t1이 데이터에 접근하여 값을 'A'에서 'B'로 변경 후 아직 커밋하지 않은 상태에서, t2가 해당 데이터를 read하면 'B'를 읽게 됨.
+이 때 t1이 최종 커밋을 하지 않고 종료되면, t2가 가진 데이터가 꼬이게 됨.
+2. Non-Repeatable Read
+t1이 데이터를 Read할 때, t2가 데이터에 접근하여 값을 변경하거나 데이터를 삭제 후 커밋함.
+이후 t1이 해당 데이터를 다시 read하려고 하면 변경 또는 삭제된 데이터를 조회하게 됨.
+3. Phantom Read
+t1 중에 특정 조건으로 데이터를 검색하여 결과를 얻음.
+이때 t2이 접근하여 해당 조건의 데이터 일부를 삭제/추가하면, 종료되지 않은 t1이 다시 해당 조건으로 데이터를 조회할 경우 t2에서 추가/삭제된 데이터가 함께 조회/누락 됨.
+이후 t2가 롤백을 하면 데이터가 꼬이게 됨.
+
+3. 격리수준
+격리성 관련 문제점들을 해결하기 위해 ANSI 표준에서 트랜잭션의 격리성과 동시 처리 성능 사이의 Trade-off를 두고 4단계 격리수준을 나눔.
+
+✅ LV.0 : READ UNCOMMITTED
+한 트랜잭션의 변경된 내용을 COMMIT이나 ROLLBACK과 상관 없이 다른 트랜잭션에서 읽을 수 있는 격리수준
+
+
+
+장점
+데이터베이스나 페이지, 열 등에 잠금을 유지하는 데 드는 간접 비용이 제일 적음
+교착 상태에 빠질 위험이 적어 성능이 빠르고 우수함
+주의
+더티 리드(Dirty Read) 발생 가능성 존재
+데이터 정합성에 문제가 많으므로, 되도록이면 사용하지 않는 것이 이상적
+다음과 같은 경우에만 사용하는 것을 권장
+갱신되지 않을 과거 자료를 열람할 때
+ex) 실험실에서 전달 된 환자의 시험 결과
+몇몇 행이 제대로 조회되지 않아도 무관할 만큼 거대한 양의 데이터를 어림잡아 집계할 때
+트랜잭션 도중에 값을 얻어낼 수 있으므로, 복잡한 stored procedure나 함수가 포함된 디버깅을 할 때 중간 과정을 확인하기 위해 사용하는 경우도 존재
+
+✅ LV.1 : READ COMMITTED
+COMMIT이 완료된 데이터만 조회 가능한 격리수준
+
+
+
+특징
+다른 트랜잭션에서의 변경 사항이 커밋되지 않은 경우, 실제 테이블의 값이 아닌 Undo 영역에 백업된 레코드에서 값을 가져옴
+커밋된 결과만 읽어오므로 Dirty Read가 발생하지 않음
+RDB(관계형 데이터베이스)에서 대부분 기본적으로 사용되는 격리수준
+주의
+Non-repeatable Read 발생 가능성 존재
+잠금이 발생하므로 속도나 성능에 있어서 느릴 수 있음
+트랜잭션 간 고립성을 완전히 보장하지 못함
+→ 각 트랜잭션의 정확도를 생명으로 하는 웹 애플리케이션 구동에는 적합하지 않음
+ex) 은행 계좌 정보 조회
+
+✅ LV.2 : REPEATABLE READ
+트랜잭션이 시작되기 전에 커밋된 내용에 관해서만 조회할 수 있는 격리수준
+
+
+
+특징
+MySQL DBMS에서 기본으로 사용
+자신의 트랜잭션 번호보다 낮은(먼저 일어난) 트랜잭션 번호에서 변경(커밋)된 것만 보게 됨
+모든 InnoDB의 트랜잭션은 순차적으로 증가하는 고유한 트랜잭션 번호를 가짐
+Undo 영역에 백업된 모든 레코드는 변경을 발생시킨 트랜잭션의 번호를 포함함
+Undo 공간에 백업해두고 실제 레코드 값 변경
+백업된 데이터는 불필요하다고 판단되는 시점에 주기적으로 삭제됨
+트랜잭션이 범위 내에서 조회한 데이터 내용이 항상 동일함을 보장
+이미 존재하는 레코드에 대해서만 보장
+주의
+다른 사용자는 트랜잭션 영역에 해당되는 데이터에 대한 수정이 불가능함
+잠금이 적용되는 범위가 넓어져 성능과 속도가 느려짐
+Phantom Read 발생 가능성 존재
+→ MySQL의 InnoDB는 멀티 버전 동시성 제어를 통해 어느정도 극복(next key lock 이용)
+
+✅ LV.3 : SERIALIZABLE
+한 트랜잭션을 다른 트랜잭션으로부터 완전히 분리하는 격리수준
+
+가장 단순하면서도 엄격한 격리수준
+INSERT되는 레코드도 고려하여 격리성 유지
+완벽한 읽기 일관성 모드 제공
+한 트랜잭션이 특정 테이블을 조회할 경우, 다른 트랜잭션은 해당 테이블의 데이터를 추가/변경/삭제할 수 없음
+→ 동시처리 능력이 다른 격리수준보다 떨어지며, 성능저하 발생
+모든 것이 순차적으로 진행되므로 Phantom Read가 발생하지 않음
+데이터베이스에서 거의 사용되지 않음
+
+📊 격리수준 별 동시성 문제 비교
+Isolation Level	Dirty Read	Non-repeatable Read	Phantom Read
+READ UNCOMMITTED	O	O	O
+READ COMMITTED	X	O	O
+REPEATABLE READ	X	X	O
+SERIALIZABLE	X	X	X
+
+
+@ Compiled / Interpreted
+
+https://www.baeldung.com/cs/compiled-vs-interpreted-languages
+
+
+-컴파일러
+	-한번에 바이너리 코드로 만들어내니까 한번만 필요.
+	-컴파일 에러를 잡을 수 있음.
+	-환경마다 빌드 새로해야 함.
+
+-인터프리터
+	-한줄 한줄씩 인터프리터가 해석해 실행. 프로그램 실행할 때마다 필요.
+	-실행 도중 에러를 잡음.
+	-VM 이나 인터프리터가 매개체를 해줘서 머신 종속성 없음.
+
+-JIT 컴파일러
+	전통적인 입장에서 컴퓨터 프로그램을 만드는 방법은 두 가지가 있는데, 인터프리트 방식과 정적 컴파일 방식으로 나눌 수 있다. 이 중 인터프리트 방식은 실행 중 프로그래밍 언어를 읽어가면서 해당 기능에 대응하는 기계어 코드를 실행하며, 반면 정적 컴파일은 실행하기 전에 프로그램 코드를 기계어로 번역한다.
+	JIT 컴파일러는 두 가지의 방식을 혼합한 방식으로 생각할 수 있는데, 실행 시점에서 인터프리트 방식으로 기계어 코드를 생성하면서 그 코드를 캐싱하여, 같은 함수가 여러 번 불릴 때 매번 기계어 코드를 생성하는 것을 방지한다.
+
+
+-자바는?
+	https://www.baeldung.com/java-compiled-interpreted
+	먼저 바이트코드로 컴파일하고 그걸 인터프리터가 돌림.
+	The source code we write in Java is first compiled into bytecode during the build process. The JVM then interprets the generated bytecode for execution. However, the JVM also makes use of a JIT compiler during runtime to improve performances
+
+
+
+
+이번 글에서는 샤딩과 클러스터링, 레플리케이션을 비교해보고 그 차이점을 알아보도록 하겠습니다.
+
+ 
+
+아래 사진은 가장 기본적인 DB 구조 입니다.
+
+ 
+
+
+위 사진은 DB 서버와 디스크 역할을 하는 DB 스토리지가 한 구성으로 되있습니다.
+
+ 
+
+그런데 이 구성과 같이 DB를 한 대만 운영 할 경우에 문제점은 DB 서버가 죽으면 관련된 서비스가 전체가 중단되게 됩니다.
+
+ 
+
+
+이에 대한 가장 간단한 방안으로 DB 클러스터(Cluster) 가 있습니다. 위 사진과 같이 클러스터를 구성하는 것을 클러스터링(Clustering) 이라 합니다.
+
+ 
+
+동일한 DB 서버를 두 대를 묶고 두 DB 서버를 Active-Active 상태로 운영하면, 하나의 DB 서버가 죽더라도 나머지 DB 서버가 살아있기 때문에 정상적으로 서비스가 가능해집니다. 또한 이전에는 하나의 서버가 부담하던 부하를 두 개의 DB가 나눠서 감당하므로 CPU, Memory 자원의 부하도 적어지게 됩니다.
+
+ 
+
+단점으로는 DB 스토리지를 두 DB 서버가 공유하기 때문에 병목이 생길 수가 있다는 점과 이전보다 많은 비용이 투자되어야 한다는 점이 있습니다.
+
+ 
+
+
+그 단점을 보완하기 위한 방안은 두 DB 서버 중 한 대를 Stand-by로 두는 것 입니다. 말 그대로 준비 상태로 두고 Active 상태의 DB 서버에 문제가 생겼을 때 Fail over를 통해 두 서버가 Active와 Stand-by의 상태를 상호 전환함으로써 장애를 대응 할 수 있습니다.
+
+ 
+
+그리고 Active-Active 일 때의 단점이 었던 DB 스토리지 병목 현상이 해결되게 됩니다.
+
+ 
+
+이 아키텍처 또한 단점이 있는데,
+
+Fail over가 이뤄지는 수초~수분 간의 시간 동안에는 영업 손실이 필연적으로 발생하게 된다는 점,
+
+결과적으로 DB 서버 두 대를 구비해야 하기 때문에 비용은 전과 동일하지만 효율은 이전 보다 약 1/2 정도 안 나온다는 점 입니다. 
+
+ 
+
+클러스터링의 설명을 보다 보면 DB 스토리지는 하나만 둬도 되는걸까? 라는 생각이 들 것입니다. 하나 뿐인 DB 스토리지에 문제가 생기면 데이터를 복구할 수 없게 되기 때문입니다.
+
+ 
+
+그래서 나온 개념이 레플리케이션 (Replication) 입니다.
+
+ 
+
+
+사용자는 마스터 DB 서버에 DML(SELECT/INSERT/UPDATE/DELETE) 작업을 하면 Master DB는 그 데이터를 Slave 쪽에 데이터 복제를 합니다.
+
+ 
+
+이를 통해 DB 스토리지가 한 대여서 발생 할 수 있는 데이터 손실을 방지할 수 있습니다.
+
+ 
+
+위 구성의 단점은 Slave인 DB 서버가 놀게 된다는 점 입니다.
+
+ 
+
+
+그래서 Master DB 서버에는 INSERT, UPDATE, DELETE 작업을 하고 Slave DB 서버에는 SELECT를 함으로써 양 DB 서버에 부하를 분산할 수 있습니다. 
+
+ 
+
+다만 아쉬운 점은 여전히 존재하는데, 만약에 테이블에 데이터 자체가 엄청나게 많다고 가정하겠습니다. 그러면 Slave DB 서버를 N 대로 늘려도 원하는 데이터를 테이블로 부터 찾는데 많은 시간이 소요될 것 입니다.
+
+ 
+
+그 때 활용이 가능한 것이 샤딩(Sharding) 입니다.
+
+ 
+
+샤딩은 테이블을 특정 기준으로 나눠서 저장 및 검색하는 것을 말합니다.
+
+ 
+
+샤딩의 핵심은 Data를 어떻게 잘 분산 시켜 저장할 것인지, 그리고 어떻게 잘 읽을 것인지에 대한 결정 입니다.
+
+ 
+
+어떻게 잘 분산 시켜 저장할지에 기준이 되는 것이 Shard Key 입니다.
+
+ 
+
+대표적인 Shard Key 방식은 크게 세 가지가 있습니다..
+
+ 
+
+첫 번째로 Hash Sharding 입니다.
+
+ 
+
+
+샤드의 수 만큼 Hash 함수를 사용 해서 나온 결과에 따라 DB 서버에 저장하는 방식으로 정말 구현이 간단하는 것이 장점 입니다.
+
+ 
+
+단점은 확장성이 낮다는 것으로 DB 서버가 추가 될 경우 해쉬 함수가 변경되어야 하므로 기존에 저장되던 데이터의 정합성이 깨지게 됩니다.
+
+ 
+
+이러한 확장성을 해결하기 위해 나온 것이 Dynamic Sharding 입니다.
+
+
+로케이터 서비스는 테이블 형식의 데이터를 바탕으로 샤드를 결정해서 적절히 저장 하는 방식을 말합니다. 해쉬 샤딩과 달리 단순히 키만 추가해주면 되므로 확장 또한 쉽습니다.
+
+ 
+
+단점으로는 로케이터 서비스가 단일 장애점이 되므로, 로케이터 서비스에 장애가 발생하면 나머지 샤드 또한 문제가 발생하게 됩니다.
+
+ 
+
+세 번째는 Entity Group 입니다.
+
+
+앞서 말씀 드린 두 샤딩 방식은 NoSQL 최적화 되어 있는 반면, 이 방식은 RDB와 잘 어울리는 방식 입니다.
+
+ 
+
+엔티티 그룹은 연관성이 있는 엔티티를 한 샤드에 두는 방식 입니다. 같은 샤드에 있는 데이터를 조회할 때는 효과적이지만, 다른 샤드에 있는 데이터를 함께 조회할 때는 오히려 성능이 떨어지는 단점이 있습니다.
+
+ 
+
+ 
+
+ 
+
+지금까지 클러스터링과 레플리케이션, 샤딩에 대하여 설명 해보았습니다.
+
+ 
+
+각각의 기술의 특성과 장, 단점 그리고 현재 인프라, 아키텍처 환경을 고려하여 적재적소에 맞게 선택하여 도입하는 것이 가장 중요하다고 생각합니다.
+
+
+https://jordy-torvalds.tistory.com/entry/Clustering-vs-Replication-vs-Sharding
+
+
+<C/C++ if 구문과 switch 구문의 효율성>
+https://oojjrs.tistory.com/113
+
+※ 아래 어셈블리 구문들은 Intel 64 bit, Visual Studio 2013 Community 버전에서 컴파일되었습니다.
+
+
+
+switch-case 구문은 C/C++에서 조건문이 상수인 경우에 사용할 수 있는 조건 분기문이다. 조건문에 변수도 사용할 수 있는 if 구문의 특수한 형태라고 할 수 있는데 대개 처음 C/C++을 배울 때 특정 조건에서 switch 구문의 우월함을 같이 접하곤 한다. 정말인지 다음 코드를 보자.
+
+
+
+
+
+
+
+양쪽 모두 n이 3으로 시작하며 1일 때, 2일 때를 거쳐 종료하는 로직이다. 이 코드를 기본 릴리즈 환경으로 빌드하면 대개 속도 최적화가 적용된 어셈블리 코드가 나오는데 먼저 if 구문의 코드부터 살펴보자.
+
+
+
+
+
+
+
+
+
+처음 보는 사람은 약간 복잡해보일 수 있지만 우리가 이미 원래의 코드를 알고 있으므로 더듬더듬 추적해볼 수 있을 것이다. 위 코드를 흐름 그대로 따라간다면 다음과 같다.
+
+
+
+
+
+1. eax 레지스터에 3을 대입한다.
+
+2. eax 레지스터와 1을 비교한다. (=eax 레지스터에서 1을 뺀다)
+
+3. (그 결과값이 0과) 같지 않으므로 0x00BB1026 주소로 점프한다.
+
+4. eax 레지스터와 2를 비교한다. (=eax 레지스터에서 2를 뺀다)
+
+5. (그 결과값이 0과) 같지 않으므로 0x00BB103C 주소로 점프한다.
+
+6. eax 레지스터와 3을 비교한다. (=eax 레지스터에서 3을 뺀다)
+
+7. (그 결과값이 0과) 같으므로 printf("echo 3")를 수행한다.
+
+8. eax 레지스터에 1을 대입한다.
+
+9. 무조건 0x00BB1010 주소로 점프한다.
+
+10. eax 레지스터와 1을 비교한다.
+
+11. 같으므로 printf("echo 1")을 수행한다.
+
+12. eax 레지스터에 2를 대입한다.
+
+13. 무조건 0x00BB1010 주소로 점프한다.
+
+14. eax 레지스터와 1을 비교한다.
+
+15. 같지 않으므로 0x00BB1026 주소로 점프한다.
+
+16. eax 레지스터와 2를 비교한다.
+
+17. 같으므로 printf("echo 2")를 수행한다.
+
+18. eax 레지스터에 4를 대입한다.
+
+19. 무조건 0x00BB1010 주소로 점프한다.
+
+20. eax 레지스터와 1을 비교한다.
+
+21. 같지 않으므로 0x00BB1026 주소로 점프한다.
+
+22. eax 레지스터와 2를 비교한다.
+
+23. 같지 않으므로 0x00BB103C 주소로 점프한다.
+
+24. eax 레지스터와 3을 비교한다.
+
+25. 같지 않으므로 0x00BB1052 주소로 점프한다.
+
+26. 끝.
+
+
+
+점프의 횟수를 잘 봐두고 이제 다음 switch 구문의 코드를 보자.
+
+
+
+
+
+
+
+
+
+위와 같은 방법으로 다시 한 번 추적해보자.
+
+
+
+
+
+1. eax 레지스터에 3을 대입한다.
+
+2. eax 레지스터에서 1을 뺀다. (2가 됨)
+
+3. 그 결과값이 0과 같지 않으므로 점프하지 않는다.
+
+4. eax 레지스터에서 1을 뺀다. (1이 됨)
+
+5. 그 결과값이 0과 같지 않으므로 점프하지 않는다.
+
+6. eax 레지스터에서 1을 뺀다. (0이 됨)
+
+7. 그 결과값이 0과 같으므로 점프하지 않는다.
+
+8. printf("echo 3")을 수행한다.
+
+9. eax 레지스터에 1을 대입한다.
+
+10. 무조건 0x00BB1070 주소로 점프한다.
+
+11. eax 레지스터에서 1을 뺀다. (0이 됨)
+
+12. 그 결과값이 0과 같으므로 0x00BB109B 주소로 점프한다.
+
+13. printf("echo 1")을 수행한다.
+
+14. eax 레지스터에 2를 대입한다.
+
+15. 무조건 0x00BB1070 주소로 점프한다.
+
+16. eax 레지스터에서 1을 뺀다. (1이 됨)
+
+17. 그 결과값이 0과 같지 않으므로 점프하지 않는다.
+
+18. eax 레지스터에서 1을 뺀다. (0이 됨)
+
+19. 그 결과값이 0과 같으므로 0x00BB108A 주소로 점프한다.
+
+20. printf("echo 2")를 수행한다.
+
+21. eax 레지스터에 4를 대입한다.
+
+22. 무조건 0x00BB1070 주소로 점프한다.
+
+23. eax 레지스터에서 1을 뺀다. (3이 됨)
+
+24. 그 결과값이 0과 같지 않으므로 점프하지 않는다.
+
+25. eax 레지스터에서 1을 뺀다. (2가 됨)
+
+26. 그 결과값이 0과 같지 않으므로 점프하지 않는다.
+
+27. eax 레지스터에서 1을 뺀다. (1이 됨)
+
+28. 그 결과값이 0과 같지 않으므로 0x00BB10AC 주소로 점프한다.
+
+29. 끝.
+
+
+
+수행되는 코드는 switch 구문이 조금 더 길어졌지만 점프 명령은 if 구문이 9개인 것에 반해 switch 구문이 6개로 1/3이나 적다. (보통 점프 구문이 많으면 성능 손실이 많아진다) 하지만 이 코드는 우리가 눈으로 보아도 최적화가 가능할 정도로 간단하면서 수행 순서의 예측도 가능한 코드이기 때문에 이견의 여지가 있다.
+그럼 아래와 같은 코드는 어떨까?
+
+
+
+
+
+이 코드들은 입력값에 따라 동작이 달라지므로 컴파일러가 임의로 수행 순서를 추측하여 최적화를 수행할 수 없다. 이 부분의 어셈블리 명령어는 다음과 같이 나오는데,
+
+
+
+
+
+
+
+차분히 비교해보면 알겠지만 두 로직 간에는 거의 차이가 없다. if 구문은 같지 않으면 점프하고, switch 구문은 같으면 점프한다는 차이 뿐이다. 다만 if 구문의 경우는 코드의 수행이 예측 가능하건 말건 비슷한 모양새를 가진 것을 볼 수 있다.
+
+
+결론적으로, 현대의 컴파일러는 일반적인 조건에서 if 구문의 최적화가 switch 구문과 맞먹을 정도로 좋아졌으며, 특정한 조건 하에서의 최적화는 여전히 switch 구문이 좋다는 것으로 요약할 수 있겠다. 그 특정한 조건은 위의 예에서와 같이 현업에서는 쉽게 볼 수 없고 눈으로도 최적화할 수 있는 경우가 많으므로, 이제는 성능을 위해 무조건 switch 구문을 써라! 같은 조언은 하지 않아도 될 것이다. (사실 '이제는' 이라는 말도 어폐가 있을만큼 if 구문의 최적화는 적용된 지 오래되었다)
+
+
+
+
+-----------------------------------------------------------------------------------------
+
+덧 : 글을 저지르고 읽다보니 여전히 이견이 있을 수 있어 내용을 추가한다. (친절함이 상당수 사라져 그림이 없다)
+
+switch문의 경우 case의 개수가 일정 이상 커지면 지금 보는 모양과는 전혀 다른 모양을 갖는데(일명 점프 테이블이라고 한다) 대개 switch문이 if문보다 효율이 좋다고 말하는 근거에 해당한다. 기준이 되는 case의 개수는 컴파일러에 따라 다르다.
+
+if문의 최적화 역시 마찬가지로 switch문처럼 일정 이상 커지면 점프 테이블을 구성해주기도 하는데 이 역시 컴파일러러에 의존적이다. 점프 테이블은 모르오 같은 컴파일러도 있다(안타깝게도 VS 컴파일러가 상당수 포함된다). 위에서는 jne 인스트럭션을 사용했지만 if문을 사용하더라도 switch문처럼 je 인스트럭션을 사용하도록 코드를 작성할 수도 있다(코드 유지보수상 권장하지는 않는다).
+
+이도저도 복잡하고 잘 모르겠고 귀찮고 고민할 시간적 비용이 나오지 않는다면, 그냥 switch를 쓰는 것이 무방하다. 물론 굉장한 구형 컴파일러를 만난다면 switch 구문도 어마어마한 비효율 코드를 발생시키기도 하지만, 나처럼 이런 글까지 써놓고도 컴파일러를 크게 신뢰하지 않는 것도 하나의 방법이라 하겠다.
+
+
+<What are the equivalent directives for forcing a function inline for various compilers? [closed]>
+
+https://stackoverflow.com/questions/27524860/what-are-the-equivalent-directives-for-forcing-a-function-inline-for-various-com
+
+In order to force a function to be inlined, various C++ compiler vendors have provided various non-standard extensions
+
+╔═══════════╦════════════════════════════════╦═══════════════════════════════════════════════════════╗
+║ Compiler  ║           Directive            ║                  Documentation Link                   ║
+╠═══════════╬════════════════════════════════╬═══════════════════════════════════════════════════════╣
+║ VC++      ║ __forceinline                  ║ http://msdn.microsoft.com/en-us/library/z8y1yy88.aspx ║
+╠═══════════╬════════════════════════════════╬═══════════════════════════════════════════════════════╣
+║ gcc/CLANG ║ __attribute__((always_inline)) ║ https://gcc.gnu.org/ml/gcc-help/2007-01/msg00049.html ║
+╠═══════════╬════════════════════════════════╬═══════════════════════════════════════════════════════╣
+║ Solaris   ║ inline __hidden                ║                                                       ║
+╚═══════════╩════════════════════════════════╩═══════════════════════════════════════════════════════╝
+Do we have anything similar for IBM XL C/C++ for AIX, aC++ for HP-UX and IBM zOS XL C/C++. Also for Solaris, the mentioned directive I discovered out by hacking through few open source headers. Can any one provide me a link to the documentation
+
+
+코어 파일 분석: coredumpctl

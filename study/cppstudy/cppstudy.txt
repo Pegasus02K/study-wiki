@@ -1,0 +1,8479 @@
+매개변수(Paramaeter,파라미터)
+
+1
+2
+3
+4
+int sum(int a, int b)
+{
+    return a+b;
+}
+cs
+
+1번 줄의 (int a, int b)는 실제 값이 존재하지 않고 형태를 나타내 줄 뿐 입니다.
+
+이때 (int a, int b)를 매개변수라고 부릅니다.
+
+
+
+
+
+
+
+전달인자(Argument, 아규먼트)
+
+1
+sum(10,20);
+cs
+
+위의 sum함수를 호출하였을때 (10,20)이 변수를 전달인자라고 부릅니다.
+
+이때 전달인자에는 값이 존재하는것을 볼 수 있습니다.
+
+
+<<<<<<C++ 기초 플러스>>>>>>>>
+
+2장. C++ 시작하기
+@기본
+#include <iostream>
+using namespace std;
+
+int main()
+{
+	int i;
+	cout << "hello world, number?:" ;
+	cin >> i;
+	cout << "Yes, " << i << endl;
+	return 0;
+}
+
+@Standard I/O
+stdout: std::cout
+stderr: std::cerr, std::clog(buffering 사용)
+stdin: std::cin
+
+
+3장. 데이터 처리
+
+@일반적으로 변수 이름을 지을때 C는 단어 구분을 _로(ex: my_name), Pascal은 대소문자로.(ex: myEyeTooth)
+
+@limit 상수 헤더: <climit>
+
+@C++ boolean 타입: bool : true, false;
+
+@C++에서는 상수 선언을 #define보다 const를 이용해서 한다. 이는 type을 명확히 할 수 있고, 범위 지정이 가능하며 복잡한 data type에도 가능하기 때문.
+
+@고정 소수점 출력형식
+
+cout.setf(ios_base::fixed, ios_base::floatfield);
+cout << 10.0 / 3.0;
+
+
+4장. 복합 데이터형
+
+@C++에서 배열은 복합 데이터형(Compound type)이다.
+
+@행단위 문자열 입력 getline: 개행을 만나면 입력 종료하고 개행을 버림
+char str[40];
+cin.getline(str, 20);
+
+@행단위 문자열 입력 get: 개행을 만나면 입력 종료하고 개행을 남김
+cin.get(str, 20);
+cin.get();
+cin.get(str2, 20);
+
+=
+
+cin.get(str, 20).get();
+cin.get(str2, 20);
+
+원소가 없거나 원소 하나만 갖는 get도 가능하다.
+
+cin.get(ch);
+ch = cin.get();
+
+@숫자도 마찬가지.
+int numval;
+
+(cin >> numval).get();
+cin.getline(str, 20);
+
+@입력을 읽는데 실패하면(빈 행, 다른 데이터 타입 등) failbit 설정. 리셋을 위해 
+cin.clear();
+
+필요.
+
+@string: std::string, <string> 필요.
+-배열 접근 가능.
+-+ 연산 가능.
+-size()를 통해 길이 확인.
+string str;
+int len = str.size();
+
+-행단위 string 입력은 다음을 이용한다.
+getline(cin, str);
+
+-다음의 경우 단어단위로 받는다.
+cin >> str;
+
+@구조체: C++는 typedef가 따로 필요없다.
+
+struct inflatable
+{
+	char name[20];
+	float volume;
+	double price;
+};
+
+inflatable hat;
+
+@열거체(enum): 기본적으로 int 의 enum 대입이나 enum 의 산술연산은 불가능하다. 캐스팅은 가능하다.
+ex)
+enum specturm { red = 1, orange = 2, yellow, green, blue, violet, indigo, ultraviolet };
+spectrum bend = spectrum(3);
+
+-열거자들이 같은 값을 가질 수 있다.
+
+@Pointer: C++에서 pointer는 compound type이다.
+ex)
+int * p1;  => int *는 int 를 가리키는 포인터.
+
+-포인터는 정수지만 casting 없이 int 값을 포인터에 대입할 수 없다.
+ex)
+int * pt = (int *)0xB800000;
+
+@ new , delete
+ex)
+int * pt = new int;
+delete pt;
+
+int * parr = new int[10];
+delete [] parr;
+
+-정적배열은 sizeof 시 전체 배열의 크기가 나오지만 동적배열은 sizeof 를 해도 포인터 하나의 크기만큼만 나타난다.
+
+-cout을 이용해 char *의 주소를 보기 위해선 casting이 필요하다.
+
+char animal[20] = "bear";
+char * ps = animal;
+
+cout << (int *) ps;
+
+
+5장. 루프와 관계 표현식
+
+@cout에서 1, 0을 true, false 로 출력:
+cout.setf(ios_base::boolalpha);
+
+@ for loop의 C, C++ 차이
+
+-C 형식:
+for (expression; expression; expression)
+	statement;
+
+-C++ 형식:
+for (for-init-statement condition; expression)
+	statement;
+
+for (int i = 0; i < 10; i++)
+	statement;
+가 가능한건 이때문.
+
+-배열 원소의 개수는 const 로 정의하자
+ex)
+const int ArSize = 16;
+double factorial[ArSize];
+
+@EOF를 이용한 문자열 입력: cin은 EOF를 만나면 eofbit와 failbit를 1로 설정한다.
+
+cin.eof(); => eofbit가 1이면 true, 아니면 false
+cin.fail(); => eofbit나 failbit가 1이면 true, 아니면 false
+
+입력을 재개하려면
+
+cin.clear();
+
+-문자열 입력을 위한 loop: cin은 입력 결과에 따라 true 또는 false 를 return 하는 멤버 함수를 가지고 자동 호출한다.
+
+cin.get(ch);
+// while (!cin.fail)
+while (cin) => 검사 범위가 좀 더 넓다.
+{
+	cout << ch;
+	count++;
+	cin.get(ch);
+}
+
+while (cin.get(ch))
+{}
+
+
+-getchar() 는 cin.get(), putchar()는 cout.put()에 대응된다.
+ex)
+char ch;
+
+-EOF(=-1)를 이용한 검사도 가능하다.
+
+while ((ch = cin.get()) != EOF)
+{
+	cout.put(ch);
+	++count;
+}
+cout.put(ch);
+
+
+6장. 분기 명령문과 논리 연산자
+
+@ if (0 == a) 같은 방식을 쓰는것도 보기엔 나쁘지만 if (a = 0) 과 같은 오류를 방지하기 위해서는 좋다. 어지간한 컴파일러에서는 경고를 주긴 한다.
+
+@문자 처리 관련 함수 라이브러리 : <cctype>
+
+char ch;
+isalnum(ch);
+
+-isalnum, isalpha, isblank, iscntrl, isdigit, isgraph, islower, isprint, ispunct, isspace, isupper, isxdigit (=> 0~9,a~f,A~F), tolower, toupper
+
+@ cin 관련 오류 처리
+ex) 다음과 같은 코드에서 n에 int가 아닌 값을 입력할 경우
+int n; 
+cin > n;
+
+-n은 변하지 않으며 입력된 값은 입력 큐에 유지된다.
+-cin에 오류 플래그가 설정되며 cin의 bool 값이 false 가 된다. 따라서 입력을 계속하려면 clear()가 필요하다.
+
+=>
+ex)
+const int Max = 5;
+
+int numarr[Max];
+
+for (int i = 0; i < Max; i++)
+{
+	while (!(cin >> numarr[i]))
+	{
+		cin.clear();
+		while (cin.get() != '\n')
+			continue;
+	}
+}
+
+@파일 출력 기본
+
+#include <iostream>
+#include <fstream>
+using namespace std;
+
+int main()
+{
+	ofstream outFile;
+	outFile.open("tstinfo.txt");
+	
+	outFile << fixed;
+	outFile.precision(2);
+	outFile.setf(ios_base::showpoint);
+	outFile << "File write test" << endl;
+	outFile.close();
+	
+	return 0;
+}
+
+-기본적으로 ofstream의 open 메서드는 존재하는 파일을 덮어쓴다.
+
+@파일 입력 기본
+
+-기본적인 open 확인 코드는 is_open을 사용해 다음과 같다.
+
+inFile.open("tstfile.txt");
+if (!inFile.is_open())
+{
+	exit(EXIT_FAILURE);
+}
+
+#include <iostream>
+#include <fstream>
+#include <cstdlib> // exit()
+using namespace std;
+
+const int SIZE = 60;
+
+int main()
+{
+	char filename[SIZE];
+	ifstream inFile;
+	
+	cin.getline(filename, SIZE);
+	inFile.open(filename);
+	if (!inFile.is_open())
+	{
+		cout << "File open failed" << endl;
+		exit(EXIT_FAILURE);
+	}
+	double value;
+	double sum = 0.0;
+	int count;
+	
+	for (count = 0; (inFile >> value).good(); count++) // (inFile >> value).good()는 inFile >> value랑 같다. 자동 bool 변환
+		sum += value;
+	if (inFile.eof())
+		cout << "EOF reached" << endl;
+	else if (inFile.fail())
+		cout << "Invalid data encountered" << endl;
+	else
+		cout << "Unknown error" << endl;
+	
+	if (count == 0)
+		cout << "No data" << endl;
+	else
+		cout << count << " data sum : " << sum << endl;
+	inFile.close();
+	return 0;
+}
+
+ex)
+#include <iostream>
+#include <fstream>
+#include <cstdlib> // exit()
+using namespace std;
+
+const int SIZE = 60;
+
+int main()
+{
+	char filename[SIZE];
+	ifstream inFile;
+	ofstream outFile;
+
+	cin.getline(filename, SIZE);
+
+	outFile.open(filename);
+	outFile << "10.0 12.0 13.0" << endl;
+	outFile.close();
+
+	inFile.open(filename);
+	if (!inFile.is_open())
+	{
+		cout << "File open failed" << endl;
+		exit(EXIT_FAILURE);
+	}
+	double value;
+	double sum = 0.0;
+	int count;
+
+	for (count = 0; inFile >> value; count++)
+		sum += value;
+	if (inFile.eof())
+		cout << "EOF reached" << endl;
+	else if (inFile.fail())
+		cout << "Invalid data encountered" << endl;
+	else
+		cout << "Unknown error" << endl;
+
+	if (count == 0)
+		cout << "No data" << endl;
+	else
+		cout << count << " data sum : " << sum << endl;
+	inFile.close();
+	return 0;
+}
+
+
+7장. 함수 - C++의 프로그래밍 모듈
+
+@C++에서 함수 prototype 정의는 필수다.
+
+@C++ 함수 정의에서
+ex)
+void say_hi(); // 전달인자가 없다. void say_hi(void)와 같다.
+void say_bye(...); // 전달인자를 확인하지 안는다. printf()와 같다.
+
+@배열을 파라미터로 받는 함수
+
+-함수에 배열을 전달하는 것은 다음과 같이 하면 된다. 
+
+int sum_arr(int arr[], int n);
+
+int cookies[8] = {1,2,4,8,16,32,64,128};
+
+cout << sizeof(cookies) << endl; // 32 - 배열의 크기
+sum_arr(arr, 8);
+
+int sum_arr(int arr[], int n)
+{
+	...
+	cout << sizeof(arr) << endl; // 4 - 포인터의 크기
+	...
+}
+
+-int arr[]은 int * arr과 같다. 즉 포인터를 전달하기 때문에 함수에서 배열에 접근해 수정하면 원본을 수정하는 것과 같다.
+
+-원본을 보호하기 위해서는 const 를 사용하자.
+ex)
+void show_array(const int arr[], int n);
+
+-다음과 같이 배열의 범위를 파라미터로 이용할 수도 있다.
+
+sum = sum_arr(cookies, cookies + ArSize);
+
+int sum_arr(const int * begin, const int * end)
+{
+	const int *pt;
+	int total = 0;
+	
+	for (pt = begin; pt != end; pt++)
+		total += *pt;
+	return total;
+}
+
+@포인터와 const
+
+-상수를 지시하는 포인터: 지시 대상이 실제로 const 인지 여부는 상관없다. 포인터를 통한 접근에서만 상수처럼 동작한다.
+
+int age = 28;
+const int * pt = &age;
+
+-이 경우 포인터가 가리키는 값 자체를 바꿀 수는 있다.
+int age2 = 30;
+pt = &age2; // 가능. 
+
+*pt += 1; => 오류
+
+const float g_earth = 9.8;
+const float * pe = g_earth;
+
+-일반적인 경우 상수를 일반 포인터에 대입할 수 없다.
+
+const float g_moon = 1.63;
+float * pm = &gmoon; => 오류
+
+-포인터 값을 바꿀 수 없게 하는 상수 선언
+
+int sloth = 3;
+const int * ps = &sloth;				// const int를 지시하는 포인터
+int * const finger = &sloth;			// int를 지시하는 const 포인터
+*sloth++; // 가능
+const int * const stick = &sloth;		// const int를 지시하는 const 포인터
+
+
+@함수에 2차원 배열 전달
+ex) ar2는 4개의 int 멤버를 가진 배열을 지시하는 포인터다.
+int sum(int ar2[][4], int size);
+
+
+@함수와 구조체
+*기본적으로 C에선 포인터 전달 외에 구조체 전달을 허용하지 않았음.
+
+
+@함수 포인터
+-형태:
+double square(double x);
+double (*pf)(double) = square;
+
+-일반적으론
+(*pf)(x);
+와 같이 호출하나, C++에선 
+pf(x);
+도 허용함.
+
+-함수 포인터의 배열은
+double (*pf[3])(double, double);
+같은 형태로 선언
+
+
+8장. 함수의 활용
+
+@inline 함수
+-형태:
+inline double square(double x) { return x*x; }
+-C의 macro가 그냥 문자를 대체하는거라면 이건 실제로 함수 대체. Call by value를 선택 가능함.
+-사실상 C++에서 macro를 대체함.
+*C에서도 C99에서 지원하게 됨.
+
+
+@참조 변수
+int i = 10, j = 20;
+int & ri = i; // 선언과 동시에 초기화.
+ri = j; // ri, 즉 i에 j를 대입하는 것. 참조 대상을 바꿀 수는 없다.
+
+-const ptr과 비슷함.
+int * const pi = &i;
+
+-상수 참조일 경우 data type이 맞지 않거나, 표현식의 경우 임시 변수를 생성해 참조함.
+
+ex)
+double refcube(const double & ra) { return ra * ra * ra; }
+
+double side = 1\3.0;
+long edge = 5L;
+refcube(edge);
+refcube(7.0);
+refcube(side + 10);
+
+모두 임시변수 참조.
+
+@구조체 참조
+
+-구조체를 리턴할 때는 참조를 리턴하는 것이 효율적이다. 이 경우 원래 전달받은 구조체를 직접 리턴할 수 있고, 그렇지 않으면 전달한 구조체의 복사본이 리턴된다.
+
+const sysop & use(sysop & sysopref)
+{
+	sysopref.used++;
+	return sysopref;
+}
+
+sysop looper = { "Rick", "I'm a guy", 0};
+cout << use(looper).used << endl;444
+
+-이때 절대로 지역변수를 리턴하지 않도록 주의한다.
+
+-const 를 붙일 경우 리턴된 값을 직접 사용할 수 없다. const 가 없으면 예를들어 다음이 가능하다.
+
+use(looper).used = 10;
+
+sysop newgal = {"Polly", "hacker", 0}'
+use(looper) = newgal;
+
+
+@클래스 객체 참조
+
+-포맷 플래그 보존 및 상속
+
+void file_it(ostream & os, double fo, const double fe[], int n)
+{
+	ios_base::fmtflags initial;
+	initial = os.setf(ios_base::fixed);
+	os.precision(0);
+	os << "대물렌즈 초점거리: " << fo << " mm\n";
+	os.sef(ios::showpoint);
+	os.precision(1);
+	os.width(17);
+	os << "대안렌즈 초점거리: ";
+	os.width(15);
+	os << "확대배율" << endl;
+	for (int i = 0; i < n; i++)
+	{
+		os.width(17);
+		os << fe[i];
+		os.width(15);
+		os << int (fo/fe[i] + 0.5) << endl;
+	}
+	os.setf(initial);
+}
+
+ofstream fout;
+
+fout.open("tst.txt");
+if (!fout.is_open())
+{
+	cout << "error" << endl;
+	exit(EXIT_FAILURE);
+}
+file_it(fout, objective, eps, LIMIT);
+file_it(cout, objective, eps, LIMIT);
+
+
+@전달인자의 선택.
+
+(1)데이터를 변경하지 않는 경우
+-데이터 객체가 기본 데이터형이나 작은 구조체라면 값으로 전달한다.
+-데이터 객체가 배열이면 const 포인터를 사용한다.
+-데이터 객체가 큰 구조체면 const 포인터나 const 참조를 사용한다.
+-데이터 객체가 클래스라면 const 참조를 사용한다.
+
+(2)데이터를 변경하는 경우
+-데이터 객체가 기본 데이터형이면 포인터를 사용한다.
+-데이터 객체가 배열이면 포인터를 사용한다.
+-데이터 객체가 구조체면 참조 또는 포인터를 사용한다.
+-데이터 객체가 클래스 객체면 참조를 사용한다.
+
+
+@디펄트 전달인자
+
+프로토타입을 정의할 때 다음과 같이 사용한다. 
+
+char * left(const char * str, int n = 1);
+
+char * left(const char * str, int n)
+{
+	if (n < 0)
+		n = 0;
+	char * p = new char[n + 1];
+	int i;
+	for (i = 0; i < n && str[i]; i++)
+		p[i] = str[i];
+	while (i <= n)
+		p[i++] = 0;
+	return p;
+}
+
+left(str);
+
+이때 디펄트 전달인자는 오른쪽에서 왼쪽으로 첨가한다.
+
+int harpo(int n, int m = 4, int j = 5);
+int groucho(int k = 1, int m = 2, int n = 3);
+int chico(int n, int m = 6, int j); => 불가능
+
+
+@함수 오버로딩 (polymorphism)
+-서로 다른 여러개의 함수가 하나의 이름을 공유하는 것.
+-함수 전달인자 리스트(=함수 시그내쳐)를 통해 어떤 함수를 부를지 선택한다. 이때 하나의 데이터형과 그 데이터형에 대한 참조는 같은 경우로 취급한다.
+-하나의 데이터형과 그 데이터형의 const 는 서로 다른 형태로 취급한다.
+
+ex)
+
+char * left(const char * str, int n = 1);
+unsigned long left(unsigned long num, unsigned ct);
+
+char * left(const char * str, int n)
+{
+	if (n < 0)
+		n = 0;
+	char * p = new char[n + 1];
+	int i;
+	for (i = 0; i < n && str[i]; i++)
+		p[i] = str[i];
+	while (i <= n)
+		p[i++] = 0;
+	return p;
+}
+
+unsigned long left(unsigned long num, unsigned ct)
+{
+	unsigned digits = 1;
+	unsigned long n = num;
+	if (ct == 0 || num == 0)
+		return 0;
+	while (n /= 10)
+		digits++;
+	if digits > ct)
+	{
+		ct = digits - ct;
+		while (ct--)
+			num /= 0;
+		return num;
+	}
+	else
+		return num;
+}
+
+-함수 오버로딩은 기본적으로 같은 작업을 수행하는 함수들을 묶는데 사용하는게 좋다.
+-오버로딩을 시도하기 전에 디펄트 전달인자로 해결 가능한지를 먼저 고려한다.
+
+@함수 템플릿
+-Generic type
+-Generic programming
+-매개변수화 데이터형(parameterized type)
+-실제로는 사용되는 타입에 따른 버전이 모두 복사되서 들어가기 때문에 공간 절약 측면의 이점은 없고, 코드 관리적인 측면의 이점이 있다.
+
+ex)
+template <typename T>
+void Swap(T &a, T &b);
+
+template <typename T>
+void Swap(T &a, T &b, int n);
+
+...
+
+template <typename T>
+void Swap(T &a, T &b)
+{
+	T temp;
+	temp = a;
+	a = b;
+	b = temp;
+}
+
+template <typename T>
+void Swap(T &a, T &b, int n)
+{
+	T temp;
+	for (int i = 0; i < n; i++)
+	{
+		temp = a[i];
+		a[i] = b[i];
+		b[i] = temp;
+	}
+}
+
+@명시적 특수화(explicit specialization)
+
+-컴파일러가 함수 호출에 정확히 대응하는 특수화된 정의를 발견했을 때 템플릿을 찾지 않고 해당 정의를 사용하도록 하는 방법.
+
+-함수 이름이 주어졌을 때 사용자는 템플릿이 아닌 함수, 템플릿 함수, 명시적 특수화 템플릿 함수를 가질 수 있으며 이들에 대한 오버로딩 버전도 가질 수 있다.
+
+-명시적 특수화를 하기 위한 원형과 정의 앞에 template <>를 붙이고 그 특수형의 이름을 서술한다.
+
+-특수화는 템플릿을 무시하고, 템플릿이 아닌 함수는 특수화와 템플릿 둘 다를 무시한다.
+
+ex)
+
+struct job
+{
+	char name[40];
+	double salary;
+	int floor;
+}
+
+void Swap(job &a, job &b); // 일반 함수 원형
+
+template <typename T>
+void Swap(T &a, T &b); // 템플릿 원형
+
+template <> void Swap<job>(job &, job &); // job형을 위한 명시적 특수화
+// template <> void Swap(job &, job &); 도 가능
+
+int main()
+{
+	...
+	job sue = {"Susan", 73000.60, 7};
+	job sidney = {"Sidney", 78060.72,, 9};
+	
+	Swap(sue, sidney); // 특수화 버전을 사용함
+}
+
+template <typename T>
+void Swap(T &a, T &b)
+{
+	T temp;
+	temp = a;
+	a = b;
+	b = temp;
+}
+
+template <> Swap<job>(job &j1, job &j2)
+{
+	double t1; int t2;
+	t1 = j1.salary;
+	j1.salary = j2.salary;
+	j2.salary = t1;
+	t2 = j1.floor;
+	j1.floor = j2.floor;
+	j2.floor = f2;
+}
+
+
+@구체화와 특수화
+
+-함수 템플릿을 넣는다고 함수 정의가 저절로 생성되는 것은 아니며 단순히 함수 생성 계획을 세운다고 이해하면 된다.
+
+-특정 데이터형에 맞는 함수 정의를 생성하기 위해 템플릿을 사용할 때, 그 결과를 템플릿의 구체화(instantiation)라 한다.
+
+-템플릿 정의를 보고 타입에 따라 해당 함수를 정의하는 것을 암시적 구체화(implicit instantiation)라 한다.
+ex) 앞선 예제의 Swap을 int 에 대해 사용할 때 - int 타입에 맞는 Swap을 만들 필요가 있다는 것을 컴파일러가 암시적으로 인식하도록 하므로.
+
+-명시적 구체화(explicit instantiation): Swap<int>와 같은 특정 구체화를 생성하도록 직접적으로 지시하는 방식
+ex) template void Swap<int>(int, int);
+
+-명시적 특수화와는 다르며, 하나의 프로그래밍 단위에서 동일한 데이터형에 대해 명시적 구체화와 명시적 특수화를 함께 사용해선 안된다.
+ex) template <> void Swap<int>(int, int); // 또는 template <> void Swap(int, int);
+
+-암시적 구체화, 명시적 구체화, 명시적 특수화를 모두 합쳐 특수화(specialization)라 한다. 셋 다 일반화 서술을 나타내는 함수 정의가 아니라, 구체적인 데이터형을 사용하는 함수 정의를 나타낸다는 공통점이 있다.
+
+@정확한 대응과 최선의 대응, 사소한 변환(trivial conversion)
+
+변환 전 실제 전달인자 <-> 변환 후 형식 매개변수
+
+Type <-> Type &
+Type & <-> Type
+Type[] <-> * Type
+Type (argument-list) <-> Type (*)(argument-list)
+Type <-> const Type
+Type <-> volatile Type
+Type * <-> const Type *
+Type * <-> volatile Type *
+
+@부분순서화 규칙(Partial ordering rule): 가장 특수화된 템플릿을 찾아내는 규칙
+
+
+9. 메모리 모델과 이름 공간
+
+@파일 분할
+
+일반적으로 다음과 같이 분할한다.
+
+-구조체 선언과 그 구조체를 사용하는 함수들의 원형이 들어있는 헤더 파일
+-그 구조체에 관련된 함수들의 코드가 들어있는 원시 코드 파일
+-그 구조체에 관련된 함수들을 호출하는 코드가 들어있는 원시 코드 파일
+
+@헤더 정의
+
+-일반적으로 다음과 같은 것을 포함시킨다.
+	함수 원형
+	#define, const 정의 기호 상수
+	구조체 선언
+	클래스 선언
+	템플릿 선언
+	인라인 함수
+
+-<>: 표준 헤더. 호스트 시스템의 파일 시스템 영역에서 검색
+-"": 현재 작업 디렉토리나 원시 코드 디렉토리에서 검색
+
+-헤더가 중복 포함되는 문제를 피하기 위해 다음과 같은 방식을 사용한다.
+
+// coordin.h
+#ifndef COORDIN_H_
+#define COORDIN_H_
+
+struct polar
+{
+	double distance;
+	double rect;
+}
+...
+
+#endif
+
+
+@번역 단위
+-한번에 컴파일 되는 단위.
+
+
+@기억 존속 시간
+
+(1)자동 기억 존속 시간(automatic storage duration): 함수 매개변수를 포함해 함수 정의 안에 선언된 변수. 프로그램 실행이 해당 함수나 블록을 떠날 때 해제됨. 2종류.
+
+(2)정적 기억 존속 시간(static storage duration): 함수 정의의 바깥, 또는 static 을 이용해 정의된 변수. 프로그램이 실행되는 전체 시간동안 존속. 3종류.
+
+(3)동적 기억 존속 시간(dynamic stroage duration): new 로 할당된 메모리는 delete 로 해제되거나 프로그램 종료까지 존속. 이 공간을 자유 공간(free storage)이라 함.
+
+
+@사용 범위(scope)와 링크
+
+-linkage: 서로 다른 번역 단위들이 이름을 공유하는 것.
+
+-external linkage를 가진 이름은 여러 파일들이 공유할 수 있다.
+
+-internal linkage를 가진 이름은 한 파일 안에 있는 함수들만 공유할 수 있다.
+
+-자동 변수는 공유되지 않으므로 링크를 갖지 않는다.
+
+-지역 사용 범위(local scope): = block scope. 그 변수를 정의한 블록{} 안에서만 유효하다.
+
+-전역 사용 범위(global scope): = file scope. 정의된 지점부터 그 아래 있는 파일 전체에 대해 유효하다.
+
+
+@자동 변수
+
+-함수 매개변수와 함수 안에서 선언된 변수는 자동 기억 존속 시간을 가진다. 지역 사용범위를 가지며 링크는 없다.
+
+-변수의 이름이 같을 경우 블록 안쪽에 정의된 변수는 바깥쪽에 정의된 변수를 가린다.
+
+-이런 변수들을 명시적으로 표시하기 위해 auto 키워드를 붙일 수 있다.
+ex)
+int froob(int n)
+{
+	auto float ford;
+	...
+}
+
+@레지스터 변수
+
+-자동 변수의 한 형태로 스택 대신 레지스터를 이용하라고 요청하는 키워드지만 컴파일러가 반드시 그렇게 처리하지는 않는다.
+
+-레지스터 변수는 메모리 주소를 갖지 않기 때문에 포인터를 사용할 수 없다.
+ex)
+void gromb(int *);
+
+register int count_fast;
+gromb(&count_fast); => 오류
+
+
+@정적 변수
+
+-정적 변수, 배열, 구조체 모두 명시적으로 초기화하지 않을 경우 컴파일러에서 0 으로 초기화함.
+
+-정적 변수의 초기화에는 상수 표현식만 사용 가능: 리터럴 상수, const, enum 상수, sizeof
+
+-세가지 타입
+
+	(1)외부 링크를 가지는 정적 변수: 어떤 블록에도 속하지 않는 완전한 바깥에 선언.
+
+	(2)내부 링크를 가지는 정적 변수: 어떤 블록에도 속하지 않는 바깥에서 선언하되 static 을 붙인다.
+
+	(3)링크가 없는 정적 변수: 블록 안에서 static 을 붙여서 선언한다.
+ex)
+
+int global = 1000; // 정적, 외부 링크
+static int one_fine = 50; // 정적, 내부 링크
+
+int main()
+{
+	...
+}
+
+void func1(int n)
+{
+	static int count = 0; // 정적, 링크 없음
+	...
+}
+
+
+@정적 기억 존속 시간, 외부 링크(외부 변수): 외부 링크를 가지는 변수로 반드시 정적 기억 존속 시간과 파일 사용범위를 가지며, 지역 변수와 대비되는 의미에서 전역 변수라고 함.
+
+-일반적으로 외부 변수와 같은 이름의 자동 변수가 정의되면 해당 변수가 사용됨.
+
+-정의 자체는 하나의 파일에서만 가능하며 다른 파일에서 사용하려면 외부변수를 명시적으로 재선언하기 위해 extern 을 사용. 이때 새롭게 변수를 초기화할 수 없음. (초기화(initializtion)의 의미는 기억 공간이 할당되는 순간에 값을 대입하는 것)
+ex)
+
+//file1.cpp
+int errors = 10;
+int main()
+{
+}
+
+//file2.cpp
+int errors; //불가능
+int main()
+
+
+-같은 이름의 전역 변수와 지역 변수가 공존할 때 사용범위 결정 연산자(scope resolution operator) ::를 통해서 이를 구분함.
+
+-전역 변수는 일반적으로 const 와 함께 쓰여서 상수 데이터를 나타낼 때 유용함. 
+
+ex)
+double warming = 0.3;
+
+void update(double dt)
+{
+	extern double warming; // 전역변수의 선택적 재선언. 이게 없이도 제대로 동작한다. 참조 선언(referencing declaration) = 선언(declaration)
+	warming += dt;
+	cout << warming << endl;
+}
+
+void local()
+{
+	double warming = 0.8; // 지역변수 선언 => 정의 선언(defining declaration) = 정의(definition)
+	cout << "global warming: " << ::warming << endl; // 전역변수 사용
+	cout << "local warming : " << warming << endl;
+}
+
+@정적 기억 존속 시간, 내부 링크: 파일 사용 범위를 가진 변수에 static 을 붙여서 그 파일 안에서만 사용할 수 있도록 제한함.
+** C++에서는 namespace 가 더욱 일반적
+
+ex)
+//twofile1.cpp
+int tom = 3;
+int dick = 30;
+static int harry = 300;
+
+int main()
+{
+	using namespace std;
+	cout << "Tom: " << tom << " Dick: " << dick << " Harry : " << harry << endl;
+	remote_access();
+}
+
+//twofile2.cpp
+extern int tom;
+static int dick = 10;
+int harry = 200;
+
+void remote_access()
+{
+	using namespace std;
+	cout << "Tom: " << tom << " Dick: " << dick << " Harry : " << harry << endl;
+}
+
+
+@정적 기억 존속 시간, 링크 없음: 블록 안에 정의되는 지역 변수에 static 을 붙임.
+-프로그램이 시작할 때 한번만 초기화되며 이후 함수 호출에서는 다시 초기화되지 않음.
+-블록이 활성화되지 않을 때도 변수 자체는 살아있음.
+ex)
+
+void strcount(const char * str)
+{
+	using namespace std;
+	static int total = 0;
+	int count = 0;
+	while (*str++)
+		count++;
+	total += count;
+	cout << "문자열 " << str << "의 길이는 " << count << endl;
+	cout << "지금까지 처리한 문자수는 총 " << total << endl;
+}
+
+
+@ 제한자:, cv-제한자
+
+1)기억 공간 제한자(storage class specifier)
+-auto
+-register
+-static: 파일 사용 범위에서 내부 링크 표현, 지역 선언에서 정적 기억 존속 시간 표현
+-extern
+-mutable: 특정 구조체/클래스가 const 로 선언되어 있어도 그 멤버를 변경할 수 있다.
+ex)
+struct data
+{
+	char name[30];
+	mutable int accesses;
+};
+
+...
+const data veep = {"Kim", 0};
+strcpy(veep.Kim, "Koe"); => 오류
+veep.accesses++; 허용
+
+2)cv-제한자
+-const: 메모리가 한번 초기화되면 더이상 변경할 수 없다.
+
+** C++에서 const 전역 변수는 기본적으로 내부 링크를 갖는다.
+ex)
+const int fingers = 10; // static const int fingers = 10;과 같다
+
+이는 const 전역 변수를 헤더에 넣었을 때 그 헤더를 포함한 모든 파일이 const 변수를 초기화하면서 생기는 오류를 방지하기 위해서이다. (원래 정의한 한곳을 제외하면 나머지는 extern 으로 참조하므로)
+
+직접적으로 외부 링크를 갖도록 하기 위해선 다음과 같이 선언한다.
+ex)
+extern const states = 50;
+
+-volatile: 프로그램 코드에서 변경하지 않더라도 그 메모리 위치의 값이 변경될 수 있다. (ex: 직렬 포트를 통해 들어오는 하드웨어 장치를 지시하는 포인터) => 컴파일러의 자동 최적화를 막는다.
+
+
+@함수와 링크
+
+-모든 함수는 정적 기억 존속 시간을 가진다.
+
+-기본적으로 함수는 외부 링크를 가지며 static 을 붙여서 내부 링크를 가지도록 할 수 있다.
+
+-변수와 마찬가지로 정적 정의가 들어있는 파일은 같은 이름을 가진 외부 함수 정의가 있어도 정적 버전을 사용한다.
+
+-인라인 함수를 제외한 모든 함수는 하나의 정의만을 가지고 있어야 하며 함수를 사용하는 모든 파일은 그 함수의 원형을 가져야 한다.
+
+-인라인의 경우 각각의 파일이 정의를 가지고 있을 수 있지만(예를 들어 헤더에 정의) 이 경우에도 정의 자체는 전부 같아야 한다.
+
+
+@언어 링크
+ex)
+extern "C" void spiff(int); // C 프로토콜을 이용해서 이름을 찾는다.
+extern void spiff(int); // C++ 프로토콜을 이용해서 이름을 찾는다.
+extern "C++" void spiff(int); // ''
+
+
+@동적 할당
+
+-정적 기억 공간 포인터는 함수 안에서 new 를 해야한다.
+ex)
+float * p_fees;
+//float * p2 = new float[20] => 불가능
+
+int main()
+{
+	p_fees = new float[20];
+}
+
+
+@위치 지정 new
+
+-new 헤더 필요.
+-사용자가 지정한 버퍼 공간에 메모리를 할당한다. 해당 메모리공간이 이미 쓰이고 있는지 여부는 확인하지 않으므로 사용자가 직접 관리해줄 필요가 있다.
+-정적 공간에 할당하기 때문에 delete 를 사용하지 않는다. delete 는 힙 메모리에 할당된 포인터를 대상으로만 사용한다.
+
+ex)
+#include <new>
+struct chaff
+{
+	char dross[20];
+	int slag;
+};
+
+char buffer1[50];
+char buffer2[500];
+char buffer3[512];
+
+const int N = 5;
+
+int main()
+{
+	chaff *p1, *p2;
+	int *p3, *p4;
+	
+	// 일반 new - 힙 이용
+	p1 = new chaff;
+	p3 = new int[20];
+	// 위치 지정 new
+	p2 = new (buffer1) chaff;
+	p4 = new (buffer2) int[20];
+	
+	double *pd1, *pd2;
+	pd1 = new (buffer) double[N];
+	pd2 = new (buffer + n * sizeof(double)) double[N];
+	
+	delete p1; delete [] p3;
+}
+
+
+@이름 공간(namespace)
+
+*기본 이름 공간
+-선언 영역(declarative region): 변수를 선언할 수 있는 지역
+-잠재 사용 범위(potential scope): 변수의 잠재 사용범위는 변수의 선언 시점부터 선언 영역의 끝까지이다.
+-사용 범위(scope): 실제로 변수가 사용될 수 있는 프로그램의 영역 (ex: 지역 변수가 전역 변수를 가릴 때)
+
+*namespace
+-하나의 이름 공간에 속한 이름은 다른 이름공간에 속한 같은 이름과 충돌하지 않는다.
+
+ex)
+namespace Jack {
+	double pail;
+	void fetch();
+	int pal;
+	struct Well {...};
+}
+
+namespace Jill {
+	double pail;
+	void fetch();
+	int pal;
+	struct Well {...};
+}
+
+-전역 위치, 또는 다른 이름 공간 안에 선언 가능하지만 블록 안에는 선언 불가능 => 하나의 이름 공간에 선언된 이름은 기본적으로 외부 링크를 가짐.
+
+-전역 이름 공간(global namespace): 파일 수준의 선언 영역 - 일반적인 전역 변수
+
+-사용 범위 결정 연산자(::): 어떤 이름을 주어진 이름 공간으로 제한(qualify)하기 위한 연산자
+
+-이름공간이 지정되지 않은 이름을 제한되지 않은 이름(unqualified name - ex: pail), 이름공간이 제한된 이름(qualified name - ex: Jack::pail)이라 한다.
+ex)
+Jack::pail = 12.34;
+Jill::Hill mole;
+Jack::fetch();
+
+
+@ using 선언: 하나의 특별한 식별자를 사용할 수 있게 만듦
+ex)
+
+void other();
+
+namespace Jill {
+	double bucket(double n) {...}
+	double fetch;
+	double fetch2;
+	struct Hill {...};
+}
+
+char fetch;
+using Jill::fetch2;
+
+int main()
+{
+	using Jill::fetch; // fetch를 지역 이름 공간에 넣음
+//	double fetch; => 오류
+	cin >> fetch; // Jill::fetch
+	cin >> ::fetch; // 전역 fetch
+	cin >> fetch2; // Jill::fetch2
+}
+
+void other()
+{
+	cin >> fetch2; // Jill::fetch2
+}
+
+@ using 지시자: 사용 범위 결정 연산자 없이 해당 이름 공간 전체에 접근할 수 있게 만듦
+
+-모호성으로 인한 이름 충돌을 방지하기 위해 두 using 선언을 함께 사용하는 것은 허용되지 않음
+
+-불필요한 이름들도 포함해서 해당 이름 공간의 모든 이름을 가져옴
+
+-지역 변수로 가릴 수 있으나 경고를 주지 않음.
+
+@차이점: using 지시자를 사용하는 것은 using 선언을 여러번 사용하는 것이 아니라 사용 범위 결정 연산자를 여러 번 적용하는 것과 비슷하다.
+
+ex)
+int main()
+{
+	using namespace Jill;
+	Hill Thrill; //Jill::Hill 선언
+	double water = bucket(2); // Jill::bucket 사용
+	double fetch; // 허용 - Jill::fetch를 가림 - using 선언과 다른 부분
+	cin >> fetch; // 지역 fetch
+	cin >> ::fetch; // 전역 fetch
+	cin >> Jill::fetch; // Jill::fetch
+}
+
+-using 지시자보단 using 선언을 사용하는 것이 권장됨.
+
+ex)
+int main()
+{
+	using std::cin;
+	using std::cout;
+	using std::endl;
+	
+	int x;
+	cin >> x;
+	cout << x << endl;
+}
+
+
+@ 복잡한 경우
+
+-이름 공간을 중첩해서 사용할 수 있다.
+ex)
+namespace elements
+{
+	namespace fire
+	{
+		int flame;
+		...
+	}
+	float water;
+}
+
+using namespace elements::fire;
+
+-이름 공간 안에 using 지시자와 선언을 사용할 수 있다.
+ex)
+namespace myth
+{
+	using Jill::fetch;
+	using namespace elements;
+	using std::cout;
+	using std::cin;
+}
+
+std::cin >> myth::fetch; // Jill::fetch와 같다
+
+ex2)
+using namespace myth; //다음과 같다
+//using namespace myth;
+//using namespace elements;
+
+-하나의 이름 공간에 대한 별칭(alias)를 만들 수 있다.
+ex)
+namespace my_very_favorite_things {...};
+namespace mvft = my_very_favorite_things;
+
+ex2)
+namespace MEF = myth::elements:fire;
+using MEF::flame;
+
+-이름이 없는 이름 공간: using 지시자가 붙은것처럼 간주된다. => 잠재 사용범위는 이 이름공간을 포함하는 선언 영역의 끝까지이다. 즉, 전역변수 - 내부 링크를 가지는 정적 변수처럼 간주된다.
+*C++에선 static 보다 이쪽을 표준에서 추천한다.
+ex)
+// 다음은 다음과 비슷하다.
+namespace
+{
+	int ice;
+	int bandycoot;
+}
+
+//static int ice;
+//static int bandycoot;
+
+int main()
+{
+	...
+}
+
+
+@예제
+
+//namesp.h
+
+namespace pers
+{
+	const int LEN = 40;
+	struct Person
+	{
+		char fname[LEN];
+		char lname[LEN];
+	};
+	void getPerson(Person &);
+	void showPerson(const Person &);
+}
+
+namespace debts
+{
+	using namespace pers;
+	struct Debt
+	{
+		Person name;
+		double amount;
+	};
+	void getDebt(Debt &)
+	void showDebt(const Debt &);
+	double sumDebts(const Debt ar[], int n);
+}
+
+//namesp.cpp
+
+#include <iostream>
+#include "namesp.h"
+
+#include <iostream>
+#include "namesp.h"
+
+namespace pers
+{
+	using std::cout;
+	using std::cin;
+	void getPerson(Person & rp)
+	{
+		cout << "First name? ";
+		cin >> rp.fname;
+		cout << "Last name? ";
+		cin >> rp.lname;
+	}
+	
+	void showPerson(const Person & rp)
+	{
+		cout << rp.lname << ", " << rp.fname;
+	}
+}
+
+namespace debts
+{
+	void getDebt(Debt & rd)
+	{
+		getPerson(rd.name);
+		std::cout << "Debt? ";
+		std::cin >> rd.amount;
+	}
+	
+	void showDebt(const Debt & rd)
+	{
+		showPerson(rd.name);
+		std::cout <<": $" << rd.amount << std::endl;
+	}
+	
+	double sumDebts(const Debt ar[], int n)
+	{
+		double total = 0;
+		for (int i = 0; i < n; i++)
+			total += ar[i].amount;
+		return total;
+	}
+}
+
+//usenmsp.cpp
+#include <iostream>
+#include "namesp.h"
+void other(void);
+void another(void);
+int main(void)
+{
+	using debts::Debt;
+	using debts::showDebt;
+	
+	Debt golf = { {"Benny", "Goatsniff"}, 120.0 };
+	
+	showDebt(golf);
+	other();
+	another();
+	
+	return 0;
+}
+
+void other(void)
+{
+	using std::cout;
+	using std::endl;
+	using namespace debts; // debts가 using 지시자로 pers를 가지고 있음
+	
+	Person dg = {"Doodles", "Glister"}; // 따라서 pers::가 불필요
+	showPerson(dg);
+	cout << endl;
+	Debt zippy[3];
+	int i;
+	
+	for (i = 0; i < 3; i++)
+		getDebt(zippy[i]);
+	for (i = 0; i < 3; i++)
+		showDebt(zippy[i]);
+	cout << "부채 총액: $" << sumDebts(zippy, 3) << endl;
+	
+	return;
+}
+
+void another(void)
+{
+	using pers::Person;
+	
+	Person collector = { "Milo", "Rightshift" };
+	pers::showPerson(collector);
+	std::cout << std::endl;
+}
+
+
+@ namespace 가이드 라인
+
+-외부 전역 변수를 사용하지 말고 이름이 있는 namespace 의 변수를 사용한다.
+-정적 전역 변수를 사용하지 말고 이름이 없는 namespace 의 변수를 사용한다.
+-함수나 클래스 라이브러리를 개발한다면 하나의 namespace 안에 넣는다. (ex: C++는 std를 사용한다. cmath등의 C 함수 역시 std로 옮겨왔다.)
+-using 지시자의 사용을 삼가한다. 하나의 파일 정도로 만들어지는 간단한 프로그램이나 옛날 코드를 namespace 로 변환하는 임시 수단 정도가 적절하다.
+-using 지시자를 헤더에 사용하지 않는다. 어떤 이름들을 사용할 수 있는지 알기 힘들며 헤더 파일의 순서가 동작에 영향을 미칠 수 있기 때문이다. 만약 사용한다면 #include 이전에 놓는다.
+-대신 사용범위 결정 연산자나 using 선언으로 필요한 것만 들여온다.
+-using 선언을 전역에서 하지 말고 지역 범위에서 해라.
+
+
+
+10장. 객체와 클래스
+
+@객체 지향 프로그래밍(Object Oriented Programming)의 주요 기능
+
+-추상화(abstraction)
+
+-캡슐화(encapsulation)와 데이터 은닉(data hiding)
+
+-다형성(polymorphism)
+
+-상속(inheritance)
+
+-코드의 재활용(reusability of code)
+
+이런 기능들을 구현하기 위한 핵심이 클래스(class)이다.
+
+
+@추상화와 클래스
+
+-클래스: 하나의 개체(entity)를 추상화해서 사용자 정의 데이터형으로 표현하기 위한 수단으로 클래스의 서술은 두 부분으로 이루어진다.
+
+1)클래스 선언(class declaration): 데이터 멤버와 public 인터페이스, 메서드(method: 멤버 함수)를 이용해 데이터 표현을 서술. 일반적으로 헤더 파일에 넣는다.
+
+class className
+{
+private:
+	data member declaration
+public:
+	member function prototypes
+};
+
+2)클래스 메서드 정의(class method definitions): 클래스 멤버 함수가 어떻게 구현되는지 서술한다. 일반적으로 클래스 선언과 분리된 독립 원시 코드파일에 넣는다.
+
+ex) 클래스 선언
+
+#include <iostream>
+#include <cstring>
+
+class Stock
+{
+private: // 생략 가능. 생략하면 private
+	char company[30];
+	int shares;
+	double share_val;
+	double total_val;
+	void set_tot() { total_val = shares * share_val; }
+public:
+	void acquire(const char * co, int n, double pr);
+	void buy(int num, double price);
+	void sell(int num, double price);
+	void update(double price);
+	void show();
+};
+
+//객체(object) 하나는 한사람의 주식 지분을 표현한다. 
+Stock sally;
+Stock solly;
+
+-데이터 은닉: 데이터의 무결성을 위함. private 멤버를 직접적으로 접근할 수 없고 public 멤버 함수나 friend 함수를 통해서만 접근이 가능하다.
+
+-캡슐화: public 인터페이스와 세부적인 구현을 분리한다(클래스 함수의 정의를 클래스 선언과 다른 파일에 둔다). private 멤버를 통해 데이터를 숨긴다.
+
+-private: 일반적으로 데이터 멤버가 속하며, public 메서드의 세부 구현을 위한 메서드들이 속할 수 있다. 기본 접근 제어가 private 이기 때문에 생략 가능하다.
+
+-C++에선 구조체도 기본적으로 class 나 다름없지만 기본 접근 제어가 private 가 아니라 public 이다.
+
+ex) 클래스 메서드 구현
+
+-어느 클래스에 속하는지 나타내기 위해 사용 범위 결정 연산자를 사용한다.(::)
+ex)
+void Stock::update(double price)
+=>update는 class 사용 범위(class scope)를 가지고 있다.
+
+*Stock 클래스의 다른 멤버 함수는 ::없이도 update를 사용할 수 있다(update: unqualified name: 클래스 사용 범위 안에서만 사용 가능하다.)
+*Stock::update: qualified name
+
+-클래스 내의 private 에만 접근 가능하다.
+
+
+void Stock::acquire(const char * co, int n, double pr)
+{
+	std::strncpy(company, co, 29); // company에 맞게 co를 자른다
+	company[29] = '\0';
+	if (n < 0)
+	{
+		std::cerr << "주식 수는 음수가 될 수 없으므로, " << company << " shares를 0으로 설정합니다.\n";
+		shares = 0;
+	}
+	else
+		shares = n;
+	share_val = pr;
+	set_tot();
+}
+
+// cout: stdout, cerr: stderr(no buffering), clog: stderr(buffering)
+
+void Stock::buy(int num, double price)
+{
+	if (num < 0)
+		std::cerr << "매입 주식 수는 음수가 될 수 없으므로, 거래가 취소되었습니다.\n";
+	else
+	{
+		shares += num;
+		share_val = price;
+		set_tot();
+	}
+}
+
+void Stock::sell(int num, double price)
+{
+	using std::cerr;
+	if (num < 0)
+		cerr << "매도 주식 수는 음수가 될 수 없으므로, 거래가 취소되었습니다.\n";
+	else if (num > shares)
+		cerr << "보유 주식보다 많은 주식을 매도할 수 없으므로, 거래가 취소되었습니다.\n";
+	else
+	{
+		shares -= num;
+		share_val = price;
+		set_tot();
+	}
+}
+
+void Stock::update(double price)
+{
+	share_val = price;
+	set_tot();
+}
+
+void Stock::show()
+{
+	using std::cout;
+	using std::endl;
+	cout << "회사명: " << company << endl;
+	cout << "  주식 수: " << shares << endl;
+	cout << "  주가: $" << share_val << endl;
+	cout << "  주식 총 가치: $" << total_val << endl;
+}
+
+int main()
+{
+	using std::cout;
+	using std::ios_base;
+	
+	Stock stock1;
+	stock1.acquire("NanoSmart", 20, 12.50);
+	cout.setf(ios_base::fixed);		// #.## 형식
+	cout.precision(2);				// #.## 형식
+	cout.setf(ios_base::showpoint);	// #.## 형식
+	stock1.show();
+	stock1.buy(15, 18.25);
+	stock1.show();
+	stock1.sell(400, 20.00);
+	stock1.show();
+	return 0;
+}
+
+
+*일반적으로 클래스 선언이 들어있는 헤더 파일과 메서드 정의가 들어있는 원시 코드 파일은 같은 이름으로 만든다.
+
+-인라인 메서드: 클래스 선언 안에 정의를 가진 모든 함수는 자동으로 인라인 함수가 된다.
+ex) Stock::set_total()
+
+파일을 나누고자 할 경우 메서드 구현시 앞에 inline 을 붙이면 된다.
+ex)
+class Stock
+{
+private:
+	void set_tot();
+};
+...
+
+inline Stock::set_tot() { total_val = shares * share_val; }
+
+
+*OOP에서의 클라이언트 - 서버 모델
+
+-클라이언트: 클래스를 이용하는 프로그램. public 인터페이스를 통해서만 서버를 사용한다.
+-서버: 클래서 메서드를 포함한 클래스 선언. 인터페이스가 아닌 세부 구현만을 수정한다.
+
+
+@클래스의 생성자(constructor)
+
+-생성자가 필요한 이유: private data member에 대해 프로그램이 직접 접근할 수 없어 초기화를 할 수 없기 때문. 따라서 객체가 생성될 때 자동으로 초기화할 수 있도록 멤버 함수인 class constructor를 둔다.
+
+-클래스 이름과 같은 이름. 데이터형을 선언하지 않는다.
+ex)
+Stock::Stock(const char *co, int n, double pr)
+{
+	using::strncpy(company, co, 29);
+	company[29] = '\0';
+	
+	if (n < 0)
+	{
+		std::err << "shares should be larger than 0\n";
+		shares = 0;
+	}
+	else
+		shares = n;
+	share_val = pr;
+	set_tot();
+}
+
+-명시적 방식, 또는 암시적 방식으로 호출할 수 있다.
+ex)
+Stock food = Stock("World Cabbage", 250, 1.25); // 명시적
+Stock garment("Furry Mason", 50, 2.5); // 암시적
+Stock *pstock = new Stock("Electo Games", 18, 19.0);
+
+-전달인자가 하나인 생성자는 다음과 같이 호출도 가능하다.
+Classname object = value;
+
+ex)
+Bozo(int age);
+
+Bozo tubby = 32; // Bozo tubby(32);와 같다
+
+
+@디펄트 생성자(default constructor)
+
+-명시적인 초기화값을 사용하지 않고 객체를 생성. 전달인자를 갖지 않는다.
+ex)
+Stock stock1;
+
+-사용자가 직접 어떤 생성자도 정의하지 않을 경우 컴파일러가 디펄트 생성자를 만들며 그렇지 않을 경우 사용자가 디펄트 생성자를 만들어야 한다.
+ex)
+Stock::Stock()
+{
+	std::strcpy(company, "no name");
+	shares = 0;
+	share_val = 0.0;
+	total_val = 0.0;
+}
+
+Stock first; // 암시적 호출
+Stock second = Stock(); // 명시적 호출
+Stock *prelief = new Stock; // 암시적 호출
+
+
+@클래스의 파괴자(소멸자 - destructor)
+
+-객체의 수명이 끝날 때 자동으로 호출되는 멤버 함수로 class 이름에 ~를 붙여서 정의한다. 예를 들어 생성자가 new 로 메모리를 할당하면 소멸자는 delete 로 해당 메모리를 해제해야 한다.
+
+-특별히 소멸자를 만들 필요가 없을 경우 아무것도 하지 않는 소멸자를 컴파일러가 생성한다.
+
+-소멸자는 전달인자를 가질 수 없다.
+ex)
+
+~Stock(); // 원형
+
+Stock::~Stock()
+{
+	std::cout << "Goodbye, " << company << "!\n";
+}
+
+-일반적으로 사용자가 명시적으로 소멸자를 호출해선 안되며 컴파일러가 이를 결정한다. (ex: 정적 기억 공간의 클래스 객체 -> 프로그램 종료시 호출. 자동 기억 공간의 클래스 객체 -> 코드 블록을 벗어날 때. new: delete 할때. 임시 객체: 사용이 끝났을 때)
+
+
+@객체 사이의 대입: 한 객체를 같은 클래스에 속하는 다른 객체에 대입하면 기본적으로 대응되는 멤버끼리 복사가 된다.
+
+
+@임시 객체의 사용
+
+Stock stock1;
+Stock stock2 = Stock("Boffo", 2, 2.0); // 초기화 호출
+stock1 = Stock("Nifty", 10, 50.0); // 대입 호출 - 항상 임시객체 생성
+
+-임시 객체에 대한 소멸자의 호출은 바로 일어날 수도, 나중에 일어날 수도 있다.
+
+-대입보단 초기화쪽이 더 효율적이다.
+
+@ const 멤버 함수
+
+-const 객체에서 const 가 붙지 않은 멤버 함수를 호출하면 오류가 발생할 수 있다. 따라서 다음과 같이 선언해서 호출 객체가 변경되지 않음을 보장한다.
+
+void Stock::show() const;
+
+
+@ this 포인터
+
+ex) 두개의 Stock 객체를 이용해서 더 큰 값을 가지는 쪽을 리턴
+
+const Stock & topval(const Stock & s) const;
+
+-첫번째 const: return 형이 두 const Stock 중 하나이므로 const 참조
+-두번째 const: 명시적으로 참조해 접근한 객체를 변경해선 안되므로 const
+-세번째 const: 암시적으로 접근한 객체를 변경해선 안되므로 const
+
+Stock top;
+top = stock1.topval(stock2);
+top = stock2.topval(stock1);
+
+- this: 멤버 하수를 호출하는 데 사용한 객체를 가리키는 포인터.
+ex)
+const Stock & Stock::topval(const Stock & s) const
+{
+	if (s.total_val > total_val) // total_val은 this->total_val과 같다
+		return s;
+	else
+		return *this;
+}
+
+
+@객체 배열
+
+-디펄트 생성자를 이용한 생성
+ex)
+Stock mystuff[4];
+
+-생성자를 이용한 생성
+ex)
+const int STKS = 4;
+Stock stocks[STKS] = {
+	Stock("NanoSmart", 12.5, 20),
+	Stock("Boffo", 200, 2.0),
+	Stock("Monolithic", 130, 3.25),
+	Stock("Fleep", 60, 6.5)
+};
+
+-서로 다른 생성자를 이용할 수도 있다
+ex)
+const int STKS = 4;
+Stock stocks[STKS] = {
+	Stock("NanoSmart", 12.5, 20),
+	Stock(),
+	Stock("Monolithic", 130, 3.25)
+};
+// 나머지는 디펄트 생성자로 초기화된다.
+
+Stock top = stocks[0];
+for (int st = 1; st < STKS; st++)
+	top = top.topval(stocks[st]);
+top.show();
+
+
+@클래스 사용 범위(class scope)
+
+클래스 데이터 멤버, 멤버 함수들처럼 클래스 안에서 정의되는 이름들에 적용되는 사용범위로 클래스 밖에서는 알려지지 않는다.
+
+-클래스 안에서는 약식 이름을 사용가능하다.
+
+void Stock::tst1()
+{
+	show();
+}
+
+-클래스 밖에서는 직접 멤버 연산자(.), 간접 멤버 연산자(->), 사용범위 결정 연산자(::)가 필요하다.
+
+-클래스 사용범위의 상수 선언: 다음의 두가지 방식중 하나로 선언한다. 이때 정수값과 enum 값에 대해서만 가능하다.
+ex1)
+class Stock
+{
+private:
+	enum {Len = 30};
+	char company[Len];
+	...
+};
+
+ex2)
+class Stock
+{
+private:
+	static const int Len = 30;
+	char company[Len];
+	...
+};
+
+
+@추상화 데이터형 (Abstract Data Type: ADT)
+
+
+
+11장. 클래스의 활용
+
+@연산자 오버로딩(operator overloading)
+
+사용자 정의 데이터형에 대해서 연산자를 이용한 계산이 가능하게 만든다.
+operatorop(argument-list)
+ex)
+Time Time::operator+(const Time & t) const
+{
+	Time sum;
+	sum.minutes = minutes + t.minutes;
+	sum.hours = hours + t.hours + sum.minutes / 60;
+	sum.minutes %= 60;
+	return sum;
+}
+
+Time total = coding + fixing; // 연산자 표기
+total = morefixing.operator+(total); // 함수 표기
+
+
+부르는 쪽에서는 함수 표기와 연산자 표기가 모두 가능하다.
+
+
+@연산자 오버로딩의 제약
+
+-오버로딩된 연산자는 적어도 하나의 피연산자가 사용자 정의 데이터형이어야 한다.(표준 데이터형의 연산자 오버로딩을 막기 위함)
+
+-오리지널 연산자의 문법 규칙을 위반하는 형태로 오버로딩할 수 없다.
+ex) %를 재정의해서 %x; 같은것은 불가능하다.
+
+-연산자 우선순위는 원래 우선순위를 따른다.
+
+-연산자 기호를 새로 만들 수 없다.
+
+-다음의 연산자는 오버로딩할 수 없다.: sizeof, ., .*, ::, ?:, typeid, const_cast, dynamic_cast, reinterpret_cast, static_cast
+
+-다음의 연산자는 오버로딩 할 때 멤버 함수만 사용할 수 있다.: =, (), [], ->
+
+-다음의 연산자가 오버로딩 가능하다: +, -, *, /, %, ^, &, |, ~=, !, =, <, >, +=, -=, *=, %=, ^=, &=, |=, <<, >>, >>=, <<=, ==, !=, <=, >=, &&, ||, ++, --, ,, ->*, ->, (), [], new, delete, new [], delete []
+
+ex)
+// mytime2.h
+#ifndef MYTIME2_H_
+#define MYTIME2_H_
+class Time
+{
+private:
+	int hours;
+	int minutes;
+public:
+	Time();
+	Time(int h, int m = 0);
+	void AddMin(int m);
+	void AddHr(int h);
+	void Reset(int h = 0, int m = 0);
+	Time operator+(const Time & t) const;
+	Time operator-(const Time & t) const;
+	Time operator*(double n) const;
+	void Show() const;
+};
+#endif
+
+// mytime2.cpp
+
+Time::Time()
+{
+	hours = minutes = 0;
+}
+
+Time::Time(int h, int m)
+{
+	hours = h;
+	minutes = m;
+}
+
+void Time::AddMin(int m)
+{
+	minutes += m;
+	hours += minutes / 60;
+	minutes %= 60;
+}
+
+viod Time::AddHr(int h)
+{
+	hours += h;
+}
+
+void Time::Reset(int h, int m)
+{
+	hours = h;
+	minutes = m;
+}
+
+Time Time::operator+(const Time & t) const
+{
+	Time sum;
+	sum.minutes = minutes + t.minutes;
+	sum.hours = hours + t.hours + sum.minutes / 60;
+	sum.minutes %= 60;
+	return sum;
+}
+
+Time Time::operator-(const Time & t) const
+{
+	Time diff;
+	int tot1, tot2;
+	tot1 = t.minutes + 60 * t.hours;
+	tot2 = minutes + 60 * hours;
+	diff.minutes = (tot2 - tot1) % 60;
+	diff.hours = (tot2 - tot1) / 60;
+	return diff;
+}
+
+Time Time::operator*(double mult) const
+{
+	Time result;
+	long totalminutes = hours * mult * 60 + minutes * mult;
+	result.hours = totalminutes / 60;
+	result.minutes = totalminutes % 60;
+	return result;
+}
+
+void Time::Show() const
+{
+	std::cout << hours << ":" << minutes << std::endl;
+}
+
+// usetime2.cpp
+
+int main()
+{
+	Time coding(2, 40);
+	Time planning(5, 55);
+	Time total = coding + fixing; // 연산자 표기
+	Time morefixing(3,28);
+	total = morefixing.operator+(total); // 함수 표기
+	
+	...
+	
+	Time weeding(4, 35);
+	Time waxing(2, 47);
+	
+	total = weeding + waxing;
+	diff = weeding - waxing;
+	adjusted = total * 1.5;
+	
+	return 0;
+}
+
+
+@프렌드(friend)
+
+다음의 세 가지가 있다.
+
+-프렌드 함수: 어떤 클래스에 대해 friend 인 함수는 그 클래스의 멤버 함수들과 같은 권한을 갖는다 - private member에 접근 가능.
+-프렌드 클래스
+-프렌드 멤버 함수
+
+
+@프렌드 함수
+
+예를 들어 다음과 같은 경우에 필요하다.
+ex) 이항 연산자
+
+Time A = B * 2.75; // A = B.operator*(2.75);
+A = 2.75 * B; // 프렌드 함수 필요 => A = operator*(2.75, B);
+
+class Time // 클래스 선언
+{
+	...
+public:
+	...
+	friend Time operator*(double m, const time & t);
+};
+
+Time operator*(double m, const time & t) // 함수 정의 - Time::도, friend도 필요 없다
+{
+	Time result;
+	long totalminutes = t.hours * m * 60 + t.minutes * m;
+	result.hours = totalminutes / 60;
+	result.minutes = totalminutes % 60;
+	
+	return result;
+}
+
+이 개념을 class 와 따로 떨어뜨려 보지 말고 클래스 메서드와 함께 class 에서 제공하는 interface의 한 종류라고 생각하면 편하다.
+
+*다른 방법으로 t.operator(m)을 사용하도록 
+Time operator*(double m, const Time & t) { return t * m; }
+
+이렇게 정의할 수도 있지만 왠만하면 그냥 프렌드를 쓰자.
+
+*다른 오버로딩 연산자 역시 프렌드를 통해서 구현할 수 있다. 예를 들어
+
+Time operator+(const Time & t) const; // 멤버 함수
+
+는 다음과 같이 구현될 수도 있다.
+
+friend Time operator+(const Time & t1, const Time & t2);
+
+
+@ 프렌드를 이용해 cout을 위한 << 연산자의 오버로딩
+
+ostream 객체가 Time을 이용할 수 있도록 Time에 대한 friend 함수를 만든다. 이때 
+cout << A << "and " B; 형식이 가능하도록 ostream 참조를 리턴하도록 한다.
+
+이름이 c_name인 객체를 출력하기 위한 << 연산자 오버로딩의 일반적인 형태는 다음과 같다.
+
+ostream & operator<<(ostream & os, const c_name & obj)
+{
+	os << obj. ...; // 객체 내용 출력
+	return os;
+}
+
+
+ex)
+// mytime3.h
+#ifndef MYTIME3_H_
+#define MYTIME3_H_
+#include <iostream>
+namespace MYTIME
+{
+	class Time
+	{
+	public:
+		...
+		Time operator*(double n) const;
+		friend Time operator*(double m, const Time & t) { return t * m; }
+		friend std::ostream & operator<<(std::ostream & os, const Time & t);
+	}
+}
+#endif
+
+//mytime3.cpp
+#include "mytime3.h"
+namespace MYTIME
+{
+	...
+	std::ostream & operator<<(std::ostream & os, const Time t)
+	{
+		os << t.hours << "hours " << t.minutes << "minutes";
+		return os;
+	}
+}
+//usetime3.cpp
+#include "mytime3.h"
+int main()
+{
+	using MYTIME::Time;
+	using std::cout;
+	using std::endl;
+	Time aida(3, 35);
+	Time tosca(2, 48);
+	Time temp;
+	
+	temp = aida * 1.17;
+	cout << temp << endl;
+	cout << 10 * tosca << endl;
+	
+	return 0;
+}
+
+@예제 프로그램 함수
+#include <cstdlib>
+#include <ctime>
+rand();
+srand(time(0));
+
+
+@자동 변환과 클래스의 데이터형 변환(casting)
+
+-암시적 데이터 변환: 하나의 전달인자를 사용하는 생성자는 다음과 같이 변환 함수로 사용될 수 있다.
+
+ex)
+// stonewt.h
+#ifndef STONEWT_H_
+#define STONEWT_H_
+class Stonewt
+{
+private:
+	static const int Lbs_per_stn = 14;
+	int stone;
+	double pds_left;
+	double pounds;
+public:
+	Stonewt(double lbs);
+	Stonewt(int stn, double lbs);
+	Stonewt();
+	~Stonewt();
+	void show_lbs() const;
+	void show_stn() const;
+};
+#endif
+
+// stonewt.cpp
+#include <iostream>
+#include "stonewt.h"
+using std::cout;
+
+Stonewt::Stonewt(double lbs)
+{
+	stone = int(lbs) / Lbs_per_stn;
+	pds_left = int(lbs) % Lbs_per_stn + lbs - int(lbs);
+	pound = lbs;
+}
+
+Stonewt::Stonewt(int stn, double lbs)
+{
+	stone = stn;
+	pds_left = lbs;
+	pounds = stn * Lbs_per_stn + lbs;
+}
+
+Stonewt::Stonewt()
+{
+	stone = pounds = pds_left = 0;
+}
+
+Stone::~Stonewt() {}
+
+void Stonewt::show_stn() const
+{
+	cout << stone << ", " << pds_left << std::endl;
+}
+
+void Stonewt::show_lbs() const
+{
+	cout << pounds << std::endl;
+}
+
+
+이때, 다음이 가능하다.
+
+Stone myCat;
+myCat = 19.6; // Stonewt(double)을 이용해 임시객체를 만드는 것과 같다
+
+다음 역시 가능하다.
+
+void display(const Stonewt & st, int n)
+{
+	for (int i = 0; i < n; i++)
+	{
+		cout << "Wow! ";
+		st.show_stn();
+	}
+}
+
+display(myCat, 4);
+display(422, 2); // 422를 double로, double을 Stonewt로 변환한다.
+
+-자동 데이터 변환을 막기 위해선 explicit 을 붙인다. 이땐 명시적 데이터 변환만 가능하다.
+ex)
+explicit Stonewt(double lbs);
+
+myCat = 19.6; => 오류
+myCat = Stonewt(19.6); // 가능함
+myCat = (Stonewt)19.6; // 옛날 방식
+
+
+-변환 함수(conversion function): 어떤 데이터형을 클래스로 변환할 때는 생성자를 사용하며, 클래스를 어떤 데이터형으로 변환할 때는 사용자 정의 강제 데이터형 변환(type cast)인 변환 함수를 사용한다.
+
+typeName형에 대한 변환함수는 다음과 같다. 변환 함수는 해당 클래스의 메서드여야 하며, 리턴형이나 전달인자를 가지면 안된다.
+
+operator typeName();
+
+ex)
+// stonewt1.h
+#ifndef STONEWT1_H_
+#define STONEWT1_H_
+class Stonewt
+{
+private:
+	static const int Lbs_per_stn = 14;
+	int stone;
+	double pds_left;
+	double pounds;
+public:
+	Stonewt(double lbs);
+	Stonewt(int stn, double lbs);
+	Stonewt();
+	~Stonewt();
+	void show_lbs() const;
+	void show_stn() const;
+	// conversion functions
+	operator int() const;
+	operator double const;
+};
+#endif
+
+// stonewt1.cpp
+#include <iostream>
+#include "stonewt1.h"
+
+...
+
+Stonewt::operator int() const
+{
+	return int(pounds + 0.5);
+}
+
+Stone::operator double() const
+{
+	return pounds;
+}
+
+
+...
+
+
+int main()
+{
+	Stonewt poppins(9, 2.8);
+	double p_wt = poppins; // 암시적 변환
+	// long gone = poppins; // 오류이다. int와 double 중 어느쪽으로 변환할지 모호하기 때문.
+	cout << "Poppins: " << int(poppins) << endl; // 명시적 변환
+	// cout << poppins => 마찬가지 이유로 오류이다.
+}
+
+
+하지만 오류의 가능성이 있기 때문에 명시적으로 변환해 주는 함수(Stone_to_Int 등)를 정의해서 사용하는 것이 더 바람직하다.
+
+
+@ 변환과 함께하는 연산자 오버로딩의 선택
+
+덧셈을 오버로딩하는 방법은 두가지다.
+
+Stonewt operator+(const Stonewt & st) const;
+//or
+friend Stonewt operator+(const Stonewt & st1, const Stonewt & st2);
+
+이때 double + Stonewt의 덧셈은 friend 의 경우에만 가능하다.
+
+대신 다음 함수를 사용할 수도 있다.
+
+friend Stonewt operator+(double x, Sotnewt & s);
+
+
+***테크닉: 부트스트랩
+
+main 보다 앞서서 생성되는 bootstrap 함수를 만들려면, 디펄트 생성자를 가지는 클래스를 하나 만들고 디펄트 생성자에 부트스트랩 함수들을 몰아넣은 뒤 해당 클래스에 대해 전역 객체(global object - 파일 사용범위)를 하나 생성하는 것이다.
+
+ex)
+class CompileRequirements
+{
+private:
+	필요 정보
+public:
+	CompileRequirements()
+	{
+		func1();
+		func2();
+		func3();
+	}
+};
+
+CompileRequirements Req; // 디펄트 생성자 사용
+
+int main(void)
+{
+	Req 이용 동작
+}
+
+
+
+
+12장. 클래스와 동적 메모리 할당
+
+*클래스 안에 존재하는 static 데이터 멤버는 생성되는 객체 수와 상관없이 단 하나만 생성되며 모든 객체가 공유하게 된다. 이 멤버는 생성자 등에서 초기화할수 없으며 클래스 선언 바깥에서 별도의 명령문으로 초기화되어야 한다.
+
+이때 const 일 경우에는 헤더에서 초기화할 수 있지만, 그렇지 않을 경우 구현에서 초기화해야 한다.
+
+ex)
+// String.h
+class String
+{
+private:
+	char * str;
+	int len;
+	static int num_strings;
+public:
+	String();
+	String(const char * s);
+	~String();
+	friend std::ostream & operator<<(std::ostream & os, const String & st);
+};
+
+//String.cpp
+#include "String.h"
+int String::num_strings = 0;
+
+String::String()
+{
+	num_strings++;
+	..
+}
+
+String::~String()
+{
+	num_strings--;
+	..
+}
+
+
+@암시적 멤버함수
+-생성자를 전혀 정의하지 않았을 때 디펄트 생성자
+-복사 생성자를 정의하지 않았을 때 복사 생성자
+-대입 연산자를 정의하지 않았을 때 대입 연산자
+-디펄트 소멸자를 정의하지 않았을 때 디펄트 소멸자
+-주소 연산자를 정의하지 않았을 때 주소 연산자
+
+
+@디펄트 생성자
+ex)
+Klunk::Klunk() {} // 암시적 디펄트 생성자
+
+사용자가 어떤 생성자를 정의하고 나면 암시적 디펄트 생성자는 정의되지 않으므로 초기화하지 않는 객체를 만들거나 배열을 만들려면 명시적 디펄트 생성자를 정의해야 한다.
+
+
+@복사 생성자(copy constructor)
+-어떤 객체를 새로 생성되는 객체에 복사하는데 사용. 즉 하나의 객체를 다른 객체로 초기화(대입이 아님). 다음과 같은 원형을 가진다.
+
+Class_name(const Class_name &);
+
+-복사 생성자는 다음의 경우에 호출된다.
+ex) String motto가 이미 존재할 때
+String ditto(motto);
+String metoo = motto;
+String also = String(motto);
+String * pString = new String(motto);
+
+-프로그램이 객체의 복사본을 생성할때마다 사용된다. 예를 들어 임시 객체를 생성하거나, 함수가 객체를 값으로 전달하거나, 함수가 객체를 리턴할 때 사용된다.
+
+-디펄트 복사 생성자는 static 멤버를 제외한 나머지 멤버들을 멤버별로 복사한다(멤버별 복사 = 얕은 복사 = shallow copy). 즉 포인터 멤버의 경우 포인터가 가리키는 값이 아니라 포인터 값(주소) 자체를 복사한다.
+
+-따라서 동적 할당을 사용하는 멤버를 가졌을 경우엔 명시적 복사 생성자를 이용해 포인터가 가리키는 데이터를 복사하고 그 주소를 포인터 멤버에 저장하도록 해야한다.(깊은 복사 = deep copy)
+
+ex)
+String::String(const String & st)
+{
+	num_strings++;
+	len = st.len;
+	str = new char[len + 1];
+	std::strcpy(str, st.str);
+}
+
+
+@대입 연산자
+
+-하나의 객체를 기존의 다른 객체에 대입할 때 사용되며 원형은 다음과 같다.
+
+Class_name & Class_name::operator=(const Class_name &);
+
+ex) String headline1이 존재할 때
+String knot;
+knot = headline;	// 오버로딩 대입 연산자 사용
+String metoo = knot;	// 복사 생성자 사용
+
+-암시적 대입 연산자는 마찬가지로 멤버별 복사를 수행한다.
+
+-명시적 대입 연산자는 복사 생성자에 비해 다음의 역할을 더 해줘야 한다.
+	*타깃 객체가 이전에 할당된 데이터를 참조하고 있을 수 있으므로 delete []를 통해 이전 메모리를 해제한다.
+	*대입 이전에 메모리가 해제되는 것을 막기 위해 어떤 객체를 자기 자신에게 대입하지 못하도록 막는다.
+	*호출한 객체에 대한 참조를 리턴한다.
+		ex) S0 = S1 = S2; // S0.operator=(S1.operator=(S2));
+ex)
+String String::operator=(const String & st)
+{
+	if (this == &st)
+		return *this;
+	delete [] str;
+	len = st.len;
+	str = new char[len + 1];
+	std::strcpy(str, st.str);
+	return *this;
+}
+
+
+@ static 클래스 멤버 함수
+-소속된 객체에 의해 호출될 필요가 없으며 this 포인터도 사용하지 않는다.
+-클래스 이름과 사용범위 결정 연산자를 이용해서 호출한다.
+ex)
+class String
+{
+	...
+public:
+	static int HowMany() { return num_strings; }
+	...
+};
+
+...
+int count = String::HowMany();
+
+-어떤 객체에도 속하지 않기 때문에 클래스 멤버 중 static 데이터 멤버에 대해서만 접근할 수 있다. 따라서 출력 형식 플래그를 설정하거나 할 때 쓰일 수 있다.
+
+@예제 String의 정의
+ex)
+// string1.h
+#include <iostream>
+using std::ostream;
+using std::istream;
+
+#ifndef STRING1_H_
+#define STRING1_H_
+class String
+{
+private:
+	char * str;
+	int len;
+	static int num_strings;
+	static const int CINLIM = 80;
+public:
+	String(const char * s); // 생성자
+	String(); // 디펄트 생성자
+	String(const String & st); // 복사 생성자
+	~String(); // 소멸자
+	int length() const { return len; }
+	String & operator=(const String & st); // 대입 연산자
+	String & operator=(const char * s); // 대입 연산자
+	char & operator[](int i);
+	const char & operator[](int i) const;
+	friend bool operator<(const String & st1, const String & st2);
+	friend bool operator>(const String & st1, const String & st2);
+	friend bool operator==(const String & st1, const String & st2);
+	friend ostream & operator<<(ostream & os, const String & st);
+	friend istream & operator>>(istream & is, String & st);
+	static int HowMany();
+};
+#endif
+
+//string1.cpp
+#include <cstring>
+#include "string1.h"
+using std::cin;
+using std::cout;
+
+int String::num_strings = 0; // static 멤버 초기화
+
+int String::HowMany() { return num_strings; } // static 메서드
+
+String::String(const char * s)
+{
+	len = std::strlen(s);
+	str = new char[len + 1];
+	std::strcpy(str, s);
+	num_strings++;
+}
+
+String::String()
+{
+	len = 0;
+	str = NULL;
+	num_strings++;
+}
+
+String::String(const String & st)
+{
+	len = st.len;
+	str = new char[len + 1];
+	std::strcpy(str, st.str);
+	num_strings++;
+}
+
+String::~String()
+{
+	delete [] str;
+	num_strings--;
+}
+
+String & String::operator=(const String & st)
+{
+	if (this == &st)
+		return *this;
+	delete [] str;
+	len = st.len;
+	str = new char[len + 1];
+	std::strcpy(str, st.str);
+	return *this;
+}
+
+String & String::operator=(const char * s)
+{
+	delete [] str;
+	len = strlen(s);
+	str = new char[len + 1];
+	std::strcpy(str, s);
+	return *this;
+}
+
+char & String::operator[](int i) { return str[i]; }
+
+const char & String::operator[](int i) const { return str[i]; }
+
+bool operator<(const String & st1, const String & st2)
+{
+	return (std::strcmp(st1.str, st2.str) < 0);
+}
+
+bool operator>(const String & st1, const String & st2) { return (st2 < st1); }
+
+bool operator==(const String & st1, const String & st2)
+{
+	return (std::strcmp(st1.str, st2.str) == 0);
+}
+
+ostream & operator<<(ostream & os, const String & st)
+{
+	os << st.str;
+	return os;
+}
+
+istream & operator>>(istream & is, String & st)
+{
+	char temp[String::CINLIM];
+	is.get(temp, String::CINLIM);
+	if (is)
+		st = temp; // operator=(const char *) 이용
+	while (is && is.get() != '\n')
+		continue;
+	return is;
+}
+
+//sayings1.cpp
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
+#include "string1.h"
+const int ArSize = 10;
+const int MaxLen = 81;
+
+int main()
+{
+	using std::cout;
+	using std::cin;
+	using std::endl;
+	String name;
+	cout << "name?\n>>";
+	cin >> name;
+	cout << name << ", please tell me " << ArSize << " idioms(input Enter to exit):\n";
+
+	String sayings[ArSize];
+	char temp[MaxLen];
+	int i;
+	for (i = 0; i < ArSize; i++)
+	{
+		cout << i + 1 << ": ";
+		cin.get(temp, MaxLen);
+		while (cin && cin.get() != '\n')
+			continue;
+		if (!cin || temp[0] == 0)
+			break;
+		else
+			sayings[i] = temp;
+	}
+	int total = i;
+
+	cout << "Your answers were as follow" << endl;
+	for (i = 0; i < total; i++)
+		cout << sayings[i][0] << ": " << sayings[i] << endl;
+
+	String * shortest = &sayings[0];
+	String * last = &sayings[0];
+	String * first = &sayings[0];
+	for (i = 1; i < total; i++)
+	{
+		if (sayings[i].length() < shortest->length())
+			shortest = &sayings[i];
+		if (sayings[i] < *first)
+			first = &sayings[i];
+		if (sayings[i] > *last)
+			last = &sayings[i];
+	}
+	cout << "Shortest one: " << *shortest << endl;
+	cout << "First one: " << *first << endl;
+	cout << "Last one: " << *last << endl;
+	cout << "Total " << String::HowMany() << " objects used" << endl;
+	
+	if (total > 0)
+	{
+		srand(time(0));
+		int choice = rand() % total;
+		String * favorite = new String(sayings[choice]);
+		cout << "My favorite saying: " << *favorite << endl;
+		delete favorite;
+	}
+	
+	return 0;
+}
+
+
+@ new 를 사용하는 생성자의 주의점
+
+-생성자가 new 로 포인터 멤버를 초기화하면 소멸자에서 delete 로 해당 멤버를 해제한다.
+
+-new 는 delete, new [] 는 delete [] 와 짝을 이룬다.
+
+-생성자가 여러 개일 경우 모두 같은 방법으로 new 를 사용해야 한다. (모두 []를 쓰거나, 모두 []를 쓰지 않거나). delete 는 NULL 에 사용할 수 있으므로 NULL 초기화도 괜찮다.
+
+-깊은 복사를 통해 포인터 멤버가 가리키는 데이터를 복사하는 복사 생성자를 정의해야한다. 이때 메모리 할당도 해야 하며 영향 받는 static 멤버들을 모두 갱신해야한다.
+
+-깊은 복사를 사용하는 대입 연산자를 정의해야 한다. 이때 해당 메서드가 자기 자신에 대입하는지를 검사해야 하며 원래 가리키던 메모리를 해제해야 한다.
+
+
+@객체 리턴
+
+-const 객체에 대한 참조 리턴: 효율성이 주요 이유.
+ex)
+Vector Max(const Vector & v1, const Vector & v2)
+{
+	if (v1.magval() > v2.magval())
+		return v1;
+	else
+		return v2;
+}
+
+const Vector & MaxR(const Vector & v1, const Vector & v2)
+{
+	if (v1.magval() > v2.magval())
+		return v1;
+	else
+		return v2;
+}
+Max와 비교하면, 1)복사 생성자를 호출하지 않는다 2)실행중에 존재하는 객체여야 한다 3) v1, v2가 const 참조이기 때문에 리턴도 const 여야 한다.
+
+
+-const가 아닌 객체에 대한 참조 리턴: 대입 연산자 오버로딩과 << 연산자 오버로딩이 주 예시이다. 효율성과 필요성 때문이다.
+
+operator=()의 리턴은 s3 = s2 = s1 같은 연쇄 대입을 가능하게 한다. (s3 = s2.operator=(s1);)
+operator<<()의 리턴은 cout << s1 << s2 << s3 같은 연쇄적인 출력에 사용된다.
+
+
+-객체 리턴: 호출되는 함수에 지역적인 객체를 리턴할 경우 함수가 끝날때 소멸되기 때문에 참조로 리턴해선 안되며 객체 자체를 리턴해야 한다. 대표적인 예는 오버로딩 산술 연산자들이다.
+Vector Vector::operator+(const Vector & v) const
+{
+	return Vector(x + v.x, y + v.y);
+}
+v3 = v1 + v2;
+
+-const 객체 리턴: 다음과 같은 경우를 막는다.
+ex)
+if (v1 + v2 = v3)
+
+const Vector Vector::operator+(const Vector & v) const;
+=> 리턴형이 const 이기 때문에 임시객체에 새로운 값을 대입할 수 없다.
+
+
+@객체 포인터, 동적 할당 객체
+-객체를 지시하는 포인터는 일반 포인터처럼 선언.
+ex)
+String * pstr;
+-기존의 객체를 지시하도록 포인터 초기화 가능.
+ex)
+String * first = &sayings[0];
+-new 를 사용해 새 객체를 생성하며 포인터 초기화 가능. 이때 적절한 생성자가 호출.
+ex)
+String * gleep = new String; // 디펄트
+String * glop = new String("hi"); // String(const char *)
+String * favorite = new String(sayings[choice]); // String(const String &)
+- -> 연산자로 멤버에 접근.
+- * 연산자로 객체에 직접 접근..ㅣ
+
+@소멸자 호출
+-객체가 자동 변수이면 그 객체가 정의된 블록을 벗어날 때 호출
+-객체가 (extern, static, static extern, namespace 에 속한) static 변수이면 프로그램이 종료될 때 호출
+-new 로 생성된 객체면 delete 시에 호출
+
+
+@객체에 대해 위치 지정 new 사용
+
+-위치 지정 new 로 생성한 객체에 대해선 직접적인 delete 를 할 수 없기 때문에 소멸자가 자동으로 호출되지 않는다. 따라서 buffer를 delete 하기 전에 사용자가 직접 명시적으로 소멸자를 호출해야 한다.
+ex)
+
+char * buffer = new char[BUF];
+
+Testing * pc1, pc2;
+pc1 = new (buffer) Testing;
+pc2 = new (buffer + sizeof(Testing)) Testing("test");
+
+...
+
+pc1->~Testing();
+pc2->~Testing();
+delete [] buffer;
+
+
+@내포된 구조체와 클래스
+
+-구조체, 클래스, 열거체를 다른 클래스 안에서 선언할 경우 클래스 사용 범위를 가진다. 이때 private 에 있으면 클래스 내부적으로만 사용할 수 있으며, public 에 있으면 사용 범위 결정 연산자를 이용해 외부에서도 접근 가능하다.
+
+ex)
+class Queue
+{
+private:
+	const static int Q_SIZE = 10;
+	struct Node { Item item; struct Node * next; }
+	Node * front;
+	Node * rear;
+	int items;
+	const int qsize;
+public:
+	struct Node2 { Item item; struct Node * next; }
+	Queue(int qs = Q_SIZE);
+};
+
+Queue::Node2 node2;
+
+
+@ const 멤버의 초기화: const 멤버에 직접 값을 대입하는 것은 생성자도 불가능하므로 멤버 초기자 리스트(member intializer list)를 이용해 생성자를 다음과 같이 만든다.
+
+ex)
+Queue::Queue(int qs) : qsize(qs)
+{
+	front = rear = NULL;
+	items = 0;
+}
+
+작정하면 다음도 가능.
+
+Queue::Queue(int qs) : qsize(qs), front(NULL), rear(NULL), items(0)
+{
+}
+
+또한 참조 멤버가 있을 경우 참조는 생성될 때에만 초기화될 수 있으므로 이것을 이용한다.
+
+
+
+13장. 클래스의 상속
+
+@클래스 상속(class inheritance): 기초 클래스(base class)로부터 파생 클래스(derived class) 생성 가능
+
+@파생 클래스
+
+-파생 클래스형의 객체 안에는 기초 클래스형의 데이터 멤버들이 포함된다. (기초 클래스의 구현을 상속)
+-파생 클래스형의 객체는 기초 클래스형의 메서드들을 사용할 수 있다. (기초 클래스의 인터페이스를 상속)
+-파생 클래스는 자기 자신의 생성자를 필요로 한다.
+-파생 클래스는 부가적인 데이터 멤버들과 멤버 함수들을 추가할 수 있다.
+
+@ public 파생 (public deriviation)
+
+-기초 클래스의 public 멤버들이 파생 클래스의 public 멤버가 되고, 기초 클래스의 private 멤버들은 protected/public 메서드를 통해서만 접근 가능하다.
+
+
+@파생 클래스의 생성자
+
+-파생 클래스는 기초 클래스의 private 멤버에 직접 접근이 불가능하다.
+-파생 클래스 객체를 생성하기 위해선 기초 클래스 객체를 먼저 생성해야 한다. 따라서 파생 클래스 생성자에서 멤버 초기자 리스트를 사용해 기초 클래스 생성자에 정보를 전달한다.
+=파생 클래스에 새로 추가된 데이터 멤버를 초기화한다.
+
+ex)
+derived::derived(type1 x, type2 y, type3 z) : base(x, y)
+{
+	this->z = z;
+}
+
+@소멸자
+
+-파생 클래스의 소멸자가 먼저 호출되고 기초 클래스의 소멸자가 호출된다.
+
+
+@예시
+
+//tabtenn.h
+#ifndef TABTENN_H_
+#define TABTENN_H_
+class TableTennisPlayer
+{
+private:
+	static const int LIM = 20;
+	char firstname[LIM];
+	char lastname[LIM];
+	bool hasTable;
+public:
+	TableTennisPlayer(const char * fn = "none", const char * ln = "none", bool ht = false);
+	void Name() const;
+	bool HasTable() const { return hasTable; }
+	void ResetTable(bool v) { hasTable = v; }
+};
+
+class RatedPlayer : public TableTennisPlayer
+{
+private:
+	unsigned int rating;
+public:
+	RatedPlayer(unsigned int r = 0, const char * fn = "none", const char * ln = "none", bool ht = false);
+	RatedPlayer(unsigned int r, const TableTennisPlayer & tp);
+	unsigned int Rating() { return rating; }
+	void ResetRating(unsigned int r) { rating = r; }
+};
+
+#endif
+
+//tabtenn.cpp
+#include <iostream>
+#include <cstring>
+#include "tabteen.h"
+
+TableTennisPlayer::TableTennisPlayer(const char * fn, const char * ln, bool ht)
+{
+	std::strncpy(firstname, fn, LIM - 1);
+	firstname[LIM - 1] = 0;
+	std::strncpy(lastname, ln, LIM - 1);
+	lastname[LIM - 1] = 0;
+	hasTable = ht;
+}
+
+void TableTennisPlayer::Name() const
+{
+	std::cout << lastname << ", " << firstname;
+}
+
+
+RatedPlayer::RatedPlayer(unsigned int r, const char * fn, const char * ln, bool ht) : TableTennisPlayer(fn, ln, ht)
+{
+	rating = r;
+}
+
+RatedPlayer::RatedPlayer(unsigned int r, const TableTennisPlayer & tp) : TableTennisPlayer(tp), rating(r)
+{ // 복사 생성자가 사용됨
+}
+
+
+//usett.cpp
+#include <iostream>
+#include "tabtenn.h"
+
+int main()
+{
+	using std::cout;
+	using std::endl;
+	TableTennisPlayer player1("Tara", "Boomdea", false);
+	RatedPlayer rplayer1(1140, "Mallory", "Duck", true);
+	RatedPlayer rplayer2(1212, player1);
+	if (rplayer1.HasTable())
+		cout << "has table" << endl;
+}
+
+
+@ 파생 클래스의 특징
+
+-파생 클래스는 기초 클래스의 메서드가 private 이 아니라면 사용할 수 있다.
+ex)
+RatedPlayer rplayer1(1140, "Mallory", "Duck", true);
+rplayer1.Name();
+
+-기초 클래스의 포인터나 참조는 캐스팅 없이 파생 클래스 객체를 지시하거나 참조할 수 있다. 이때 파생 클래스의 메서드는 사용할 수 없다. 반대로 파생 클래스의 참조와 포인터에 기초 클래스의 객체나 주소를 대입할 수는 없다.
+ex)
+TableTennisPlayer & rt = rplayer1;
+TableTennisPlayer * pt = &rplayer1;
+rt.Name();
+pt->Name();
+
+-기초 클래스의 참조와 포인터를 전달인자로 받는 함수에는 기초 클래스와 파생 클래스 모두를 사용할 수 있다.
+
+ex)
+void Show(const TableTennisPlayer & rt)
+{
+	cout << "Name: ";
+	rt.Name();
+	cout << "Table: ";
+	if (rt.HasTable())
+		cout << "Yes\n";
+	else
+		cout << "No\n";
+}
+
+TableTennisPlayer player1("Tara", "Boomdea", false);
+RatedPlayer rplayer1(1140, "Mallory", "Duck", true);
+Show(player1);
+Show(rplayer1);
+
+-기초 클래스를 파생 클래스 객체로 초기화하는 것도 가능하다. 이때 복사 생성자가 사용된다. 대입의 경우에도 마찬가지다.
+ex)
+RatedPlayer rplayer1(1140, "Mallory", "Duck", true);
+TableTennisPlayer bp(rplayer1); // TableTennisPlayer(const TableTennisPlayer &); 사용
+TableTennisPlayer winner = rplayer1; // TableTennisPlayer & operator=(const TableTennisPlayer &) const; 사용
+
+
+@ 상속; is-a 관계: 가장 일반적인 public 상속 관계로 파생 클래스 객체는 동시에 기초 클래스 객체이기도 하다. 즉, 기초 클랫 객체에 대해서 할 수 있는 모든 작업을 파생 클래스 객체에 대해서 할 수 있다.
+ex)
+#Fruit - Banana의 관계: is-a (정확히는 is-a-kind-of)
+#has-a(Lunch - Banana의 관계)가 아니다
+#is-like-a(비유, 기자는 상어와 같다)가 아니다.
+#is-implemented-as-a(스택은 배열로 구현할 수 있지만 스택을 배열을 상속해서 구현하면 안된다)가 아니다.
+#uses-a(컴퓨터는 프린터를 사용하지만 프린터가 컴퓨터를 상속해선 안된다)관계가 아니다.
+
+
+@ public 다형(polymorphic) 상속: 파생 클래스의 메서드가 기초 클래스의 메서드를 오버로딩 하는것으로 다음의 두가지로 구현한다.
+-기초 클래스 메서드를 파생 클래스에서 재정의한다.
+-가상 메서드(virtual method)를 사용한다.
+
+ex)
+//brass.h
+#ifndef BRASS_H_
+#define BRASS_H_
+
+//Brass Account
+class Brass
+{
+private:
+	const static int MAX = 35;
+	char fullName[MAX];
+	long acctNum;
+	double balance;
+public:
+	Brass(const char * s = "Nullbody", long an = -1, double bal = 0.0);
+	void Deposit(double amt);
+	virtual void Withdraw(double amt);
+	double Balance() const;
+	virtual void ViewAcct() const;
+//	void ViewAcct2() const;
+	virtual ~Brass() {}
+};
+
+//Brass Plus Account
+class BrassPlus : public Brass
+{
+private:
+	double maxLoan;
+	double rate;
+	double owesBank;
+public:
+	BrassPlus(const char * s = "Nullbody", long an = -1, double bal = 0.0, double ml = 500, double r = 0.10);
+	BrassPlus(const Brass & ba, double ml = 500, double r = 0.10);
+	virtual void Withdraw(double amt);
+	virtual void ViewAcct() const;
+//	void ViewAcct2() const;
+	void ResetMax(double m) { maxLoan = m; }
+	void ResetRate(double r) { rate = r; }
+	void ResetOwes() { owesBank = 0; }
+};
+
+#endif
+
+//brass.cpp
+#include <iostream>
+#include <cstring>
+#include "brass.h"
+using std::cout;
+using std::ios_base;
+using std::endl;
+
+//Brass
+Brass::Brass(const char * s, long an, double bal)
+{
+	std::strncpy(fullName, s, MAX - 1);
+	fullName[MAX - 1] = 0;
+	acctNum = an;
+	balance = bal;
+}
+
+void Brass:Deposit(double amt)
+{
+	if (amt < 0)
+		cout << "no minus" << endl;
+	else
+		balance += amt;
+}
+
+void Brass::Withdraw(double amt)
+{
+	if (amt < 0)
+		cout << "no minus" << endl;
+	else if (amt <= balance)
+		balance -= amt;
+	else
+		cout << amt << " exceeds maximum" << endl;
+}
+
+double Brass::Balance() const
+{
+	return balance;
+}
+
+void Brass:ViewAcct() const
+{
+	//###.##
+	ios_base::fmtflags initialState = cout.setf(ios_base::fixed, ios_base::floatfield);
+	cout.setf(ios_base::showpoint);
+	cout.precision(2);
+	cout << "Name: " << fullName << endl;
+	cout << "Account: " << acctNum << endl;
+	cout << "Balance: $" << balance << endl;
+	cout.setf(initialState);
+}
+
+//BrassPlus
+BrassPlus::BrassPlus(const char * s, long an, double bal, double ml, double r) : Brass(s, an, bal)
+{
+	maxLoan = ml;
+	owesBank = 0.0;
+	rate = r;
+}
+
+BrassPlus::BrassPlus(const Brass & ba, double ml, double r) : Brass(ba)
+{
+	maxLoan = ml;
+	owesBank = 0.0;
+	rate = r;
+}
+
+void BrassPlus:ViewAcct() const
+{
+	//###.##
+	ios_base::fmtflags initialState = cout.setf(ios_base::fixed, ios_base::floatfield);
+	cout.setf(ios_base::showpoint);
+	cout.precision(2);
+	Brass.ViewAcct();
+	cout << "Maxloan: $" << maxLoan << endl;
+	cout << "OwesBank: $" << owesBank << endl;
+	cout << "Rate: " << 100 * rate << "%" << endl;
+	cout.setf(initialState);
+}
+
+void BrassPlus::Withdraw(double amt)
+{
+	//###.##
+	ios_base::fmtflags initialState = cout.setf(ios_base::fixed, ios_base::floatfield);
+	cout.setf(ios_base::showpoint);
+	cout.precision(2);
+	
+	double bal = Balance();
+	if (amt <= bal)
+		Brass::Withdraw();
+	else if (amt <= bal + maxLoan - owesBank)
+	{
+		double advance = amt - bal;
+		owesBank += advance * (1.0 + rate);
+		cout << "Advance: $" << advance << endl;
+		cout << "Advance rate: $" << advance * rate << endl;
+		Deposit(advance);
+		Brass::Withdraw(amt);
+	}
+	else
+		cout << "Exceeds maximum" << endl;
+	cout.setf(initialState);
+}
+
+
+// usebrass.cpp
+#include <iostream>
+#include "brass.h"
+const int CLIENTS = 4;
+const int LEN = 40;
+int main()
+{
+	using std::cin;
+	using std::cout;
+	using std::endl;
+	Brass * p_clients[CLIENTS];
+	
+	int i;
+	for (i = 0; i < CLIENTS; i++)
+	{
+		char temp[LEN];
+		long tempnum;
+		double tempbal;
+		char kind;
+		cout << "Name? ";
+		cin.getline(temp, LEN);
+		cout << "Account? ";
+		cin >> tempnum;
+		cout << "Balance? ";
+		cin >> tempbal;
+		cout << "Brass:1, BrassPlus:2 ?";
+		while (cin >> kind && (kind != '1' && kind != '2'))
+			cout << "input 1 or 2: ";
+		if (kind == '1')
+			p_clients[i] = new Brass(temp, tempnum, tempbal);
+		else
+		{
+			double tmax, trate;
+			cout << "Max? ";
+			cin >> tmax;
+			cout << "Rate? ";
+			cin >> trate;
+			p_clients[i] = new BrassPlus(temp, tempnum, tempbal, tmax, trate);
+		}
+		while (cin.get() != '\n')
+			continue;
+	}
+	cout << endl;
+	for (i = 0; i < CLIENTS; i++)
+	{
+		p_clients[i]->ViewAcct(); // virtual이기 때문에 실제 객체의 타입에 맞게 호출
+		cout << endl;
+	}
+	
+	for (i = 0; i < CLIENTS; i++)
+		delete p_clients[i];
+	cout << "End\n";
+	
+	return 0;
+}
+
+@ 가상 메서드
+
+-virtual 이 없는 메서드의 경우, 참조형이나 포인터형에 따라 메서드가 선택된다.
+-virtual 메서드의 경우 참조나 포인터가 가리키는 객체의 실제 타입에 따라 메서드가 선택된다.
+ex)
+Brass dom("Dominic", 11224, 4183.45);
+BrassPlus dot("Dorothy", 12118, 2592.00);
+Brass & rb1 = dom;
+Brass & rb2 = dot;
+rb1.ViewAcct(); // Brass::ViewAcct()
+rb2.ViewAcct(); // BrassPlus::ViewAcct()
+rb1.ViewAcct2(); // Brass::ViewAcct2()
+rb2.ViewAcct2(); // Brass::ViewAcct2()
+
+-일반적으로 파생 클래스에서 재정의되는 메서드들은 기초 클래스에서 virtual 로 선언된다.
+
+-기초 클래스에서 virtual 로 선언된 메서드들은 자동으로 파생 클래스에서 virtual 이 되지만, 명시적으로 표시하는 것이 좋다.
+
+-파생 클래스에서 virtual 함수를 재정의하지 않을 경우 파생 클래스는 기초 클래스의 버전을 사용한다. 여러 단계의 상속 관계에서는 가장 최근에(가장 가까운 윗단계) 정의된 버전을 사용한다.
+
+-파생 클래스에서 재정의한 메서드의 기초 클래스 버전을 호출하기 위해서는 사용범위 결정 연산자를 사용한다. 이게 없으면 파생 클래스의 메서드를 호출하게 된다(재귀 호출 위험)
+
+-생성자는 virtual 로 정의할 수 없다. 파생 클래스를 생성할 때는 파생 클래스의 생성자만을 호출하며 파생 클래스의 생성자가 기초 클래스의 생성자를 호출한다.
+
+-일반적으로 기초 클래스의 파괴자는 virtual 로 정의한다. 이는 기초 클래스의 포인터로 파생 클래스를 가리킬 때 자신의 실제 타입에 맞는 파괴자를 호출하도록 하기 위해서이다. 따라서 기초 클래스가 파괴자를 필요로 하지 않더라도 virtual 로 파괴자를 정의해야 한다.
+
+-프렌드 함수는 가상함수가 될 수 없다. 프렌드 함수는 클래스 멤버가 아니기 때문이다.
+
+-virtual 메서드를 재정의하면 기초 클래스의 메서드는 은닉된다.
+
+ex)
+class Dwelling
+{
+public:
+	virtual void showperks(int a) const;
+};
+
+class Hovel : public Dwelling
+{
+public:
+	virtual void showperks();
+}
+
+Hovel trump;
+trump.showperks(); // 가능
+trump.showperks(5); // 가려지기 때문에 불가능
+
+=> 따라서
+	-재정의되는 함수의 원형은 오리지널과 같아야한다. 단, 함수가 기초 클래스의 참조나 포인터를 리턴할 경우 파생 클래스로 바꿀 수 있다.(공변 = covariance)
+	ex)
+	class Dwelling
+	{
+	public:
+		virtual Dwelling & build(int n);
+	};
+
+	class Hovel : public Dwelling
+	{
+	public:
+		virtual Hovel & build(int n);
+	}
+	
+	-기초 클래스의 선언이 오버로딩 되어 있다면 파생 클래스에서 모든 버전을 재정의해야한다.
+	ex)
+	class Dwelling
+	{
+	public:
+		virtual void showperks(int a) const;
+		virtual void showperks(double x) const;
+		virtual void showperks() const;
+	};
+
+	class Hovel : public Dwelling
+	{
+	public:
+		virtual void showperks(int a) const;
+		virtual void showperks(double x) const;
+		virtual void showperks() const;
+	}
+
+-파생 클래스에서 재정의하지 않을 메서드는 virtual 을 붙이지 않는다.
+
+-Virtual function table(vtbl): virtual 함수의 주소들로 이루어진 테이블
+
+
+@ 결합(Binding)
+
+-원시 코드의 함수 호출을 특정 블록의 함수 호출로 매핑시키는 과정
+
+-정적 결합(Static binding = early binding): 컴파일 시점에 결정되는 binding. 디펄트.
+
+-동적 결합(Dynamic binding = lately binding): 실행 시점에 결정되는 binding - virtual 함수 호출시
+
+
+@ 포인터와 참조형의 호환
+
+-upcasting: 파생 클래스 참조나 포인터를 기초 클래스 참조나 포인터로 변환하는 것. public 상속에서는 명시적 데이터 변환 없이도 항상 허용된다.
+
+-downcasting: 기초 클래스 참조나 포인터를 파생 클래스 포인터나 참조로 변환하는 것. 명시적인 데이터 변환 없이는 허용되지 않는다.
+
+ex)
+class Employee
+{
+...
+	void show_name();
+};
+class Singer : public Employee
+{
+...
+	void range();
+};
+
+Employee veep;
+Singer trala;
+
+Employee * pe = &trala; // 암시적 업캐스팅
+Singer * ps = (Singer *) &veep; // 명시적 다운캐스팅
+pe->show_name();
+ps->range(); // 문제 발생 가능
+
+
+@ protected
+
+-클래스의 외부에서는 접근할 수 없지만(private 처럼), 파생 클래스에서는 자유롭게 접근할 수 있는(public 처럼) 멤버.
+
+
+***싱글턴(Singletone) 디자인 패턴: caller에게 오직 하나의 인스턴스만 리턴하고 싶을 때 사용하는 디자인 패턴.
+
+ex)
+class TheOnlyInstance
+{
+public:
+	static TheOnlyInstance * GetTheOnlyInstance(); // 기타 메서드들
+protected:
+	TheOnlyInstance() {}
+private: // private 데이터
+};
+
+//public 생성자 없이 protected 생성자만을 선언해서 local instance 생성을 막는다.
+
+// int main()
+// {
+	// TheOnlyInstance noCanDo; //불가능
+
+public static 메서드 GetTheOnlyInstance가 유일한 접근 통로로 이 메서드가 호출되면 TheOnlyInstance 클래스의 인스턴스를 리턴한다.
+
+TheOnlyInstance * TheOnlyInstance::GetTheOnlyInstance()
+{
+	static TheOnlyInstance objTheOnlyInstance;
+	return &objTheOnlyInstance;
+}
+
+이때 생성된 객체는 유일하게 존재하고, GetTheOnlyInstance를 통해서만 얻을 수 있으며, 프로그램 종료시까지 유지된다.
+
+
+
+@ 추상화 기초 클래스(Abstract base class - ABC)
+
+-적어도 하나의 순수 가상 함수를 사용하는 인터페이스를 가진 클래스.
+
+-순수 가상 함수(pure virtual function): ABC에 선언되는 실체를 가지지 않는 함수 정의로 함수 선언 뒤에 0을 붙인다.
+
+-클래스 선언이 순수 virtual 함수를 가지면 그 클래스의 객체는 선언할 수 없다. 이 클래스가 추상화 기초 클래스가 된다.
+
+-추상화 기초 클래스로부터 파생되서 실제로 객체를 만들 수 있는 파생 클래스를 구체화 클래스(concrete class)라고도 부른다.
+
+ex)
+//acctabc.h
+#ifndef ACCTABC_H_
+#define ACCTABC_H_
+
+class AcctABC
+{
+private:
+	const static int MAX = 35;
+	char fullName[MAX];
+	long acctNum;
+	double balance;
+protected:
+	const char * FullName() const { return fullName; }
+	long AcctNum() const { return acctNum; }
+	std::ios_base::fmtflags SetFormat() const;
+public:
+	AcctABC(const char * s = "Nullbody", long an = -1, double bal = 0.0);
+	void Deposit(double amt);
+	virtual void Withdraw(double amt) = 0;
+	double Balance() const { return balance; }
+	virtual void ViewAcct() const = 0;
+	virtual ~AcctABC() {}
+};
+
+class Brass : public AcctABC
+{
+public:
+	Brass(const char * s = "Nullbody", long an = -1, double bal = 0.0) : AcctABC(s, an, bal) {};
+	void Deposit(double amt);
+	virtual void Withdraw(double amt);
+	virtual void ViewAcct() const;
+	virtual ~Brass() {}
+};
+
+class BrassPlus : public AcctABC
+{
+private:
+	double maxLoan;
+	double rate;
+	double owesBank;
+public:
+	BrassPlus(const char * s = "Nullbody", long an = -1, double bal = 0.0, double ml = 500, double r = 0.10);
+	BrassPlus(const AcctABC & ba, double ml = 500, double r = 0.10);
+	virtual void Withdraw(double amt);
+	virtual void ViewAcct() const;
+	void ResetMax(double m) { maxLoan = m; }
+	void ResetRate(double r) { rate = r; }
+	void ResetOwes() { owesBank = 0; }
+};
+
+#endif
+
+//acctabc.cpp
+//acctabc.cpp
+#include <iostream>
+#include <cstring>
+#include "acctabc.h"
+using std::cout;
+using std::ios_base;
+using std::endl;
+
+//AcctABC
+AcctABC::AcctABC(const char * s, long an, double bal)
+{
+	std::strncpy(fullName, s, MAX - 1);
+	fullName[MAX - 1] = 0;
+	acctNum = an;
+	balance = bal;
+}
+
+void AcctABC::Deposit(double amt)
+{
+	if (amt < 0)
+		cout << "no minus" << endl;
+	else
+		balance += amt;
+}
+
+void AcctABC::Withdraw(double amt)
+{
+	balance -= amt;
+}
+
+// protected methods
+ios_base::fmtflags AcctABC::SetFormat() const
+{
+	//###.##
+	ios_base::fmtflags initialState = cout.setf(ios_base::fixed, ios_base::floatfield);
+	cout.setf(ios_base::showpoint);
+	cout.precision(2);
+	return initialState;
+}
+
+// Brass
+void Brass::Withdraw(double amt)
+{
+	if (amt < 0)
+		cout << "no minus" << endl;
+	else if (amt <= Balance())
+		AcctABC::Withdraw(amt);
+	else
+		cout << amt << " exceeds maximum" << endl;
+}
+
+void Brass::ViewAcct() const
+{
+	//###.##
+	ios_base::fmtflags initialState = SetFormat();
+	cout << "Brass Name: " << FullName() << endl;
+	cout << "Account: " << AcctNum() << endl;
+	cout << "Balance: $" << Balance() << endl;
+	cout.setf(initialState);
+}
+
+//BrassPlus
+BrassPlus::BrassPlus(const char * s, long an, double bal, double ml, double r) : AcctABC(s, an, bal)
+{
+	maxLoan = ml;
+	owesBank = 0.0;
+	rate = r;
+}
+
+BrassPlus::BrassPlus(const AcctABC & ba, double ml, double r) : AcctABC(ba)
+{
+	maxLoan = ml;
+	owesBank = 0.0;
+	rate = r;
+}
+
+void BrassPlus::ViewAcct() const
+{
+	//###.##
+	ios_base::fmtflags initialState = SetFormat();
+	cout << "BrassPlus Name: " << FullName() << endl;
+	cout << "AcctNum: " << AcctNum() << endl;
+	cout << "Balance: " << Balance() << endl;
+	cout << "Maxloan: $" << maxLoan << endl;
+	cout << "OwesBank: $" << owesBank << endl;
+	cout << "Rate: " << 100 * rate << "%" << endl;
+	cout.setf(initialState);
+}
+
+void BrassPlus::Withdraw(double amt)
+{
+	//###.##
+	ios_base::fmtflags initialState = SetFormat();
+
+	double bal = Balance();
+	if (amt <= bal)
+		AcctABC::Withdraw(amt);
+	else if (amt <= bal + maxLoan - owesBank)
+	{
+		double advance = amt - bal;
+		owesBank += advance * (1.0 + rate);
+		cout << "Advance: $" << advance << endl;
+		cout << "Advance rate: $" << advance * rate << endl;
+		Deposit(advance);
+		AcctABC::Withdraw(amt);
+	}
+	else
+		cout << "Exceeds maximum" << endl;
+	cout.setf(initialState);
+}
+
+// usebrass2.cpp
+#include <iostream>
+#include "acctabc.h"
+const int CLIENTS = 4;
+const int LEN = 40;
+int main()
+{
+	using std::cin;
+	using std::cout;
+	using std::endl;
+	AcctABC * p_clients[CLIENTS];
+	
+	int i;
+	for (i = 0; i < CLIENTS; i++)
+	{
+		char temp[LEN];
+		long tempnum;
+		double tempbal;
+		char kind;
+		cout << "Name? ";
+		cin.getline(temp, LEN);
+		cout << "Account? ";
+		cin >> tempnum;
+		cout << "Balance? ";
+		cin >> tempbal;
+		cout << "Brass:1, BrassPlus:2 ?";
+		while (cin >> kind && (kind != '1' && kind != '2'))
+			cout << "input 1 or 2: ";
+		if (kind == '1')
+			p_clients[i] = new Brass(temp, tempnum, tempbal);
+		else
+		{
+			double tmax, trate;
+			cout << "Max? ";
+			cin >> tmax;
+			cout << "Rate? ";
+			cin >> trate;
+			p_clients[i] = new BrassPlus(temp, tempnum, tempbal, tmax, trate);
+		}
+		while (cin.get() != '\n')
+			continue;
+	}
+	cout << endl;
+	for (i = 0; i < CLIENTS; i++)
+	{
+		p_clients[i]->ViewAcct(); // virtual이기 때문에 실제 객체의 타입에 맞게 호출
+		cout << endl;
+	}
+	
+	for (i = 0; i < CLIENTS; i++)
+		delete p_clients[i];
+	cout << "End\n";
+	
+	return 0;
+}
+
+
+
+@ 상속과 동적 메모리 할당
+
+기초 클래스가 동적 메모리 할당(new)을 사용할 때
+
+1. 파생 클래스가 new 를 사용하지 않을 경우
+
+-파생 클래스에선 명시적 파괴자, 복사 생성자, 대입 연산자를 정의할 필요가 없다. 파생 클래스에서 디펄트로 정의한 것들이 기초 클래스에서 명시적으로 정의한 것들으 부르고, 그것들이 알아서 처리하기 때문.
+
+2. 파생 클래스가 new 를 사용할 경우
+
+-파생 클래스를 위한 명시적 파괴자, 복사 생성자, 대입 연산자를 반드시 정의해야 한다. 새로 추가된 new 를 하는 멤버들에 대해서 처리를 해야하기 때문.
+	-파괴자의 경우 새로 추가된 멤버를 해제한다.
+	-복사 생성자의 경우 기초 클래스의 복사 생성자를 멤버 초기자 리스트로 호출하도록 한다.
+	-대입 연산자의 경우 기초 클래스의 대입 연산자를 명시적으로 호출하도록 한다.
+
+ex)
+
+//dma.h
+#ifndef DMA_H_
+#define DMA_H_
+#include <iostream>
+
+class baseDMA
+{
+private:
+	char *label;
+	int rating;
+public:
+	baseDMA(const char * l = "null", int r = 0);
+	baseDMA(const baseDMA & rs);
+	virtual ~baseDMA();
+	baseDMA & operator=(const baseDMA & rs);
+	friend std::ostream & operator<<(std::ostream & os, const baseDMA & rs);
+};
+
+class lacksDMA : public baseDMA
+{
+private:
+	const static int COL_LEN = 40;
+	char color[COL_LEN];
+public:
+	lacksDMA(const char * c = "blank", const char * l = "null", int r = 0);
+	lacksDMA(const char * c, const baseDMA & rs);
+	friend ostream & operator<<(std::ostream & os, const lacksDMA & rs);
+};
+
+class hasDMA : public baseDMA
+{
+private:
+	char * style;
+public:
+	hasDMA(const char * s = "none", const char * l = "null", int r = 0);
+	hasDMA(const char * s, const baseDMA & rs);
+	hasDMA(const hasDMA & hs);
+	~hasDMA();
+	hasDMA & operator=(const hasDMA & rs);
+	friend std::ostream & operator<<(std::ostream & os, const hasDMA & rs);
+};
+#endif
+
+//dma.cpp
+#include <cstring>
+#include "dma.h"
+
+baseDMA::baseDMA(const char * l, int r)
+{
+	label = new char[std::strlen(l) + 1];
+	std::strcpy(label, l);
+	rating = r;
+}
+
+baseDMA::baseDMA(const baseDMA & rs)
+{
+	label = new char[std::strlen(rs.label) + 1];
+	std::strcpy(label, rs.label);
+	rating = rs.rating;
+}
+
+baseDMA::~baseDMA()
+{
+	delete [] label;
+}
+
+baseDMA & baseDMA::operator=(const baseDMA & rs)
+{
+	if (this == &rs)
+		return *this;
+	delete [] label;
+	label = new char[std::strlen(rs.label) + 1];
+	std::strcpy(label, rs.label);
+	rating = rs.rating;
+	return *this;
+}
+
+std::ostream & operator<<(std::ostream & os, const baseDMA & rs)
+{
+	os << "상표: " << rs.label << std::endl;
+	os << "등급: " << rs.rating << std::endl;
+	return os;
+}
+
+
+lacksDMA::lacksDMA(const char * c, const char * l, int r) : baseDMA(l, r)
+{
+	std::strncpy(color, c, 39);
+	color[39] = 0;
+}
+
+lacksDMA::lacksDMA(const char * c, const baseDMA & rs) : baseDMA(rs)
+{
+	std::strncpy(color, c, COL_LEN - 1);
+	color[COL_LEN - 1] = 0;
+}
+
+std::ostream & operator<<(std::ostream & os, const lacksDMA & ls)
+{
+	os << (const baseDMA &) ls;
+	os << "색상: " << ls.color << std::endl;
+	return os;
+}
+
+
+hasDMA::hasDMA(const char * s, const char * l, int r) : baseDMA(l, r)
+{
+	style = new char[std::strlen(s) + 1];
+	std::strcpy(style, s);
+}
+
+hasDMA::hasDMA(const char * s, const baseDMA & rs) : baseDMA(rs)
+{
+	style = new char[std::strlen(s) + 1];
+	std::strcpy(stype, s);
+}
+
+hasDMA::hasDMA(const hasDMA & hs) : baseDMA(hs)
+{
+	style = new char[std::strlen(hs.style) + 1];
+	std::strcpy(style, hs.style);
+}
+
+hasDMA::~hasDMA()
+{
+	delete [] style;
+}
+
+hasDMA & hasDMA::operator=(const hasDMA & hs)
+{
+	if (this == &has)
+		return *this;
+	baseDMA::operator=(hs);
+	style = new char[std::strlen(hs.style) + 1];
+	std::strcpy(style, hs.style);
+	return *this;
+}
+
+std::ostream & operator<<(std::ostream & os, const hasDMA & hs)
+{
+	os << (const baseDMA &) hs;
+	os << "스타일: " << hs.style << std::endl;
+	return os;
+}
+
+
+
+14장. C++ 코드의 재활용
+
+@ valarray 클래스
+
+-valarray 헤더
+-수치 값을 다루는 배열 STL
+-operator[], size(), sum(), max(), min() 등
+-사용 예
+
+#include <valarray>
+
+double gpa[5] = {3.1, 3.2, 3.3, 3.4, 3.5};
+valarray<double> v1; // double형 배열, 크기 0
+valarray<int> v2(8); // int형 크기 8 배열
+valarray<int> v3(10,8); // 크기 8 배열을 각각 10으로 초기화
+valarray<double> v4(gpa, 4); // 크기 4짜리 배열을 gpa의 첫 4개 원소로 초기화
+
+
+@ 객체 멤버를 가지는 클래스: has-a 관계, 컨테인먼트
+
+ex)
+
+//studentc.h
+#ifndef STUDENT_H_
+#define STUDENT_H_
+
+#include <iostream>
+#include <string>
+#include <valarray>
+class Student
+{
+private:
+	typedef std::valarray<double> ArrayDb;
+	std::string name;
+	ArrayDb scores;
+	std::ostream & arr_out(std::ostream & os) const;
+public:
+	Student() : name("NullStudent"), scores() {}
+	Student(const std::string & s) : name(s), scores() {}
+	explicit Student(int n) : name("Nully"), scores(n) {} // 암시적 변환을 막는다
+	Student(const std::string & s, int n) : name(s), scores(n) {}
+	Student(const std::string & s, const ArrayDb & a) : name(s), scores(a) {}
+	Student(const char * str, const double * pd, int n) : name(str), scores(pd, n) {}
+	~Student() {}
+	double Average() const;
+	const std::string & Name() const;
+	double & operator[](int i);
+	double operator[](int i) const;
+	
+	friend std::istream & operator>>(std::istream & is, Student & stu);
+	friend std::ostream & operator<<(std::ostream & os, const Student & stu);
+};
+#endif
+
+//studentc.cpp
+#include "studentc.h"
+using std::ostream;
+using std::endl;
+using std::istream;
+using std::string;
+
+double Student::Average() const
+{
+	if (scores.size() > 0)
+		return scores.sum() / scores.size();
+	else
+		return 0;
+}
+
+const string & Student::Name() const
+{
+	return name;
+}
+
+double & Student::operator[](int i)
+{
+	return scores[i];
+}
+
+double Student::operator[](int i) const
+{
+	return scores[i];
+}
+
+ostream & Student::arr_out(ostream & os) const
+{
+	int i;
+	int lim = scores.size();
+	if (lim > 0)
+	{
+		for (i = 0; i < lim; i++)
+		{
+			os << scores[i] << " ";
+			if (i % 5 == 4)
+				os << endl;
+		}
+		if (i % 5 != 0)
+			os << endl;
+	}
+	else
+		os << " emtpy";
+	return os;
+}
+
+
+istream & operator>>(istream & is, Student & stu)
+{
+	std::getline(is, stu.name);
+	return is;
+}
+
+
+ostream & operator<<(ostream & os, const Student & stu)
+{
+	os << stu.name << "'s grade:\n";
+	stu.arr_out(os);
+	return os;
+}
+
+//usestuc.cpp
+#include <iostream>
+#include "studentc.h"
+using std::cin;
+using std::cout;
+using std::endl;
+
+void set(Student & sa, int n);
+const int pupils = 3;
+const int quizzes = 5;
+
+int main()
+{
+	Student ada[pupils] = {Student(quizzes), Student(quizzes), Student(quizzes)};
+	
+	int i;
+	for (i = 0; i < pupils; i++)
+		set(ada[i], quizzes);
+	cout << "\nStudent list:\n";
+	for (i = 0; i < pupils; i++)
+		cout << ada[i].Name() << endl;
+	cout << "\nQuiz result:\n";
+	for (i = 0; i < pupils; i++)
+	{
+		cout << endl << ada[i];
+		cout << "Average: " << ada[i].Average() << endl;
+	}
+	cout << "End\n";
+	return 0;
+}
+
+void set(Student & sa, int n)
+{
+	cout << "Enter name: ";
+	cin >> sa;
+	cout << n << " tests result:\n";
+	for (int i = 0; i < n; i++)
+	{
+		while (!(cin >> sa[i]))
+		{
+			cout << "invalid input\n";
+			cin.clear();
+			while (cin.get() != '\n')
+				continue;
+		}
+	}
+	while (cin.get() != '\n')
+		continue;
+}
+
+
+@ private 상속 (has-a 관계)
+
+-기초 클래스의 protected, public 멤버가 파생 클래스의 private 멤버가 됨.
+
+-public 상속은 인터페이스와 구현을 상속하지만, private 상속은 인터페이스를 상속하지 않고 구현을 상속함.
+
+-컨테인먼트는 객체를 이름을 가지는 멤버 객체로 클래스에 추가하나, private 상속은 이름이 없는 상속된 객체로 클래스에 추가. (추가된 객체를 종속 객체(subobject)라 함
+
+-따라서 멤버를 부를때 클래스에 대한 생성자와, 사용 범위 결정 연산자를 통해 메서드를 호출해야한다.
+ex)
+if (ArrayDb::size() > 0)
+	return ArrayDb::sum()/ArrayDb::size();
+
+-멤버 객체에 해당하는 기초 클래스의 객체에 접근하기 위해선 캐스팅을 이용한다.
+ex)
+const string & Student::Name() const
+{
+	return (const String &) *this;
+}
+
+-기초 클래스의 프렌드에 접근하기 위해선 마찬가지로 캐스팅을 이용한다.
+ex)
+ostream & operator<<(ostream & os, const Student & stu)
+{
+	os << (const string &) stu << " 학생의 성적표:\n";
+	...
+}
+
+
+ex) Student 클래스의 재구현 - private MI(Multiple Inheritance - 다중 상속) 사용
+
+//studenti.h
+#ifndef STUDENTI_H_
+#define STUDENTI_H_
+
+#include <iostream>
+#include <valarray>
+#include <string>
+
+class Student : private std::string, private std::valarray<double> // private를 생략해도 기본이 private
+{
+private:
+	typedef std::valarray<double> ArrayDb;
+	std::ostream & arr_out(std::ostream & os) const;
+public:
+	Student() : std::string("Null"), ArrayDb() {}
+	Student(const std::string & s) : std::string(s), ArrayDb() {}
+	Student(int n) : std::string("NULL"), ArrayDb(n) {}
+	Student(const std::string & s, int n) : std::string(s), ArrayDb(n) {}
+	Student(const std::string & s, const ArrayDb & a) : std::string(s), ArrayDb(a) {}
+	Student(const char * str, const double * pd, int n) : std::string(str), ArrayDb(pd, n) {}
+	~Student() {}
+	double Average() const;
+	double & operator[](int i);
+	double operator[](int i) const;
+	const std::string & Name() const;
+	friend std::istream & operator>>(std::istream & is, Student & stu);
+	friend std::ostream & operator<<(std::ostream & os, const Student & stu);
+};
+#endif;
+
+
+//studenti.cpp
+#include "studenti.h"
+using std::ostream;
+using std::endl;
+using std::istream;
+using std::string;
+
+double Student::Average() const
+{
+	if (ArrayDb::size() > 0)
+		return ArrayDb::sum() / ArrayDb::size();
+	else
+		return 0;
+}
+
+const string & Student::Name() const
+{
+	return (const string &) *this;
+}
+
+double & Student::operator[](int i)
+{
+	return ArrayDb::operator[](i);
+}
+
+double Student::operator[](int i) const
+{
+	return ArrayDb::operator[](i);
+}
+
+ostream & Student::arr_out(ostream & os) const
+{
+	int i;
+	int lim = ArrayDb::size();
+	if (lim > 0)
+	{
+		for (i = 0; i < lim; i++)
+		{
+			os << ArrayDb::operator[](i) << " ";
+			if (i % 5 == 4)
+				os << endl;
+		}
+		if (i % 5 != 0)
+			os << endl;
+	}
+	else
+		os << " 빈 배열";
+	return os;
+}
+
+istream & operator>>(istream & is, Student & stu)
+{
+	std::getline(is, (string &) stu);
+	return is;
+}
+
+ostream & operator<<(ostream & os, const Student & stu)
+{
+	os << (const string &) stu << " 학생의 성적표:\n";
+	stu.arr_out(os);
+	return os;
+}
+
+
+//use_stui.cpp
+#include <iostream>
+#include "studenti.h"
+using std::cin;
+using std::cout;
+using std::endl;
+
+void set(Student & sa, int n);
+const int pupils = 3;
+const int quizzes = 5;
+
+int main()
+{
+	Student ada[pupils] = {Student(quizzes), Student(quizzes), Student(quizzes)};
+	
+	int i;
+	for (i = 0; i < pupils; i++)
+		set(ada[i], quizzes);
+	cout << "\nStudent list:\n";
+	for (i = 0; i < pupils; i++)
+		cout << ada[i].Name() << endl;
+	cout << "\nQuiz result:\n";
+	for (i = 0; i < pupils; i++)
+	{
+		cout << endl << ada[i];
+		cout << "Average: " << ada[i].Average() << endl;
+	}
+	cout << "End\n";
+	return 0;
+}
+
+void set(Student & sa, int n)
+{
+	cout << "Enter name: ";
+	cin >> sa;
+	cout << n << " tests result:\n";
+	for (int i = 0; i < n; i++)
+	{
+		while (!(cin >> sa[i]))
+		{
+			cout << "invalid input\n";
+			cin.clear();
+			while (cin.get() != '\n')
+				continue;
+		}
+	}
+	while (cin.get() != '\n')
+		continue;
+}
+
+
+@ has-a 모델링의 선택
+
+1) 컨테인먼트의 이점
+
+-멤버들이 명시적인 이름을 갖기 때문에 사용하기 쉬움
+
+-다중 상속으로 인한 문제 가능성이 없음
+
+-같은 클래스의 종속 객체를 여러개 포함 가능
+
+
+2) private 상속의 이점
+
+-protected 멤버를 바깥에서 사용할 수 있음.
+
+-virtual 함수의 재정의가 가능.
+
+-일반적으론 컨테인먼트 사용하고 위의 경우에만 private 상속 사용.
+
+
+@ protected 상속
+ex)
+class Student : protected std::string, protected std::valarray<double>
+
+-기초 클래스의 public, protected 멤버가 파생 클래스의 protected 멤버가 됨. 기초 클래스의 인터페이스를 파생 클래스에서 사용 가능하지만 바깥에선 불가능.
+
+
+@ using 을 이용한 접근 재정의
+
+-private, public 파생에서 기초 클래스 메서드를 파생 클래스의 public 으로 사용하기 위해서, 파생 클래스에서 using 을 이용해 기초 클래스 멤버를 지정한다.
+
+ex)
+class Student : private std::string, private std::valarray<double>
+{
+...
+public:
+	using std::valarray<double>::min;
+	using std::valarray<double>::max;
+	...
+}
+
+cout << "최고 점수: " << ada[i].max() << endl;
+
+
+@ 다중 상속(multiple inheritance: MI)
+ex)
+Worker - Singer		- SingingWaiter
+		- Waiter
+
+크게 두가지 문제를 가진다.
+
+-최상위 기초 클래스의 포인터나 참조가 어느 부모를 가리킬 것인가 (Worker * 가 SingingWaiter를 가리킨다면 그건 Singer로 처리해야 하나, Waiter로 처리해야하나)
+-어느 부모의 메서드를 사용할 것인가.
+
+@ 가상(virtual) 기초 클래스
+
+-virtual 이란 이름은 단순히 있는 키워드의 재활용.
+
+ex)
+class Worker {...};
+
+class Singer : virtual public Worker {...};
+class Waiter : public virtual Worker {...};
+
+class SingingWaiter : public Singer, public Waiter {...};
+
+-기초 클래스가 가상일 경우, 충돌을 피하기 위해 중간 클래스의 생성자는 기초 클래스의 생성자에 정보를 전달하지 않는다. 즉, 평소처럼 하면 디펄트 생성자가 호출된다. 모든 생성자를 올바르게 호출하기 위해선 다음과 같이 사용한다.
+ex)
+SingingWaiter(const Worker & wk, int p = 0, int v = Singer::other) : Worker(wk), Waiter(wk, p), Singer(wk, v) {}
+
+
+-메서드의 호출 1: 단순히 사용 범위 결정 연산자를 사용한다.
+ex)
+SingingWaiter newhire("Madonna", 2005, 6, soprano);
+newhire.Singer::Show();
+
+-메서드의 호출 2: 디자인 단에서 모듈화를 이용한다. 중간 클래스에서 최종 파생 클래스가 사용할 메서드를 정의한다. protected 가 이때 쓸만하다.
+
+ex)
+//workermi.h
+#ifndef WORKERMI_H_
+#define WORKERMI_H_
+#include <string>
+
+class Worker
+{
+private:
+	std::string fullname;
+	long id;
+protected:
+	virtual void Data() const;
+	virtual void Get();
+public:
+	Worker() : fullname("no name"), id(0L) {}
+	Worker(const std::string & s, long n) : fullname(s), id(n) {}
+	virtual ~Worker() = 0;
+	virtual void Set() = 0;
+	virtual void Show() const = 0;
+};
+
+class Waiter : virtual public Worker
+{
+private:
+	int panache;
+protected:
+	void Data() const;
+	void Get();
+public:
+	Waiter() : Worker(), panache(0) {}
+	Waiter(const std::string & s, long n, int p = 0) : Worker(s, n), panache(p) {}
+	Waiter(const Worker & wk, int p = 0) : Worker(wk), panache(p) {}
+	void Set();
+	void Show() const;
+};
+
+class Singer : virtual public Worker
+{
+protected:
+	enum { other, alto, contralto, soprano, bass, baritone, tenor };
+	const static int Vtypes = 7;
+	void Data() const;
+	void Get();
+private:
+	static char *pv[Vtypes];
+	int voice;
+public:
+	Singer() : Worker(), voice(other) {}
+	Singer(const std::string & s, long n, int v = other) : Worker(s, n), voice(v) {}
+	Singer(const Worker & wk, int v = other) : Worker(wk), voice(v) {}
+	void Set();
+	void Show() const;
+};
+
+class SingingWaiter : public Singer, public Waiter
+{
+protected:
+	void Data() const;
+	void Get();
+public:
+	SingingWaiter() {}
+	SingingWaiter(const std::string & s, long n, int p = 0, int v = other) : Worker(s, n), Waiter(s, n, p), Singer(s, n, v) {}
+	SingingWaiter(const Worker & wk, int p, int v = other) : Worker(wk), Waiter(wk, p), Singer(wk, v) {}
+	SingingWaiter(const Waiter & wt, int v = other) : Worker(wt), Waiter(wt), Singer(wt, v) {}
+	SingingWaiter(const Singer & wt, int p = 0) : Worker(wt), Waiter(wt, p), Singer(wt) {}
+	void Set();
+	void Show() const;
+};
+
+#endif
+
+
+//workermi.cpp
+#include <iostream>
+#include "workermi.h"
+using std::cout;
+using std::cin;
+using std::endl;
+
+Worker::~Worker() {}
+
+void Worker::Data() const
+{
+	cout << "사원 이름: " << fullname << endl;
+	cout << "사원 번호: " << id << endl;
+}
+
+void Worker::Get()
+{
+	std::getline(cin, fullname);
+	cout << "사원 번호? ";
+	while (!(cin >> id))
+	{
+		cout << "invalid input\n";
+		cin.clear();
+		while (cin.get() != '\n');
+	}
+	while (cin.get() != '\n');
+}
+
+
+void Waiter::Set()
+{
+	cout << "웨이터 이름? ";
+	Worker::Get();
+	Get();
+}
+
+void Waiter::Show() const
+{
+	cout << "직종 : 웨이터\n";
+	Worker::Data();
+	Data();
+}
+
+void Waiter::Data() const
+{
+	cout << "웨이터 등급: " << panache << endl;
+}
+
+void Waiter::Get()
+{
+	cout << "웨이터 등급? ";
+	while (!(cin >> panache))
+	{
+		cout << "invalid input\n";
+		cin.clear();
+		while (cin.get() != '\n');
+	}
+	while (cin.get() != '\n');
+}
+
+
+char * Singer::pv[Singer::Vtypes] = { "other", "alto", "contralto", "soprano", "bass", "baritone", "tenor" };
+
+void Singer::Set()
+{
+	cout << "웨이터 이름? ";
+	Worker::Get();
+	Get();
+}
+
+void Singer::Show() const
+{
+	cout << "직종 : 가수\n";
+	Worker::Data();
+	Data();
+}
+
+void Singer::Data() const
+{
+	cout << "목소리 종류: " << pv[voice] << endl;
+}
+
+void Singer::Get()
+{
+	cout << "목소리 번호?\n";
+	int i;
+	for (i = 0; i < Vtypes; i++)
+	{
+		cout << i << ": " << pv[i] << " ";
+		if (i % 4 == 3)
+			cout << endl;
+	}
+	if (i % 4 == 0)
+		cout << endl;
+	while (!(cin >> voice))
+	{
+		cout << "invalid input\n";
+		cin.clear();
+		while (cin.get() != '\n');
+	}
+	while (cin.get() != '\n');
+}
+
+
+void SingingWaiter::Data() const
+{
+	Singer::Data();
+	Waiter::Data();
+}
+
+void SingingWaiter::Get()
+{
+	Waiter::Get();
+	Singer::Get();
+}
+
+void SingingWaiter::Set()
+{
+	cout << "가수 웨이터의 이름? ";
+	Worker::Get();
+	Get();
+}
+
+void SingingWaiter::Show() const
+{
+	cout << "직종: 가수 웨이터\n";
+	Worker::Data();
+	Data();
+}
+
+
+//workmi.cpp
+#include <iostream>
+#include <cstring>
+#include "workermi.h"
+const int SIZE = 5;
+
+int main()
+{
+	using std::cin;
+	using std::cout;
+	using std::endl;
+	using std::strchr;
+	
+	Worker * lolas[SIZE];
+	int ct = 0;
+	
+	for (ct = 0; ct < SIZE; ct++)
+	{
+		char choice;
+		cout << "직종?(w,s,t or q to quit) ";
+		for (cin >> choice; strchr("wstq", choice) == NULL; cin >> choice)
+			cout << "input w s t or q: ";
+		if (choice == 'q')
+			break;
+		switch (choice)
+		{
+			case 'w':
+				lolas[ct] = new Waiter;
+				break;
+			case 's':
+				lolas[ct] = new Singer;
+				break;
+			case 't':
+				lolas[ct] = new SingingWaiter;
+				break;
+		}
+		cin.get();
+		lolas[ct]->Set();
+	}
+	cout << "\n사원 현황\n";
+	int i;
+	for (i = 0; i < ct; i++)
+	{
+		cout << endl;
+		cout << lolas[i]->Show();
+	}
+	for (i = 0; i < ct; i++)
+		delete lolas[i];
+	cout << "종료\n";
+	return 0;
+}
+
+
+- virtual 이 아닌 기초 클래스를 다중 상속할 경우 파생 클래스는 상속하는 인스턴스마다 하나씩 기초 클래스 객체를 상속한다. virtual 의 경우 하나만 상속한다.
+
+
+@ 클래스 템플릿 (template)
+
+다음과 같이 선언한다.
+
+template <class T> 
+또는
+
+template <typename Type>
+class Stack
+{
+	...
+	Type items[MAX];
+	...
+};
+
+template <typename Type>
+bool Stack<Type>::push(const Type & item)
+{
+	...
+}
+
+클래스 선언 안에서 메서드를 인라인으로 정의할 경우 템플릿 제한자도 생략할 수 있다.
+
+-template 을 이용한 특별한 현실화(realization)을 구체화(instantiation) 또는 특수화(specialization)라 한다.
+
+-template 을 이용한 클래스의 멤버함수를 별개의 파일로 분리해서 정의하려면 클래스의 템플릿 정의에 export 를 추가한다.
+
+ex)
+export template <typename T>
+class Stack{ ... };
+
+
+- template class 는 다음과 같이 구체화해서 사용한다.
+
+Stack<int> kernels;
+Stack<std::string> colonels;
+
+이때 T, type과 같은 포괄적인 데이터형 식별자를 데이터형 매개변수(type parameter)라 한다.
+
+ex)
+// stacktp.h
+#ifndef STACKTP_H_
+#define STACKTP_H_
+template <typename T>
+class Stack
+{
+private:
+	const static int MAX = 10;
+	T items[MAX];
+	int top;
+public:
+	Stack();
+	bool isempty();
+	bool isfull();
+	bool push(const T & item);
+	bool pop(T & item);
+};
+
+template <typename T>
+Stack<T>::Stack()
+{
+	top = 0;
+}
+
+template <typename T>
+bool Stack<T>::isempty()
+{
+	return top == 0;
+}
+
+template <typename T>
+bool Stack<T>::isfull()
+{
+	return top == MAX;
+}
+
+template <typename T>
+bool Stack<T>::push(const T & item)
+{
+	if (top < MAX)
+	{
+		items[top++] = item;
+		return true;
+	}
+	else
+		return false;
+}
+
+template <typename T>
+bool Stack<T>::pop(T & item)
+{
+	if (top > 0)
+	{
+		item = items[--top];
+		return true;
+	}
+	else
+		return false;
+}
+#endif
+
+//stacktem.cpp
+#include <iostream>
+#include <string>
+#include <cctype>
+#include "stacktp.h"
+using std::cin;
+using std::cout;
+using std::endl;
+using std::string;
+
+int main()
+{
+	Stack<string> st;
+	char ch;
+	string po;
+	cout << "A to add, P to process, Q to quit" << endl;
+	while (cin >> ch && std::toupper(ch) != 'Q')
+	{
+		while (cin.get() != '\n');
+		if (!std::isalpha(ch))
+		{
+			cout << '\a';
+			continue;
+		}
+		
+		switch (ch)
+		{
+			case 'A':
+			case 'a':
+				cout << "Number? ";
+				cin >> po;
+				if (st.isfull())
+					cout << "Stack full" << endl;
+				else
+					st.push(po);
+				break;
+			case 'P':
+			case 'p':
+				if (st.isempty())
+					cout << "Stack empty" << endl;
+				else
+				{
+					st.pop(po);
+					cout << "#" << po << " processed" << endl;
+					break;
+				}
+		}
+		cout << "A to add, P to process, Q to quit" << endl;
+	}
+	cout << "Terminate pgm" << endl;
+	return 0;
+}
+
+
+@ 포인터를 사용한 예제
+ex)
+//stacktp1.h
+#ifndef STACKTP1_H_
+#define STACKTP1_H_
+
+template <typename T>
+class Stack
+{
+private:
+	const static int SIZE = 10; // default size
+	int stacksize;
+	T * items;
+	int top;
+public:
+	explicit Stack(int ss = SIZE);
+	Stack(const Stack & st);
+	~Stack() { delete [] items; }
+	bool isempty() { return top == 0; }
+	bool isfull() { return top == stacksize; }
+	bool push(const T & item);
+	bool pop(T & item);
+	Stack operator=(const Stack & st);
+};
+
+template <typename T>
+Stack<T>::Stack(int ss) : stacksize(ss), top(0)
+{
+	items = new T[stacksize];
+}
+
+template <typename T>
+Stack<T>::Stack(const Stack & st)
+{
+	stacksize = st.stacksize;
+	top = st.top;
+	items = new T[stacksize];
+	for (int i = 0; i < top; i++)
+		items[i] = st.items[i];
+}
+
+template <typename T>
+bool Stack<T>::push(const T & item)
+{
+	if (top < stacksize)
+	{
+		items[top++] = item;
+		return true;
+	}
+	else
+		return false;
+}
+
+template <typename T>
+bool Stack<T>::pop(T & item)
+{
+	if (top > 0)
+	{
+		item = items[--top];
+		return true;
+	}
+	else
+		return false;
+}
+
+template <typename T>
+Stack<T> & Stack<T>::operator=(const Stack & st)
+{
+	if (this == &st)
+		return *this;
+	delete [] items;
+	stacksize = st.stacksize;
+	top = st.top;
+	items = new T[stacksize];
+	for (int i = 0; i < top; i++)
+		items[i] = st.items[i];
+	return *this;
+}
+#endif
+
+// stkoptr1.cpp
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
+#include "stacktp1.h"
+const int Num = 10;
+
+using std::cout;
+using std::cin;
+using std::endl;
+
+int main()
+{
+	std::srand(std::time(0));
+	cout << "Stack size? " << endl;
+	int stacksize;
+	while (!(cin >> stacksize))
+	{
+		cout << "invalid input" << endl;
+		cin.clear();
+		while (cin.get() != '\n');
+	}
+	
+	Stack<const char *> st(stacksize);
+	
+	const char * in[Num] = { "1A", "1B", "2A", "2B", "3A", "3B", "3C", "4A", "4B", "5A"};
+	const char * out[Num];
+	
+	int processed = 0;
+	int nextin = 0;
+	while (processed < Num)
+	{
+		if (st.isempty())
+			st.push(in[nextin++]);
+		else if (st.isfull())
+			st.pop(out[processed++]);
+		else if (std::rand() % 2 && nextin < Num)
+			st.push(in[nextin++]);
+		else
+			st.pop(out[processed++]);
+	}
+	
+	for (int i = 0; i < Num; i++)
+		cout << out[i] << endl;
+	cout << "Terminate pgm" << endl;
+	return 0;
+}
+
+
+@ 배열 템플릿과 수식 전달인자
+
+-template <typename T, int n> 와 같은 형태에서 두번째의 int n과 같은 파라미터를 데이터형이 아닌 전달인자 또는 수식 전달인자(non-type argument, expression argument)라 한다.
+
+ex)
+template <typename T, int n>
+class ArrayTP
+...
+
+ArrayTP<double, 12> eggweights;
+
+-수식 전달인자로는 int, enum, 참조, 포인터가 가능하다.
+
+-수식 전달인자의 값을 변경하거나 주소에 접근할 수 없다. 즉, n++나 &n은 불가능하다.
+
+-템플릿을 구체화할 때 사용되는 값은 상수 수식이어야 한다.
+
+-heap으로 관리되는 new - delete 보다 스택을 사용하므로 더 빠르다.
+
+-n에 전달되는 값이 다를 때마다 새로운 템플릿을 생성한다는 단점이 있다.
+ex)
+ArrayTP<double, 12> eggweights;
+ArrayTP<double, 13> donuts; // 서로 다른 두개의 클래스 선언을 생성한다.
+
+
+ex)
+//arraytp.h
+#ifndef ARRAYTP_H_
+#define ARRAYTP_H_
+
+#include <iostream>
+#include <cstdlib>
+
+template <typename T, int n>
+class ArrayTP
+{
+private:
+	T ar[n];
+public:
+	ArrayTP() {}
+	explicit ArrayTP(const T & v);
+	virtual T & operator[](int i);
+	virtual T operator[](int i) const;
+};
+
+template <typename T, int n>
+ArrayTP<T, n>::ArrrayTP(const T & v)
+{
+	for (int i = 0; i < n; i++)
+		ar[i] = v;
+}
+
+template <typename T, int n>
+T & ArrayTP<T, n>::operator[](int i)
+{
+	if (i < 0 || i >= n)
+	{
+		std::cerr << "array out of bound: " << i << std::endl;
+		std::exit(EXIT_FAILURE);
+	}
+	return ar[i];
+}
+
+template <typename T, int n>
+T & ArrayTP<T, n>::operator[](int i)
+{
+	if (i < 0 || i >= n)
+	{
+		std::cerr << "array out of bound: " << i << std::endl;
+		std::exit(EXIT_FAILURE);
+	}
+	return ar[i];
+}
+#endif
+
+
+@ 템플릿 활용
+
+-템플릿 클래스를 상속해 파생 클래스를 만들 수 있으며, 템플릿 자신이 다른 템플릿의 데이터형 매개변수가 될 수 있다.
+
+ex)
+template <typename T>
+class Array
+{
+private:
+	T entry;
+	..
+};
+
+template <typename Type>
+class GrowArray : public Array<Type> {...};
+
+template <typename Tp>
+class Stack
+{
+Array<Tp> ar;
+...
+};
+
+Array < Stack<int> > asi;
+
+
+-템플릿의 재귀 사용
+
+ex)
+ArrayTP< ArrayTP<int, 5>, 10> twodee; // 2차원 배열
+
+
+-하나 이상의 데이터형 매개변수 사용
+
+두 종류 이상의 값을 저장하기 위해서 사용할 수 있다.
+
+ex)
+template <typename T1, typename T2>
+class Pair
+{
+private:
+	T1 a;
+	T2 b;
+public:
+	T1 & first();
+	T2 & second();
+	T1 first() const { return a; }
+	T2 second() const { return b; }
+	Pair(const T1 & aval, const T2 & bval) : a(aval), b(bval) {}
+	Pair() {}
+};
+
+template<typename T1, typename T2>
+T1 & Pair<T1, T2>::first()
+{
+	return a;
+}
+
+template<typename T1, typename T2>
+T1 & Pair<T1, T2>::second()
+{
+	return b;
+}
+
+...
+Pair<string, int> ratings[2] =
+{
+	Pair<string, int>("Kim", 28),
+	Pair<string, int>("Ko", 23)
+};
+
+ratings[1].first() = "Park";
+ratings[1].second() = 33;
+
+
+-클래스 템플릿에 디펄트 데이터형 매개변수의 사용
+
+ex)
+template <typename T1, typename T2 = int> class Topo {...};
+
+Topo<double, double> m1;
+Topo<double> m2; // double, int
+
+
+@템플릿 특수화(specialization): 암시적 구체화, 명시적 구체화, 명시적 특수화.
+
+-암시적 구체화(implicit instantiation)
+
+;컴파일러는 실제로 객체가 생성될 때 클래스 정의를 만든다.
+ex)
+ArrayTP<double, 30> * pt;
+pt = new ArrayTP<double, 30>; // 이 시점에 구체화를 생성한다.
+
+
+-명시적 구체화(explicit instantiation): template 키워드를 이용. 템플릿 정의와 같은 namespace 안에 있어야 한다.
+
+;객체를 생성하기 전에 미리 클래스 정의를 생성한다.
+ex)
+template class ArrayTP<string, 100>;
+
+
+-명시적 특수화(explicit specialization): 포괄적인 템플릿을 두고 대신 사용하려는 특정한 데이터형들을 위한 정의. 템플릿이 특정 데이터형에 대해서만 다르게 동작해야할 때 필요.
+
+;컴파일러는 어떤 데이터형이 포괄적인 템플릿과 명시적 템플릿 특수화에 들어맞을 때 특수화된 템플릿을 사용한다.
+
+; template <> class Classname<specialize-type-name>{...};
+
+ex)
+template <typename T>
+class SortedArray {...};
+
+template <> class SortedArray<char *>{...};
+
+
+-부분적 특수화(partial specialization): 데이터형 매개변수 중 일부를 구체적인 데이터형을 지정하는 것.
+
+ex)
+template <typename T1, typename T2, typename T3> class Trio {...};
+template <typename T1, typename T2> class Trio<T1, T2, int> {...};
+template <typename T1, typename T2> class Trio<T1, T2, T2> {...};
+template <typename T1> class Trio<T1, T1*, T1*> {...};
+
+
+@ 멤버 템플릿
+
+-템플릿은 구조체, 클래스, 템플릿 클래스의 멤버가 될 수 있다.
+
+ex)
+//tempmemb.cpp
+#include <iostream>
+using std::cout;
+using std::endl;
+
+template <typename T>
+class beta
+{
+private:
+	template <typename V>
+	class hold
+	{
+	private:
+		V val;
+	public:
+		hold(V v = 0) : val(v) {}
+		void show() const { cout << val << endl; }
+		V Value() const { return val; }
+	}
+	hold<T> q;
+	hold<int> n;
+public:
+	beta(T t, int i) : q(t), n(i) {}
+	template <typename U>
+	U blab(U u, T t) { return (n.Value() + q.Value()) * u/t} // 템플릿 메서드
+	void Show() const { q.show(); n.show(); }
+};
+
+int main()
+{
+	beta<double> guy(3.5, 3);
+	guy.Show();
+	cout << guy.blab(10, 2.3) << endl;
+	return 0;
+}
+
+
+
+@매개변수 템플릿
+
+그 자체가 템플릿인 매개변수를 가질 수 있다.
+
+ex)
+//tempparm.cpp
+#include <iostream>
+#include "stacktp.h"
+
+template <template <typename T> class Thing>
+class Crab
+{
+private:
+	Thing<int> s1;
+	Thing<double> s2;
+public:
+	Crab() {}
+	bool push(int a, double x) { return s1.push(a) && s2.push(x); }
+	bool pop(int & a, double & x) { return s1.pop(a) && s2.pop(x); }
+};
+
+int main()
+{
+	using std::out;
+	using std::cin;
+	using std::endl;
+	Crab<Stack> nebula;
+	// Stack은 template <typename T> class Thing과 일치해야함
+	int ni;
+	double nb;
+	
+	cout << "input like 4 3.5(int double pair, 0 0 to end): ";
+	while (cin >> ni >> nb && ni > 0 && nb > 0)
+	{
+		if (!nebula.push(ni, nb))
+			break;
+	}
+	while (nebula.pop(ni, nb))
+		cout << ni << ", " << nb << endl;
+	cout << "End" << endl;
+	return 0;
+}
+
+
+@ 템플릿 클래스와 프렌드 함수: 다음의 세가지가 있다.
+
+-템플릿이 아닌 프렌드: 모든 구체화 타입에 대해서 프렌드이다.
+ex)
+template <typename T>
+class HasFriend
+{
+	friend void counts(); // 모든 HasFriend 구체화에 대해 frined
+};
+
+friend void report(HasFriend &); => 불가능하다. HasFriend 자체는 실체가 없으며 HasFriend<int> 처럼 구체화만 가능하기 때문. 대신 각각의 구체화형에 대해서 선언은 할 수 있다.
+
+ex)
+template <typename T>
+class HasFriend
+{
+private:
+	T item;
+	static int ct;
+public:
+	HasFriend(const T & i) : item(i) { ct++; }
+	~HasFriend() { ct--; }
+	friend void counts();
+	friend void report(HasFriend<T> &);
+};
+
+// 각 특수화는 자신만의 static 멤버를 가진다.
+template <typename T>
+int HasFriend<T>::ct = 0;
+
+void counts() // 모든 HasFriend<T>에 대해 템플릿이 아닌 프렌드
+{
+	cout << "intcnt: " << HasFriend<int>::ct << endl;
+	cout << "doublecnt: " << HasFriend<double>::ct << endl;
+}
+
+void report(HasFriend<int> & hf) // HasFriend<int>에 대해 템플릿이 아닌 프렌드
+{
+	cout << "HasFriend<int>: " << hf.item << endl;
+}
+
+void report(HasFriend<double> & hf) // HasFriend<double>에 대해 템플릿이 아닌 프렌드
+{
+	cout << "HasFriend<double>: " << hf.item << endl;
+}
+
+
+-바운드 템플릿 프렌드: 클래스가 구체화될 때 클래스의 데이터형에 의해 프렌드의 데이터형 결정. 템플릿을 클래스 바깥에서 선언.
+ex)
+
+template <typename T> void counts();
+template <typename T> void report(T &);
+
+template <typename TT>
+class HasFriendT
+{
+private:
+	TT item;
+	static int ct;
+public:
+	HasFriendT(const TT & i) : item(i) { ct++; }
+	~HasFriendT() { ct--; }
+	friend void counts<TT>();
+	friend void report<>(HasFriend<TT> &);
+};
+
+// 각 특수화는 자신만의 static 멤버를 가진다.
+template <typename T>
+int HasFriend<T>::ct = 0;
+
+template <typename T>
+void counts()
+{
+	cout << "size: " << sizeof(HasFriendT<T>) << endl;
+	cout << "cnt: " << HasFriendT<T>::ct << endl;
+}
+
+template <typename T>
+void report(T & hf)
+{
+	cout << hf.item << endl;
+}
+
+-언바운드 템플릿 프렌드: 프렌드의 모든 특수화가 그 클래스의 각 특수화에 대해 프렌드. 템플릿을 클래스 안에서 선언.
+
+ex)
+
+template <typename T>
+class ManyFriend
+{
+private:
+	T item;
+public:
+	ManyFriend(const T & i) : item(i) {}
+	template <typename C, typename D> friend void show2(C &, D &);
+	friend void report<>(HasFriend<TT> &);
+};
+
+template <typename C, typename D> void show2(C & c, D & d) // 모든 HasFriend<T>에 대해 템플릿이 아닌 프렌드
+{
+	cout << c.item << "," << d.item << endl;
+}
+
+
+
+
+15장. 프렌드, 예외, 기타 사항
+
+@프렌드 클래스
+
+-프렌드 클래스의 모든 메서드는 오리지널 클래스의 private, protected 멤버에 접근할 수 있다.
+-어떤 클래스의 특정 메서드만 다른 클래스의 프렌드가 되도록 할 수 있다.
+-private, protected, public 어디에나 둘 수 있으며, 차이는 없다.
+
+ex)
+TV를 조작할 수 있는 리모컨.
+
+//tv.h
+#ifndef TV_H_
+#define TV_H_
+class Tv
+{
+public:
+	friend class Remote;
+	enum {Off, On};
+	enum {MinVal, MaxVal = 20};
+	enum {Antenna, Cable};
+	enum {TV, VCR};
+	Tv(int s = Off, int mc = 100) : state(s), volume(5), maxchannel(mc), channel(2), mode(Cable), input(TV) {}
+	void onoff() { state = (state == On) ? Off : On; } // { state ^= 1; } 도 가능
+	bool ison() const { return state == On; }
+	bool volup();
+	bool voldown();
+	void chanup();
+	void chandown();
+	void set_mode() { mode = (mode == Antenna) ? Cable : Antenna; }
+	void set_input() { input = (input == TV) ? VCR : TV; }
+	void settings() const;
+private:
+	int state;
+	int volume;
+	int maxchannel;
+	int channel;
+	int mode;
+	int input;
+};
+
+class Remote
+{
+private:
+	int mode;
+public:
+	Remote(int m = Tv::TV) : mode(m) {}
+	bool volup(Tv & t) { return t.volup(); }
+	bool voldown(Tv & t) { return t.voldown(); }
+	void onoff(Tv & t) { return t.onoff(); }
+	void chanup(Tv & t) { return t.chanup(); }
+	void chandown(Tv & t) { return t.chandown(); }
+	void set_chan(Tv & t, int c) { t.channel = c; }
+	void set_mode(Tv & t) { t.set_mode(); }
+	void set_input(Tv & t) { t.set_input(); }
+};
+
+//tv.cpp
+#include <iostream>
+#include "tv.h"
+
+bool Tv::volup()
+{
+	if (volume < MaxVal)
+	{
+		volume++;
+		return true;
+	}
+	else
+		return false;
+}
+
+bool Tv::voldown()
+{
+	if (volume > MinVal)
+	{
+		volume--;
+		return true;
+	}
+	else
+		return false;
+}
+
+void Tv::chanup()
+{
+	if (channel < maxchannel)
+		channel++;
+	else
+		channel = 1;
+}
+
+void Tv::chandown()
+{
+	if (channel > 1)
+		channel--;
+	else
+		channel = maxchannel;
+}
+
+void Tv::settings() const
+{
+	using std::cout;
+	using std::endl;
+	cout << "TV = " << (state == Off ? "OFF" : "ON") << endl;
+	if (state == On)
+	{
+		cout << "Vol = " << volume << " Chan " << channel << endl;
+		cout << "Mode = " << (mode == Antenna ? "지상파" : "케이블") << endl;
+		cout << "입력 = " << (input == TV? "TV" : "VCR") << endl;
+	}
+}
+
+
+//use_tv.cpp
+#include <iostream>
+#include "tv.h"
+
+int main()
+{
+	using std::cout;
+	Tv s27;
+	cout << "27 초기 설정\n";
+	s27.settings();
+	s27.onoff();
+	s27.chanup();
+	cout << "\n27의 변경값\n";
+	s27.settings();
+	
+	Remote grey;
+	
+	grey.set_chan(s27, 10);
+	grey.volup(s27);
+	grey.volup(s27);
+	cout << "\n27의 리모콘 조작값\n";
+	s27.settings();
+	
+	Tv s32(Tv::On);
+	s32.set_mode();
+	grey.set_chan(s32,28);
+	cout << "\n32의 리모콘 조작값\n";
+	s27.settings();
+	
+	return 0;
+}
+
+
+@프렌드 멤버 함수
+
+-Remote는 오직 set_chan만 직접적으로 Tv의 private 멤버를 조작함. 따라서 해당 메서드만 프렌드면 됨.
+
+-프렌드 멤버 함수를 대상 클래스 내부에 선언하면 되며, 따라서 선언과 정의 순서를 지키고 사전 선언(foward delaration)이 필요함. 즉 Remote의 메서드가 프렌드라는 것을 컴파일러가 발견할 때 set_chan 메서드에 대해서도 알아야 함.
+
+ex)
+class Tv;
+class Remote{...};
+class Tv{...};
+
+다음은 안된다.
+
+class Remote;
+class Tv{...}; // 이 시점에서 set_chan을 알아야 함
+class Remote{...};
+
+
+또한 bool volup(Tv & t) { return t.volup(); } 와 같은 인라인 선언들은 Tv의 메서드를 호출하므로 Tv의 메서드에 대한 정보가 필요하다. 따라서 이를 위해선 메서드를 선언(declaration)만 하고, 메서드 정의(definition)는 Tv 클래스 뒤에 둬야한다.
+
+
+ex)
+
+//tvfm.h
+#ifndef TV_H_
+#define TV_H_
+
+class Tv;
+
+class Remote
+{
+public:
+	enum {Off, On};
+	enum {MinVal, MaxVal = 20};
+	enum {Antenna, Cable};
+	enum {TV, VCR};
+private:
+	int mode;
+public:
+	Remote(int m = Tv::TV) : mode(m) {}
+	bool volup(Tv & t);
+	bool voldown(Tv & t);
+	void onoff(Tv & t);
+	void chanup(Tv & t);
+	void chandown(Tv & t);
+	void set_chan(Tv & t, int c);
+	void set_mode(Tv & t);
+	void set_input(Tv & t);
+};
+
+class Tv
+{
+public:
+	friend void Remote::set_chan(Tv & t, int c);
+	enum {Off, On};
+	enum {MinVal, MaxVal = 20};
+	enum {Antenna, Cable};
+	enum {TV, VCR};
+	
+	Tv(int s = Off, int mc = 100) : state(s), volume(5), maxchannel(mc), channel(2), mode(Cable), input(TV) {}
+	void onoff() { state = (state == On) ? Off : On; } // { state ^= 1; } 도 가능
+	bool ison() const { return state == On; }
+	bool volup();
+	bool voldown();
+	void chanup();
+	void chandown();
+	void set_mode() { mode = (mode == Antenna) ? Cable : Antenna; }
+	void set_input() { input = (input == TV) ? VCR : TV; }
+	void settings() const;
+private:
+	int state;
+	int volume;
+	int maxchannel;
+	int channel;
+	int mode;
+	int input;
+};
+
+
+intline bool Remote::volup(Tv & t) { return t.volup(); }
+intline bool Remote::voldown(Tv & t) { return t.voldown(); }
+intline void Remote::onoff(Tv & t) { return t.onoff(); }
+intline void Remote::chanup(Tv & t) { return t.chanup(); }
+intline void Remote::chandown(Tv & t) { return t.chandown(); }
+intline void Remote::set_chan(Tv & t, int c) { t.channel = c; }
+intline void Remote::set_mode(Tv & t) { t.set_mode(); }
+intline void Remote::set_input(Tv & t) { t.set_input(); }
+
+#endif
+
+
+
+@ 상호 프렌드(mutual friend): ex) Tv와 Remote가 서로에 대해서 friend
+
+-이때 Remote를 사용하는 Tv 메서드는 Remote 클래스 선언 앞에 원형을 둘 수 있지만, 정의는 Remote 선언 뒤에 둬야한다.
+
+ex)
+class Tv
+{
+	friend class Remote;
+public:
+	void buzz(Remote & r);
+	...
+};
+
+class Remote
+{
+	friend class Tv;
+public:
+	void bool volup(Tv & t) { t.volup(); }
+	...
+};
+
+inline void Tv::buzz(Remote & r)
+{
+	...
+}
+
+
+@ 공유 프렌드
+
+하나의 함수가 서로 다른 두 클래스에 있는 private 데이터에 접근하도록.
+
+ex)
+class Analyzer;
+
+class Probe
+{
+	friend void sync(Analyzer & a, const Probe & p);
+	friend void sync(Probe & p, const Analyzer & a);
+	...
+};
+
+class Analyzer
+{
+	friend void sync(Analyzer & a, const Probe & p);
+	friend void sync(Probe & p, const Analyzer & a);
+	...
+}
+
+inline void sync(Analyzer & a, const Probe & p) {...}
+inline void sync(Probe & p, const Analyzer & a) {...}
+
+
+
+@ 내포 클래스(nested class): 클래스 선언을 다른 클래스 안에 집어넣었을 때 다른 클래스 안에 선언된 클래스.
+
+-클래스의 메서드는 내포 클래스의 객체를 자유롭게 사용할 수 있지만, 밖에선 내포 클래스가 public 에 선언되고 사용 범위 결정 연산자를 이용해야만 사용할 수 있다.
+
+-namespace 충돌을 막고 다른 클래스의 구현을 지원하기 위해서 쓰임.
+
+-사용 범위가 private 일 경우 해당 내포 클래스를 직접적으로 포함하는 클래스(제 2 클래스)에서만 사용 가능하다.
+
+-사용 범위가 protected 일 경우 내포 클래스를 포함하는 클래스의 파생 클래스에서도 해당 객체를 사용할 수 있다.
+
+-사용 범위가 public 일 경우 클래스 바깥에서도 클래스 제한자와 함께 사용할 수 있다.
+
+*이상의 내용은 구조체나 열거체에도 적용된다.
+
+-내포 클래스를 포함하는 클래스 역시 내포 클래스의 public 멤버에만 명시적 접근이 가능하다. private/protected 를 조작하는 특권은 없다.
+
+
+ex)
+// queuetp.h.
+#ifndef QUEUETP_H_
+#define QUEUETP_H_
+
+template <typename Item>
+class QueueTP
+{
+private:
+	const static int Q_SIZE = 10;
+	class Node
+	{
+	public:
+		Item item;
+		Node * next;
+		Node(const Item & i) : item(i), next(0) {}
+	};
+	Node * front;
+	Node * rear;
+	int items;
+	const int qsize;
+	QueueTP(const QueueTP & q) : qsize(0) {}
+	QueueTP & operator=(const QueueTP & q) { return *this; }
+public:
+	QueueTP(int qs = Q_SIZE);
+	~QueueTP();
+	bool isempty() const { return items == 0; }
+	bool isfull() const { return items == qsize; }
+	int queuecount() const { return items; }
+	bool enqueue(const Item & item);
+	bool dequeue(Item & item);
+};
+
+template <typename Item>
+QueueTP<Item>::QueueTP(int qs) : qsize(qs)
+{
+	front = rear = 0;
+	items = 0;
+}
+
+template <typename Item>
+QueueTP<Item>::~QueueTP()
+{
+	Node * temp;
+	while (front != 0)
+	{
+		temp = front;
+		front = front->next;
+		delete temp;
+	}
+}
+
+template <typename Item>
+QueueTP<Item>::enqueue(const Item & item)
+{
+	if (isfull())
+		return false;
+	Node * add = new Node(item);
+	if (add == NULL)
+		return false;
+	items++;
+	if (front == 0)
+		front == add;
+	else
+		rear->next == add;
+	rear = add;
+	return true;
+}
+
+
+template <typename Item>
+QueueTP<Item>::dequeue(Item & item)
+{
+	if (isempty())
+		return false;
+	item = front->item;
+	items--;
+	Node * temp = front;
+	front = front->next;
+	delete temp;
+	if (items == 0)
+		rear = 0;
+	return true;
+}
+
+
+
+@예외(exception)
+
+-비정상 종료: abort (cstdlib) 이용
+
+ex)
+if (a == -b)
+	std::abort();
+
+-exception handling: try 블록에서 throw - 뒤따르는 catch 핸들러 루틴 이용
+
+-exception은 문자열도 되고, 일반적인 C++ 데이터형도 되며, 일반적으론 클래스를 사용한다.
+
+-매칭되는 핸들러가 없는 예외를 만나면 기본적으로 abort()를 호출한다.
+
+-throw 를 통해 예외 처리를 바깥 함수로 유보할 수 있다. 
+
+ex)
+//error3.cpp
+#include <iostream>
+double hmean(double a, double b);
+
+int main()
+{
+	double x, y, z;
+	while (std::cin >> x >> y)
+	{
+		try {
+			z = hmean(x, y);
+		}
+		catch (const char * s)
+		{
+			std::cout << s << std::endl;
+			std::cout << "input numbers: ";
+			continue;
+		}
+		std::cout << "harmonic mean is " << z << std::endl;
+		std::cout << "input numbers(q to quit): ";
+	}
+	std::cout << "terminate\n";
+	return 0;
+}
+
+
+double hmean(double a, double b)
+{
+	if (a == -b)
+		throw "Wrong param for hmean";
+	return 2.0 * a * b / (a + b);
+}
+
+
+@ 예외 지정(exception specification)
+
+-해당 함수가 예외를 발생시킬 수 있음을 명시적으로 표기하고, 발생시키는 예외의 종류를 지정하며, 지정하지 않은 데이터형 예외를 전달할 경우 abort()를 실행함.
+
+*이때 중요한건 C++에선 해당 예외'를' 발생시킬 수도 있다는거지, 해당 예외'만' 발생시킬수 있다는건 아님. VC++에서 "함수가 __declspec(nothrow)가 아님을 나타내려는 경우를 제외하고 C++ 예외 사양은 무시됩니다." 이 경고는 해당 기능 검사를 구현하지 않았기 때문에 생기는 경고. 
+
+ex)
+double hmean(double a, double b) throw(const char *);
+
+-두가지 이상의 예외를 발생시킬 경우 ,로 구분
+ex)
+double multi_err(double z) throw(const char *, double);
+
+-프로토타입과 마찬가지로 함수 정의에도 해당 형식을 사용해야함.
+
+ex)
+double hmean(double a, double b) throw(const char *)
+{
+	if (a == -b)
+		throw "Wrong param for hmean";
+	return 2.0 * a * b / (a + b);
+}
+
+-괄호를 비워두면 해당 함수가 예외를 발생시키지 않는다는걸 명시적으로 표시.
+ex)
+double simple(double z) throw();
+
+@ 예외로 객체 사용하기
+
+ex)
+//exc_mean.h
+#include <iostream>
+
+class bad_hmean
+{
+private:
+	double v1;
+	double v2;
+public:
+	bad_hmean(double a = 0, double b = 0) : v1(a), v2(b) {}
+	void mesg();
+};
+
+inline void bad_hmean::mesg()
+{
+	std::cout << "Wrong param for hmean : " << v1 << ", " << v2 << std::endl;
+}
+
+
+class bad_gmean
+{
+public:
+	double v1;
+	double v2;
+	bad_gmean(double a = 0, double b = 0) : v1(a), v2(b) {}
+	const char * mesg();
+};
+
+inline const char * bad_gmean::mesg()
+{
+	return "Param for gmean should >=0\n";
+}
+
+
+//error4.cpp
+#include <iostream>
+#include <cmath>
+#include "exc_mean.h"
+
+double hmean(double a, double b) throw(bad_hmean);
+double gmean(double a, double b) throw(bad_gmean);
+
+int main()
+{
+	double x, y, z;
+	std::cout << "input numbers(q to quit): ";
+	while (std::cin >> x >> y)
+	{
+		try {
+			z = hmean(x, y);
+			std::cout << "hmean is " << z << std::endl;
+			std::cout << "gmean is " << gmean(x, y) << std::endl;
+			std::cout << "input numbers(q to quit): ";
+		}
+		catch (bad_hmean & bg)
+		{
+			bg.mesg();
+			std::cout << "input numbers: ";
+			continue;
+		}
+		catch (bad_gmean & hg)
+		{
+			std::cout << hg.mesg();
+			std::cout << "used values: " << hg.v1 << ", " << hg.v2 << std::endl;
+			break;
+		}
+	}
+	std::cout << "terminate\n";
+	return 0;
+}
+
+
+double hmean(double a, double b) throw(bad_hmean)
+{
+	if (a == -b)
+		throw bad_hmean(a, b);
+	return 2.0 * a * b / (a + b);
+}
+
+double gmean(double a, double b) throw(bad_gmean)
+{
+	if (a < 0 || b < 0)
+		throw bad_gmean(a, b);
+	return std::sqrt(a * b);
+}
+
+
+@ 스택 풀기(unwinding the stack)
+
+-예외를 통해 프로그램이 종료될 때 스택에서 만나는 첫 리턴 주소에서 멈추지 않고 try 블록에 있는 리턴 주소에 도착할때까지 스택을 해제. 제어는 try 블록 뒤의 예외 핸들러로 넘어감.
+
+-함수 리턴과 마찬가지로 스택에 올라온 모든 자동 클래스 객체에 대해 클래스 파괴자를 호출함.
+
+-return 은 해당 함수가 스택에 올려놓은 객체만을 해제함. throw 는 try 블록과 throw 명령문 사이에 들어간 모든 함수 호출의 전체 연쇄가 스택에 올릴 개체를 해체함.
+
+
+ex)
+//error5.cpp
+#include <iostream>
+#include <cmath>
+#include <cstring>
+#include "exc_mean.h"
+
+class demo
+{
+private:
+	char word[40];
+public:
+	demo(const char *str)
+	{
+		std::strcpy(word, str);
+		std::cout << "demo " << word << " 생성\n";
+	}
+	~demo()
+	{
+		std::cout << "demo " << word << " 파괴\n";
+	}
+	void show() const
+	{
+		std::cout << "demo " << word << " 생존\n";
+	}
+};
+
+
+double hmean(double a, double b) throw(bad_hmean);
+double gmean(double a, double b) throw(bad_gmean);
+double means(double a, double b) throw(bad_hmean, bad_gmean);
+
+int main()
+{
+	using std::cout;
+	using std::cin;
+	using std::endl;
+	double x, y, z;
+	demo d1("found in main()");
+	
+	cout << "input numbers(q to quit): ";
+	while (std::cin >> x >> y)
+	{
+		try {
+			z = means(x, y);
+			cout << "mean of means is " << z << endl;
+			cout << "input numbers(q to quit): ";
+		}
+		catch (bad_hmean & bg)
+		{
+			bg.mesg();
+			cout << "input numbers: ";
+			continue;
+		}
+		catch (bad_gmean & hg)
+		{
+			cout << hg.mesg();
+			cout << "used values: " << hg.v1 << ", " << hg.v2 << endl;
+			break;
+		}
+	}
+	d1.show();
+	cout << "terminate\n";
+	return 0;
+}
+
+
+double hmean(double a, double b) throw(bad_hmean)
+{
+	if (a == -b)
+		throw bad_hmean(a, b);
+	return 2.0 * a * b / (a + b);
+}
+
+double gmean(double a, double b) throw(bad_gmean)
+{
+	if (a < 0 || b < 0)
+		throw bad_gmean(a, b);
+	return std::sqrt(a * b);
+}
+
+double means(double a, double b) throw(bad_hmean, bad_gmean)
+{
+	double am, hm, gm;
+	demo d2("found in means()");
+	am = (a + b)/ 2.0;
+	try {
+		hm = hmean(a, b);
+		gm = gmean(a, b);
+	}
+	catch (bad_hmean & bg)
+	{
+		bg.mesg();
+		std::cout << "caught by means()";
+		throw; // 예외 재발생
+	}
+	d2.show();
+	return (am + hm + gm) / 3.0;
+}
+
+
+
+
+@ 예외 그 외의 기능
+
+-예외 지정자나 catch 블록이 참조를 지정해도 컴파일러는 항상 복사본을 만듦.
+
+-class 상속을 이용한 예외 객체를 사용할 경우, catch 는 파생 순서의 역순으로 배치해야함.
+
+-예외 형에 상관없이 모든 예외를 처리하기 위해선 (...)를 사용한다. default 케이스로 마지막에 배치해 둘 수 있다.
+
+ex)
+class bad_1 {...};
+class bad_2 : public bad_1 {...};
+class bad_3 : public bad_2 {...};
+
+void duper () throw(bad_1) // 이것만으로 파생 모두를 지정할 수 있음
+{
+	...
+	if (oh_no)
+		throw bad_1();
+	if (rats)
+		throw bad_2();
+	if (drat)
+		throw bad_3();
+}
+
+int main()
+{
+	...
+	try {
+		duper();
+	}
+	catch (bad_3 &be) {...}
+	catch (bad_2 &be) {...}
+	catch (bad_1 &be) {...}
+	catch (...) {...}
+}
+
+
+
+@ exception 클래스
+
+-exception 헤더 사용.
+
+-exception class 를 그대로 사용하거나, 여기서 파생시켜 사용.
+
+ex)
+#include <exception>
+class bad_hmean : public std::exception
+{
+public:
+	const char * what() { return "wrong param"; }
+	...
+};
+
+class bad_gmean : public std::exception
+{
+public:
+	const char * what() { return "wrong param"; }
+	...
+};
+
+
+try {
+	...
+}
+catch (std::exception & e)
+{
+	cout << e.what() << endl;
+}
+
+
+@ stdexcept 예외 클래스
+
+-exception에서 파생되는 logic_error 와 runtime_error 클래스를 정의하고, 여기서 파생되는 클래스 패밀리를 위한 기초 클래스 역할을 함.
+
+-생성자에 string을 사용하며, what() 메서드로 C스타일 문자열 리턴.
+
+-logic_error 패밀리: 일반적인 논리 에러들로, 프로그래밍 수정을 받아들일 여지가 있는 문제들.
+	-domain_error: 정의역을 벗어나는 전달 인자
+	-invalid_argument: 기대하지 않는 값이 전달됨
+	-length_error: 공간 부족 (ex: string.append()로 최대값 초과)
+	-out_of_bounds: 인덱싱 에러
+
+-runtime_error 패밀리: 예측, 예방이 어려운 실행 시간의 에러들로 피할 수 없는 문제들.
+	-range_error: underflow, overflow 없이 계산 결과가 치역을 벗어날 경우.
+	-overflow_error
+	-underflow_error
+
+ex)
+try
+{
+	..
+}
+catch (out_of_bounds & oe) {...}
+catch (logic_error & oe) {...}
+catch (exception & oe) {...}
+
+
+
+-bad_alloc 예외와 new: new 는 메모리 요청에 실패할 경우 NULL 포인터를 리턴하며 new 헤더를 이용할 경우 정의된 bad_alloc 예외(exception의 public 파생)를 발생시킴.
+
+ex)
+#include <iostream>
+#include <new>
+#include <cstdlib>
+
+struct Big
+{
+	double stuff[2000]
+};
+
+...
+Big * pb;
+try {
+	pb = new Big[10000];
+}
+catch (bad_alloc & ba)
+{
+	cerr << "badd alloc" << ba.what() << endl;
+	exit(EXIT_FAILURE);
+}
+if (!pb)
+	cout << "new failed\n";
+
+
+@ 예외, 클래스, 상속
+
+-하나의 예외 클래스를 다른 예외 클래스에서 파생할 수 있으며, 클래스 안에 예외 선언을 내포할 수 있고, 상속하거나 파생할 수도 있다.
+
+
+ex)
+//sales.h
+#include <stdexcept>
+#include <cstring>
+
+class Sales
+{
+public:
+	const static int MONTHS = 12;
+	class bad_index : public std::logic_error
+	{
+	private:
+		int bi;
+	public:
+		explicit bad_index(int ix, const char * s = "Sales idx error\n");
+		int bi_val() const { return bi; }
+	};
+	explicit Sales(int yy = 0);
+	Sales(int yy, const double * gr, int n);
+	virtual ~Sales() {}
+	int Year() const { return year; }
+	virtual double operator[](int i) const throw(std::logic_error);
+	virtual double & operator[](int i) throw(std::logic_error);
+private:
+	double gross[MONTHS];
+	int year;
+};
+
+
+class LabeledSales : public Sales
+{
+public:
+	const static int STRLEN = 50;
+	class nbad_index : public Sales::bad_index
+	{
+	private:
+		char lbl[STRLEN];
+	public:
+		nbad_index(const char * lb, int ix, const char * s = "LabeledSales idx err\n");
+		const char * label_val() { return lbl; }
+	};
+	explicit LabeledSales(const char * lb = "None", int yy = 0);
+	LabeledSales(const char * lb, int yy, const double * gr, int n);
+	virtual ~LabeledSales() {}
+	const char * Label() const { return label; }
+	virtual double operator[](int i) const throw(std::logic_error);
+	virtual double & operator[](int i) throw(std::logic_error);
+private:
+	char label[STRLEN];
+};
+
+
+//sales.cpp
+#include "sales.h"
+Sales::bad_index::bad_index(int ix, const char * s) : std::logic_error(s), bi(ix) {}
+
+Sales::Sales(int yy)
+{
+	year = yy;
+	for (int i = 0; i < MONTHS; i++)
+		gross[i] = 0;
+}
+
+Sales::Sales(int yy, const double * gr, int n)
+{
+	year = yy;
+	int lim = (n < MONTHS) ? n : MONTHS;
+	int i;
+	for (i = 0; i < lim; i++)
+		gross[i] = gr[i];
+	for (; i < MONTHS; i++)
+		gross[i] = 0;
+}
+
+double Sales::operator[](int i) const throw(std::logic_error)
+{
+	if (i < 0 || i >= MONTHS)
+		throw bad_index(i);
+	return gross[i];
+}
+
+double & Sales::operator[](int i)  throw(std::logic_error)
+{
+	if (i < 0 || i >= MONTHS)
+		throw bad_index(i);
+	return gross[i];
+}
+
+LabeledSales::nbad_index::nbad_index(const char *lb, int ix, const char * s) : Sales::bad_index(ix, s)
+{
+	std::strcpy(lbl, lb);
+}
+
+LabeledSales::LabeledSales(const char * lb, int yy) : Sales(yy)
+{
+	std::strcpy(label, lb);
+}
+
+LabeledSales::LabeledSales(const char * lb, int yy, const double *gr, int n) : Sales(yy, gr, n)
+{
+	std::strcpy(label, lb);
+}
+
+double LabeledSales::operator[](int i) const throw(std::logic_error)
+{
+	if (i < 0 || i >= MONTHS)
+		throw nbad_index(Label(), i);
+	return Sales::operator[](i);
+}
+
+double & LabeledSales::operator[](int i) throw(std::logic_error)
+{
+	if (i < 0 || i >= MONTHS)
+		throw nbad_index(Label(), i);
+	return Sales::operator[](i);
+}
+
+
+//use_sales.cpp
+#include <iostream>
+#include "sales.h"
+
+int main()
+{
+	using std::cout;
+	using std::cin;
+	using std::endl;
+
+	double vals1[12] = { 1220, 1100, 1122, 2212, 1232, 2334, 2884, 2393, 3302, 2922, 3002, 3544 };
+	double vals2[12] = { 12, 11, 22, 21, 32, 34, 28, 29, 33, 29, 32, 35 };
+
+	Sales sales1(2004, vals1, 12);
+	LabeledSales sales2("Blogstar", 2005, vals2, 12);
+	cout << "try1\n";
+	try
+	{
+		int i;
+		cout << "Year = " << sales1.Year() << endl;
+		for (i = 0; i < 12; i++)
+		{
+			cout << sales1[i] << ' ';
+			if (i % 6 == 5)
+				cout << endl;
+		}
+		cout << "Year = " << sales2.Year() << endl;
+		cout << "Label = " << sales2.Label() << endl;
+		for (i = 0; i <= 12; i++)
+		{
+			cout << sales2[i] << ' ';
+			if (i % 6 == 5)
+				cout << endl;
+		}
+		cout << "try1 end" << endl;
+	}
+	catch (LabeledSales::nbad_index & bad)
+	{
+		cout << bad.what();
+		cout << "Company: " << bad.label_val() << endl;
+		cout << "Bad idx: " << bad.bi_val() << endl;
+	}
+	catch (Sales::bad_index & bad)
+	{
+		cout << bad.what();
+		cout << "Bad idx: " << bad.bi_val() << endl;
+	}
+
+	cout << "\nNext try:\n";
+	try
+	{
+		sales2[2] = 37.5;
+		sales1[20] = 23345;
+		cout << "try2 end" << endl;
+	}
+	catch (LabeledSales::nbad_index & bad)
+	{
+		cout << bad.what();
+		cout << "Company: " << bad.label_val() << endl;
+		cout << "Bad idx: " << bad.bi_val() << endl;
+	}
+	catch (Sales::bad_index & bad)
+	{
+		cout << bad.what();
+		cout << "Bad idx: " << bad.bi_val() << endl;
+	}
+	
+	cout << "terminate\n";
+		return 0;
+}
+
+
+@ 잘못된 예외
+
+-예외 지정을 사용하는 함수에서, 지정되지 않은 데이터형의 예외를 발생시키면 unexpected exception으로 프로그램 중지.
+
+-예외를 포착하지 못할 경우, 즉 try 블록이 없거나, 타입이 매칭되는 catch 블록이 없을 경우 uncaught exception으로 프로그램 중지.
+
+-이때 호출되는 것은 exception 헤더의 terminate()를 호출해 abort()를 호출
+
+-이 동작을 바꾸기 위해 exception 헤더의 set_terminate()를 사용할 수 있다.
+
+typedef void (*terminate_handler)();
+terminate_handler set_terminate(terminate_handler f) throw();
+void terminate;
+
+ex)
+#include <exception>
+using namespace std;
+
+void myQuit()
+{
+	cout << "Uncaught error encountered. Terminate program\n";
+	exit(5);
+}
+
+set_terminate(myQuit);
+
+
+-unexpected exception에 대해서는 unexpected() 함수 호출. unexpected는 terminate를 호출.
+
+-이 동작을 set_unexpected()로 바꿔서 종료하거나 예외를 발생시키거나 할 수 있음.
+
+-새로 발생시킨 예외가 예외 지정과 일치하면 정상 동작. 그렇지 않고, 예외 지정에 bad_exception(마찬가지로 exception에서 파생)이 없으면 terminate 호출.
+
+ex)
+void myUnexpected()
+{
+	throw std::bad_exception();
+}
+
+set unexpected(myUnexpected);
+
+try {
+	...
+}
+...
+catch (bad_exception & ex)
+{...}
+
+
+@ 예외의 주의사항
+
+-예외를 사용하면 프로그램의 크기가 커지고 실행속도가 느려진다.
+
+-예외 지정은 template 과는 어울리지 않는다.
+
+-예외는 동적 할당과 잘 어울리지 않는다.
+
+
+@ RTTI(RunTime Type Identification): 실행 도중의 객체의 데이터형을 결정하는 표준 방법으로 다음의 세 가지 방식을 제공한다.
+
+-dynamic_cast 연산자: 기초 클래스를 지시하는 포인터로부터 파생 클래스형을 지시하는 포인터 생성. 불가능할 경우 NULL 리턴.
+
+-typeid 연산자: 어떤 객체의 정확한 데이터형을 나타내는 id값 리턴.
+
+-type_info 구조체: 어떤 특별한 데이터형에 대한 정보 제공.
+
+
+-virtual 함수들을 가지고 있는 클래스 계층에 대해서만 사용할 수 있음.
+
+
+@ dynamic_cast
+
+-객체의 주소를 특정형 포인터에 대입할 수 있는지를 확인해 변환된 포인터 또는 NULL 을 리턴.
+
+ex)
+class Grand{...};
+class Superb : public Grand {...};
+class Magnificent : public Superb {...}; // 전부 virtual 메서드 가지고 있음
+
+Grand * pg = new Grand;
+Grand * ps = new Superb;
+Grand * pm = new Magnificent;
+
+Magnificent * p1 = (Magnificent *) pm; // 형이 같음. 안전.
+Magnificent * p2 = (Magnificent *) pg; // 기초 클래스 주소를 파생 클래스 포인터에 대입 - 불안전
+Superb *p3 = (Magnificent *) pm; // 파생 클래스 주소를 기초 클래스 포인터에 대입 - 안전
+
+Superb *pm = dynamic_cast<Superb *>(pg); // 기초 클래스 주소로 파생 클래스 주소를 만들 수 없으므로 NULL을 리턴
+
+ex) if 조건을 다음과 같이 사용
+Superb *ps;
+if (ps = dynamic_cast<Superb *>(pg))
+	ps->say();
+
+-참조와 같이 사용할땐 typeinfo 헤더에 정의된 bad_cast exception(마찬가지로 exception에서 파생)을 체크한다.
+
+ex)
+#include <typeinfo>
+...
+try
+{
+	Superb & rs = dynamic_cast<Superb &>(rg);
+	...
+}
+catch (bad_cast &)
+{
+	...
+}
+
+
+
+@ typeid 연산자와 type_info 클래스
+
+-typeid 는 클래스 이름과 객체로 평가되는 식을 받아들이고, type_info 객체(typeinfo 헤더에 존재)에 대한 참조를 리턴한다. 
+
+-type_info는 ==와 !=를 오버로딩해서 데이터형 비교에 사용.
+ex)
+typeid(Magnificent) == typeid(*pg)
+
+-type_info는 기본적으로 클래스 이름을 문자열로 리턴하는 name() 메서드를 포함.
+
+ex)
+cout << "Class is " << typeid(*pg).name() << endl;
+
+
+@ dynamic_cast, typeid, type_info 예제
+ex)
+// rtti2.cpp
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
+#include <typeinfo>
+using namespace std;
+
+class Grand
+{
+private:
+	int hold;
+public:
+	Grand(int h = 0) : hold(h) {}
+	virtual void Speak() const { cout << "It's Grand!\n"; }
+	virtual int Value() const { return hold; }
+};
+
+class Superb : public Grand
+{
+public:
+	Superb(int h = 0) : Grand(h) {}
+	void Speak() const { cout << "It's Superb!!\n"; }
+	virtual void Say() const { cout << "My Superb is " << Value() << endl; }
+};
+
+
+class Magnificent : public Superb
+{
+private:
+	char ch;
+public:
+	Magnificent(int h = 0, char cv = 'A') : Superb(h), ch(cv) {}
+	void Speak() const { cout << "It's Magnificent!!!\n"; }
+	void Say() const { cout << "My Magnificent is " << ch << " and " << Value() << endl; }
+};
+
+Grand * GetOne();
+
+int main()
+{
+	srand(time(0));
+	Grand * pg;
+	Superb * ps;
+	for (int i = 0; i < 5; i++)
+	{
+		pg = GetOne();
+		cout << "pg type is " << typeid(*pg).name() << endl;
+		pg->Speak();
+		if (ps = dynamic_cast<Superb *>(pg))
+			ps->Say();
+		if (typeid(Magnificent) == typeid(*pg))
+			cout << "It's really Magnificent!!!!" << endl;
+	}
+	return 0;
+}
+
+Grand * GetOne()
+{
+	Grand * p = NULL;
+	switch (rand() % 3)
+	{
+		case 0: p = new Grand(rand() % 100);
+			break;
+		case 1: p = new Superb(rand() % 100);
+			break;
+		case 2: p = new Magnificent(rand() % 100, 'A' + rand() % 26);
+			break;
+	}
+	return p;
+}
+
+
+-RTTI를 남용해선 안된다. if else 의 연쇄에서 typeid 를 사용할 때 dynamic_cast 와 virtual  함수로 대신 처리할 수 없는지를 고려한다.
+
+
+
+@ 데이터형 변환 연산자: 다음의 네 가지가 존재.
+
+-dynamic_cast: 클래스 계층 내에서 upcast 를 허용하기 위함.
+
+dynamic_cast<type-name> (expression)
+
+-const_cast: 어떤 값을 const 나 volatile, 또는 그 반대로 변경하는 것을 목적. 데이터형이 동일해야한다는게 일반적인 캐스팅과 차이.
+
+const_cast<type-name> (expression)
+
+** const 로 선언된 데이터를 가리키는 포인터에 대해 const_cast 를 시도해서 포인터의 const - volatile 을 바꿀 수는 있지만, 포인터에 *를 이용해 원래 값을 변경하려는 시도는 어떤 결과가 나올지 정의되지 않는다.
+
+ex)
+
+const int pop = 2000;
+const int * pt = &pop;
+int * pc = const_cast<int *>(pt);
+*pc = 100; // 결과가 정의되지 않는다.
+
+-static_cast: type-name이 expression이 가진 데이터형으로 암시적 변환이 가능할 때만 유효.
+
+static_cast<type-name> (expression)
+
+ex) Low 가 High의 파생이고, 아무 관련 없는 Pond가 있을때, High *, Low * 끼리는 가능하지만 Pond *와는 불가능.
+
+-enum <-> int, double/float <-> int/long, float <-> double 등도 가능하다.
+
+-reinterpret_cast: 편법적인 위험한 데이터형 변환을 위해서 사용.
+
+reinterpret_cast<type-name> (expression)
+
+ex)
+struct dat {short a; short b;}
+long value = 0xA224B118;
+dat * pd = reinterpret_cast<dat *> (&value);
+cout<< pd->a;
+
+- 단, 포인터를 더 작은 정수형으로 전환하거나, 부동소수점으로 전환하는 것은 불가능하며, 함수 포인터와 데이터 포인터 사이의 전환도 불가능하다.
+
+
+
+15. string 클래스와 표준 템플릿 라이브러리
+
+
+@string 클래스
+
+-string 헤더
+
+-다음의 생성자를 가짐.
+
+string(const char * s)
+string(size_type n, char c)
+string(const string & str, size_type pos = 0, size_type n = npos)
+string()
+string(const char * s, size_type n)
+template<typename Iter>
+string(Iter begin, Iter end) 
+
+
+ex)
+//str1.cpp
+#include <iostream>
+#include <string>
+
+int main()
+{
+	using namespace std;
+	string one("Lottery Winner!");
+	cout << one << endl;
+	string two(20, '$');
+	cout << two << endl;
+	string three(one);
+	cout << three << endl;
+	one += "Ooops!";
+	cout << one << endl;
+	two = "sorry! that was ";
+	three[0] = 'P';
+	string four;
+	four = two + three;
+	cout << four << endl;
+	char alls[] = "All's well that ends well";
+	string five(alls, 20);
+	cout << five << "!\n";
+	string six(alls + 6, alls + 10);
+	cout << six << ", ";
+	sring seven(&five[6], &five[10]);
+	cout << seven << "...\n";
+	return 0;
+}
+
+@string class 입력
+
+-char array의 경우 다음을 썼다.
+ex)
+char info[100];
+cin >> info; // 한 단어
+cin.getline(info, 100); //\n을 버림
+cin.get(info, 100); // \n을 큐에 남김
+
+-string의 경우 다음을 쓴다. string은 사이즈가 자동 조절되기 때문에 버퍼 길이를 한정할 필요도 없고 잘릴 염려도 없다.
+ex)
+string stuff
+cin >> stuff; // 한 단어
+getline(cin, stuff); // \n을 버림
+
+-string을 위한 함수들은 istream class 의 메서드가 아니라 독립적인 함수들이다.
+ex)
+cin.getline(info, 100, ':');	// :까지 읽고 :을 버린다
+getline(stuff, ':');
+
+cin.operator>>(info);
+operator>>(cin, stuff);
+
+
+-string::npos 는 문자열의 최대 허용 길이로 max unsigned int 이다. 
+
+-string을 위한 getline은 다음중 하나가 나올때까지 읽는다.
+
+	*EOF. 입력 스트림에 eofbit이 설정됨. fail() 또는 eof()가 true 를 리턴.
+	*구분 문자(\n이 디펄트)에 도달했을때. 구분 문자는 큐에서 삭제하고 저장하지 않는다.
+	*최대 문자 수(string::npos 또는 할당 가능한 최대 메모리 바이트) 도달. failebit 설정. fail()이 true 리턴.
+
+-string을 위한 operator>>()는 화이트스페이스(isspace()가 true)까지 읽고 그 문자를 입력 큐에 남겨둔다.
+
+ex)
+//strfile.cpp
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <cstdlib>
+int main()
+{
+	using namespace std;
+	ifstream fin;
+	fin.open("tobuy.txt");
+	if (in.is_open() == false)
+	{
+		cerr << "open err" << endl;
+		exit(EXIT_FAILURE);
+	}
+	string item;
+	int count = 0;
+	
+	getline(fin, item, ':');
+	while (fin)
+	{
+		++count;
+		cout << count << ": " << item << endl;
+		getline(fin, item, ':');
+	}
+	cout << "terminate\n";
+	fin.close();
+	return 0;
+}
+
+
+@ 문자열 작업
+
+-string 객체를 다른 string, 또는 C 스타일 문자열과 비교할 수 있다. 기본적으로 기계 조회 순서에서 다른 객체보다 앞에 나오는 객체를 작은 것으로 간주한다.
+ex)
+string snake1("cobra");
+string snake2("coral");
+char snake3[20] = "anaconda";
+if (snake1 < snake2)
+	...
+if (snake1 == snake3)
+	...
+if (snake3 != snake2)
+	...
+
+
+-길이를 알 수 있다. length()와 size() 이용. length() 오래된 메서드, size()는 STL 호환성을 위해 새로 들어온 메서드.
+
+
+-문자열 내부의 부분 문자열이나 문자를 검색할 수 있다: find()
+
+-size_type find(const string & str, size_type pos = 0) const: pos부터 시작해서 처음으로 str이 나오는 index. 없으면 string::npos
+-size_type find(const char * s, size_type pos = 0) const: 마찬가지
+size_type find(const char * s, size_type pos = 0, size_type n) const: s에 있는 처음 n개와 일치하는 첫 인덱스
+size_type find(char ch, size_type pos = 0) const : ch 가 처음 나오는 idx
+
+-비슷한 역할로
+
+rfind(): 역순 검색
+find_first_of(): 전달한 문자열에서 가장 먼저 나오는 문자
+find_last_of(): 역순
+find_first_not_of(): 전달한 문자열에 없는 가장 첫 문자
+find_last_not_of(): 역순
+
+ex)
+//hangman.cpp
+#include <iostream>
+#include <string>
+#include <cstdlib>
+#include <ctime>
+#include <cctype>
+using std::string;
+const int NUM = 26;
+const string wordlist[NUM] = {"apiary", "beetle", "cereal", "danger", "ensign", "florid", "garage", "health", "insult", "jackal", "keeper", "loaner", "manage", "nonce", "onset", "plaid", "quilt", "remote", "stolid", "train", "useful", "valid", "whence", "xenon", "yearn", "zippy"};
+
+int main()
+{
+	using std::cout;
+	using std::cin;
+	using std::tolower;
+	using std::endl;
+	
+	std::srand(std::time(0));
+	char play;
+	cout << "Let's play hangman : y/n";
+	cin >> play;
+	while (tolower(play) == 'y')
+	{
+		string target = wordlist[std::rand() % NUM];
+		int length = target.length();
+		string attempt(length, '-');
+		string badchars;
+		int guesses = 6;
+		cout << "Show your guess. length is " << length << endl;
+		cout << "your chances left : " << guesses << endl;
+		cout << "your guess: " << attempt << endl;
+		while (guesses > 0 && attempt != target)
+		{
+			char letter;
+			cout << "Your guess: ";
+			cin >> letter;
+			if (badchars.find(letter) != string::npos || attempt.find(letter) != string::npos)
+			{
+				cout << "already tried" << endl;
+				continue;
+			}
+			int loc = target.find(letter);
+			if (loc == string::npos)
+			{
+				cout << "wrong" << endl;
+				--guesses;
+				badchars += letter;
+			}
+			else
+			{
+				cout << "right!" << endl;
+				attempt[loc] = letter;
+				loc = target.find(letter);
+				while (loc != string::npos)
+				{
+					attempt[loc] = letter;
+					loc = target.find(letter, loc + 1);
+				}
+			}
+			cout << "your guess: " << attempt << endl;
+			if (attempt != target)
+			{
+				if (badchars.size() > 0)
+					cout << "wrong guesses : " << badchars << endl;
+				cout << "your chances left : " << guesses << endl;
+			}
+		}
+		if (guesses > 0)
+			cout << "You win" << endl;
+		else
+			cout << "You lost. answer was " << target << endl;
+		cout << "Play again? : y/n";
+		cin >> play;
+	}
+	
+	cout << "Terminate\n";
+	return 0;
+}
+
+@ string 그 외의 기능들
+
+-capacity(): 현재 블록의 크기
+-reserve(): 블록을 위한 최소 크기를 요청
+
+ex)
+string empty;
+cout << empty.capacity() << endl;
+empty.reserve(50);
+cout << empty.capacity() << endl;
+
+-c_str(): C 스타일 문자열 리턴
+ex)
+string filename;
+ostream fout;
+cin >> filename;
+fout.open(filename.c_str());
+
+
+
+@ auto_ptr 클래스
+
+*****C++0x 에서 deprecated. 나중에 std::unique_ptr에 대해서 공부하자.
+
+
+
+@ 표준 템플릿 라이브러리(STL: Standard Template Library): 다음을 포함한다.
+
+-컨테이너(container): 동질적(homogeneous). 즉, 같은 종류의 값을 저장함.
+-알고리즘(algorithm): 배열 소트, 리스트에서 특정 값 검색과 같은 작업들을 수행.
+-이터레이터(iterator): 컨테이너 안에서 위치를 옮김.
+-함수 객체(function object): 클래스 객체 또는 포인터.
+
+-STL은 OOP의 한 예가 아니라 일반화 프로그래밍(generic programming) 패러다임의 한 예이다.
+
+
+@ vector 클래스.
+
+-vector 헤더 사용.
+
+-동적 배열.
+
+ex)
+#include <vector>
+const int NUM = 5;
+vector<int> ratings(NUM);
+vector<string> titles(NUM);
+getline(cin, titles[i]);
+cin >> ratings[i];
+for (i = 0; i < NUM; i++)
+	cout << ratings[i] << " : " << titles[i] << endl;
+
+-메서드
+
+size(): 원소 개수 리턴
+
+swap(): 컨테이너 내용 교환
+
+begin()/end(): 첫/마지막 원소를 참조하는 이터레이터 리턴
+
+
+-이터레이터는 포인터의 일반화로, 실제 포인터일수도 이쏙, 포인터를 닮은 연산들이 정의되어있는 객체일수도 있다.
+
+-각 컨테이너 클래스는 하나의 이터레이터 - iterator 를 정의한다.
+
+ex)
+vector<double>::iterator pd; // vector의 double형 특수화를 위한 이터레이터
+
+vector<double> scores;
+
+pd = scores.begin();
+*pd = 22.3;
+++pd;
+
+- past-the-end: 컨테이너의 마지막 원소 다음을 참조하는 이터레이터. 다음과 같이 활용한다.
+ex)
+for (pd = scores.begin(); pd != scores.end(); pd++)
+	cout << *pd << endl;
+
+-push_back(): 벡터의 마지막에 원소 추가.
+
+ex)
+vector<double> scores;
+double temp;
+while (cin >> temp && temp >= 0)
+	scores.push_back(temp);
+cout << scores.size();
+
+-erase(): 지정한 범위를 삭제
+ex)
+scores.erase(scores.begin(), scores.begin() + 2); // scores[0], scores[1] 삭제, 즉 [it1, it2)
+
+-insert(): 지정한 위치 앞에 지정한 범위의 원소 삽입.
+
+ex)
+vector<int> olddat;
+vector<int> newdat;
+...
+olddat.insert(olddat().begin(), newdat.begin() + 1, newdat.end()); // 첫번째를 제외한 모든걸 old에 삽입 
+olddat.insert(olddat.end(), newdat.begin() + 1, newdat.end()); // old의 마지막에 삽입
+
+ex)
+//vect2.cpp
+#include <iostream>
+#include <string>
+#include <vector>
+
+struct Review
+{
+	std::string title;
+	int rating;
+};
+bool FillReview(Review & rr);
+void ShowReview(const Review & rr);
+int main()
+{
+	using std::cout;
+	using std::vector;
+	vector<Review> books;
+	Review temp;
+	while (FillReview(temp))
+		books.push_back(temp);
+	int num = books.size();
+	if (num > 0)
+	{
+		cout << "Your input\n";
+		for (int i = 0; i < num; i++)
+			ShowReview(books[i]);
+		cout << "One more with iterator\n";
+		vector<Review>::iterator pr;
+		for (pr = books.begin(); pr != books.end(); pr++)
+			ShowReview(*pr);
+		vector<Review> oldlist(books);
+		if (num > 3)
+		{
+			books.erase(books.begin() + 1, books.begin() + 3);
+			cout << "After delete\n";
+			for (pr = books.begin(); pr != books.end(); pr++)
+				ShowReview(*pr);
+			books.insert(books.begin(), oldlist.begin() + 1, oldlist.begin() + 2);
+			cout << "After insert\n";
+			for (pr = books.begin(); pr != books.end(); pr++)
+				ShowReview(*pr);
+		}
+		books.swap(oldlist);
+		cout << "after swap\n";
+		for (pr = books.begin(); pr != books.end(); pr++)
+			ShowReview(*pr);
+	}
+	else
+		cout << "no input\n";
+	return 0;
+}
+
+bool FillReview(Review & rr)
+{
+	using std::cout;
+	using std::cin;
+	cout << "input book name, quit to exit: ";
+	std::getline(cin, rr.title);
+	if (rr.title == "quit")
+		return false;
+	cout << "Ratings? ";
+	cin >> rr.rating;
+	if (!cin)
+		return false;
+	cin.get();
+	return true;
+}
+
+void ShowReview(const Review & rr)
+{
+	std::cout << rr.rating << "\t" << rr.title << std::endl;
+}
+
+
+@vector의 다른 기능들 -STL 함수의 사용
+
+-algorithm 헤더 사용
+
+-for_each(): 모든 컨테이너에 사용 가능. 범위 내의 원소에 대해 함수 객체 실행.
+ex) 다음은 동일하다.
+for (pr = books.begin(); pr != books.end(); pr++)
+	ShowReview(*pr);
+
+for_each(books.begin(), books.end(), ShowReview);
+
+-random_shuffle(): 임의 접근이 가능한 컨테이너에 대해, 범위 내의 원소를 무작위 재배치.
+ex)
+random_shuffle(books.begin(), books.end());
+
+-sort(): 임의 접근이 가능한 컨테이너에 대해, 범위 내의 원소를 정렬.
+1) < 연산자 이용. 사용자 정의 객체일 경우 operator<()가 정의되어 있어야 함.
+ex)
+vector<int> coolstuff;
+...
+sort(coolstuff.begin(), coolstuff.end());
+
+bool operator<(const Review & r1, const Review & r2)
+{
+	if (r1.title < r2.title)
+		return true;
+	else if (r1.title == r2.title && r1.rating < r2.rating)
+		return true;
+	else
+		return false;
+}
+// 전체 순서화(total ordering): a < b와 b < a가 둘다 false이면 동일(identical)
+
+2)직접 비교 함수 객체 지정. bool 형으로 < 연산에 대해 전달 인자 순서가 맞는지 여부를 리턴.
+ex)
+bool WorseThan(const Review & r1, const Review & r2)
+{
+	if (r1.rating < r2.rating)
+		return true;
+	else
+		return false;
+}
+// 순약 순서화(strict weak orddering): 둘다 false이면 동등(equivalent)
+
+sort(books.begin(), books.end(), WorseThan);
+
+
+
+ex)
+//vect3.cpp
+#include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+
+struct Review
+{
+	std::string title;
+	int rating;
+};
+bool operator<(const Review & r1, const Review & r2);
+bool WorseThan(const Review & r1, const Review & r2);
+bool FillReview(Review & rr);
+void ShowReview(const Review & rr);
+int main()
+{
+	using std::cout;
+	using std::vector;
+	vector<Review> books;
+	Review temp;
+	while (FillReview(temp))
+		books.push_back(temp);
+	
+	cout << "Your input\n";
+	for_each(books.begin(), books.end(), ShowReview);
+	
+	sort(books.begin(), books.end());
+	cout << "Sort use operator<\n";
+	for_each(books.begin(), books.end(), ShowReview);
+	
+	sort(books.begin(), books.end(), WorseThan);
+	cout << "Sort use WorseThan\n";
+	for_each(books.begin(), books.end(), ShowReview);
+	
+	random_shuffle(books.begin(), books.end());
+	cout << "After shuffle\n";
+	for_each(books.begin(), books.end(), ShowReview);
+	
+	return 0;
+}
+
+bool operator<(const Review & r1, const Review & r2)
+{
+	if (r1.title < r2.title)
+		return true;
+	else if (r1.title == r2.title && r1.rating < r2.rating)
+		return true;
+	else
+		return false;
+}
+
+bool WorseThan(const Review & r1, const Review & r2)
+{
+	if (r1.rating < r2.rating)
+		return true;
+	else
+		return false;
+}
+
+bool FillReview(Review & rr)
+{
+	using std::cout;
+	using std::cin;
+	cout << "input book name, quit to exit: ";
+	std::getline(cin, rr.title);
+	if (rr.title == "quit")
+		return false;
+	cout << "Ratings? ";
+	cin >> rr.rating;
+	if (!cin)
+		return false;
+	cin.get();
+	return true;
+}
+
+void ShowReview(const Review & rr)
+{
+	std::cout << rr.rating << "\t" << rr.title << std::endl;
+}
+
+
+@일반화 프로그래밍(Generic programming)
+
+-OOP: 프로그래밍의 데이터 측면을 중시
+
+-일반화 프로그래밍: 프로그래밍의 알고리즘 측면을 중시. 데이터형과 무관한 코드를 작성하는 것을 목표로 함.(템플릿은 알고리즘을 데이터형과 무관하게, 이터레이터는 알고리즘을 컨테이너형과 무관하게 만듦)
+
+-공통점: 데이터의 추상화와 재활용 가능한 코드의 작성.
+
+
+@이터레이터(iterator)
+
+-STL의 컨테이너 클래스(vector, list, deque 등)들은 그 클래스에 맞는 이터레이터형을 정의한다.
+
+-이터레이터는 *나 ++와 같은 필요한 연산들을 제공한다.
+
+-컨테이너의 마지막 값 바로 다음 증가되어을 때 past-the-end 마커를 가진다.
+
+-첫 원소와 past-the-end를 지시하는 이터레이터를 리턴하는 begin()과 end()를 가진다.
+
+-첫 원소부터 past-the-end까지 훑을 수 있는 ++ 연산을 가진다.
+
+
+@이터레이터의 종류: STL은 다음의 다섯가지를 정의한다.
+
+1) 입력 이터레이터(input iterator)
+
+-프로그램 관점에서의 입출력. 즉 프로그램이 컨테이너로부터 값을 읽기 위해 사용.
+
+-내용 참조(*)가 변경을 허용할 필요는 없음. 
+
+-컨테이너의 모든 값에 접근을 허용해야 함. ++ 연산의 접두어 접미어 버전을 모두 지원하면 가능.
+
+-단방향 이터레이터이다. 즉, 증가시킬 수 있지만 되돌릴 수 없다. 같은 컨테이너를 다시 훑을 때 결과가 동일하다는 보장은 없다. 증가된 후에 증가되기 전 값을 참조할 수 있따는 보장은 없다. 일회성 읽기 전용 알고리즘에 쓰인다.
+
+2) 출력 이터레이터(output iterator)
+
+-프로그램이 컨테이너로 정보를 보내기 위해 사용.
+
+-내용 참조가 읽는 것을 허용할 필요는 없지만 원소의 변경을 허용.(cout처럼)
+
+-일회성 쓰기 전용 알고리즘에 사용.
+
+3) 전방 이터레이터(forward iterator)
+
+-마찬가지로 컨테이너를 훑기 위해 ++만을 사용. 단반향.
+
+-사용할 때마다 연속된 값들을 같은 순서로 훑고 지나감.
+
+-증가한 뒤에도 그 이전의 이터레이터 값을 참조해서 같은 값을 얻을 수 있음. - 다중 패스 알고리즘 가능
+
+ex)
+int * pirw; // 읽기/쓰기 이터레이터
+const int * pir // 읽기 전용 이터레이터
+
+4) 전후방 이터레이터(bidirectional iterator)
+
+-컨테이터를 전후방 모두 훑기 위한 이터레이터로 -- 연산자 추가.(ex) reverse에 쓰임)
+
+5) 임의 접근 이터레이터(random access iterator)
+
+-sorting, binary search처럼 임의 원소로 직접 점프하기 위한 임의 접근(random access)에 사용.
+
+-전후방 이터레이터의 기능에 입의 접근 연산과 순서 계산을 위한 관계 연산자 필요. 즉, 다음이 필요
+
+a + n (= n + a)
+a - n
+r += n
+r -= n
+a[n]
+b - a
+a < b
+a > b
+a >= b
+a <= b
+
+
+@ 이터레이터 사이의 계층
+
+-입의 접근 > 전후방 > 전방 > (입력/출력)
+
+-계층이 낮은 이터레이터를 쓰는 함수일 수록 더 많은 컨테이너에 적용 가능(ex) find와 sort의 차이
+
+
+@ 개념, 개량, 모델
+
+-개념(concept): STL을 설명할 때 요구사항의 집합.
+
+-개량(refinement): 개념적인 기능의 상속
+
+-모델(model): 어떤 개념의 특별한 한 구현
+
+
+@ copy(), ostream_iterator, istream_iterator
+
+-copy(): 하나의 컨테이너에서 다른 컨테이너로 데이터 복사
+
+ex)
+int casts[6] = {1,2,3,4,5,6};
+vector<int> dice[6];
+copy(casts, casts + 6, dice.begin()); // 처음 두개는 입력 이터레이터 이상, 마지막은 출력 이터레이터 이상
+
+-ostream_iterator: 디스플레이에 출력하려고 할때, 출력 스트림을 제공하는 이터레이터. 첫 템플릿 파라미터는 출력 스트림으로 보내는 데이터형, 두번째는 출력 스트림이 사용할 문자형. 첫 생성자 파라미터는 사용할 출력 스트림, 두번째는 delimiter.
+ex)
+#include <iterator>
+...
+ostream_iterator<int, char> out_iter(cout, " ");
+
+*out_iter++ = 15; // cout << 15 << " ";
+copy(dice.begin(), dice.end(), out_iter);
+copy(dice.begin(), dice.end(), ostream_iterator<int, char>(cout, " "));
+
+-istream_iterator: 입력 이터레이터의 개념 모델. 첫 템플릿 파라미터는 읽을 데이터형, 두번째는 입력 스트림에 사용되는 데이터형. 생성자 첫 파라미터는 사용할 입력 스트림. 생략은 입력 실패를 나타냄.
+
+ex)
+copy(istream_iterator<int, char>(cin), istream_iterator<int, char>(), dice.begin()); // 파일 끝, 데이터형 불일치, 또는 다른 입력 실패가 일어날때까지 데이터를 읽음
+
+
+@기타 이터레이터들
+
+-reverse_iterator: 증가 연산으로 감소를 처리. 알고리즘의 통일성을 위함. rbegin()과 end(), 또한 rend()와 begin()은 같은 값을 반대 이터레이터형으로 리턴한다.
+ex)
+copy(dice.rbegin(), dice.rend(), out_iter); //역순 출력
+
+ex)
+//copyit.cpp
+#include <iostream>
+#include <iterator>
+#include <vector>
+
+int main()
+{
+	using namespace std;
+	int casts[10] = {6,7,2,9,4,11,8,7,10,5};
+	vector<int> dice(10);
+	copy(casts, casts + 10, dice.begin());
+	cout << "Roll the dice!\n";
+	ostream_iterator<int, char> out_iter(cout, " ");
+	copy(dice.begin(), dice.end(), out_iter);
+	cout << endl;
+	cout << "Reverse iteration\n";
+	copy(dice.rbegin(), dice.rend(), out_iter);
+	cout << endl;
+	cout << "Reverse iteration explicit\n";
+	vector<int>::reverse_iterator ri;
+	for( (ri = dice.rbegin(); ri != dice.rend(); ri++)
+		cout << *ri << ' ';
+	cout << endl;
+	
+	return 0;
+}
+
+
+-insert_iterator: 삽입 이터레이터. 생성자로 전달한 위치 앞에 원소 삽입. 제약 없음.
+
+-back_insert_iterator: 컨테이너의 끝에 삽입. 말미에 빠른 삽입(고정시간 알고리즘)을 허용하는 경우에만 가능.
+
+-front_insert_iterator: 컨테이너의 시작에 삽입. 선두에 고정시간 삽입을 허용할때만 가능. 더 빠름.
+
+ex)
+//inserts.cpp
+#include <iostream>
+#include <string>
+#include <iterator>
+#include <vector>
+
+int main()
+{
+	using namespace std;
+	string s1[4] = {"fine", "fish", "fashion", "fate"};
+	string s2[2] = {"busy", "bats"};
+	string s3[2] = {"silly", "singers"};
+	vector<string> words(4);
+	copy(s1, s1 + 4, words.begin());
+	ostream_iterator<string, char> out(cout, " ");
+	copy(words.begin(), words.end(), out);
+	cout << endl;
+	
+	copy(s2, s2 + 2, back_insert_iterator<vector<string> > (words));
+	copy(words.begin(), words.end(), out);
+	cout << endl;
+	
+	copy(s3, s3 + 2, insert_iterator<vector<string> > (words, words.begin()));
+	copy(words.begin(), words.end(), out);
+	cout << endl;
+	
+	return 0;
+}
+
+
+
+@컨테이너의 종류
+
+-컨테이너 개념: 컨테이너, 시퀀스 컨테이너, 결합 컨테이너 등
+
+-컨테이너 형: 실제 객체를 생성할 수 있는 템플릿들 - deque, list, queue, priority_queue, stack, vector, map, multi_map, set, multiset, bitset
+
+
+@ 컨테이너 개념
+
+-컨테이너: 단일형의 다른 객체들을 저장하는 객체,.
+
+-복사 생성(copy construction)과 대입(assignment)이 가능한 데이터에 대해 가능.
+
+-기본 컨테이너의 특성.
+
+X::iterator: 출력 이터레이터 제외 이터레이터 - 컴파일 시간
+X::value_type: T 데이터형 - 컴파일
+X u; : 크기가 0인 u 컨테이너 생성 - 고정 시간
+X(); 크기가 0인 익명 컨테이너 생성 - 고정
+X u(a); 복사 생성자 - 비례 시간
+X u = a; ''
+(&a)->~X() : 컨테이너의 모든 원소에 파괴자 적용 - 비례
+a.begin(): 첫번째 원소를 가리키는 이터레이터 - 고정
+a.end(): 마지막 원소를 가리키는 이터레이터 - 고정 
+a.size(): a.end() - a.begin() 원소수 - 고정
+a.swap(b): a, b 내용 바꾸기 - 고정
+a == b: 등가 비교 - 비례
+a != b - 비례
+
+
+@시퀀스 - deque, list, queue, priority_queue, stack, vector
+
+-이터레이터가 forward_iterator 이상 
+-명확한 순서를 가짐
+
+-시퀀스 요구 사항
+
+X a(n, t); : n개의 값 t로 이루어진 시퀀스 a
+X(n, t); : 익명
+X a(i, j); : [i, j) 범위의 내용으로 초기화된 시퀀스 a
+X(i, j): 익명
+a.insert(p, t): p 앞에 t 복사본 삽입
+a.insert(p, n, t): n개 삽입
+a.insert(p, i, j): [i, j) 범위 삽입
+a.erase(p): p가 가리키는 원소 삭제
+a.erase(p,q): [p, q) 범위 삭제
+a.clear(): erase(begin(), end())
+
+
+-일부 전용 요구사항
+
+a.front(): *a.begin() - vector, list, deque
+a.back(): *--a.end() - vector list deque
+a.push_front(t): a.insert(a.begin(), t) - list, deque
+a.push_back(t): a.insert(a.end(), t) - vector list deque
+a.pop_front(t): a.erase(a.begin()) - list, deque
+a.pop_back(t): a.erase(--a.end()) - vector list deque
+a[n]: *(a.begin() + n) - vector, deque
+a.at(n): ''
+
+
+@ vector
+-vector 헤더
+-가장 간단한 시퀀스형. 특별한 이유가 없으면 vector를 쓰자.
+-배열의 클래스 표현. 동적 크기 배열.
+-가역성 컨테이너(reversible container): rbegin()과 rend() 가짐
+ex)
+for_each(dice.begin(), dice.end(), Show);
+for_each(dice.rbegin(), dice.rend(), Show);
+-끝에 원소를 삽입 삭제만 고정시간 연산.
+
+@deque(double-ended queue)
+-deque 헤더.
+-양쪽에 끝이 있는 큐.
+-선두에 원소를 삽입하거나 삭제하는 것이 고정시간 연산.
+
+
+@ list
+-list 헤더
+-이중 링크드 리스트.
+-리스트의 어느 위치에나 고정 시간 연산으로 삽입 삭제 가능.
+-가역성 컨테이너지만 배열 표기와 임의 접근이 불가능.
+-추가적으로 다음을 지원.
+
+void merge(list<T, Alloc>& x): 호출한 리스트와 리스트 x를 호출한 쪽으로 합병. 둘다 정렬되어 있어야 하고 x는 비게 됨.
+void remove(const T & val): 리스트의 모든 val 삭제
+void sort(): < 로 정렬
+void splice(iterator pos, list<T, Alloc> x): pos 앞에 list x 내용을 삽입, x는 빔
+void unique(): 같은 원소의 연속된 그룹을 하나의 원소로 줄임.
+
+ex)
+//list.cpp
+#include <iostream>
+#include <list>
+#include <iterator>
+
+int main()
+{
+	using namespace std;
+	list<int> one(5, 2);
+	int stuff[5] = { 1, 2, 4, 8, 6 };
+	list<int> two;
+	two.insert(two.begin(), stuff, stuff + 5);
+	int more[6] = { 6, 4, 2, 4, 6, 5 };
+	list<int> three(two);
+	three.insert(three.end(), more, more + 6);
+
+	ostream_iterator<int, char> out(cout, " ");
+	copy(one.begin(), one.end(), out);
+	cout << endl;
+	copy(two.begin(), two.end(), out);
+	cout << endl;
+	copy(three.begin(), three.end(), out);
+	cout << endl;
+
+	three.remove(2);
+	copy(three.begin(), three.end(), out);
+	cout << endl;
+
+	three.splice(three.begin(), one);
+	copy(three.begin(), three.end(), out);
+	cout << endl;
+	copy(one.begin(), one.end(), out);
+	cout << endl;
+
+	three.unique();
+	copy(three.begin(), three.end(), out);
+	cout << endl;
+
+	three.sort();
+	three.unique();
+	copy(three.begin(), three.end(), out);
+	cout << endl;
+
+	two.sort();
+	three.merge(two);
+	copy(three.begin(), three.end(), out);
+	cout << endl;
+
+	return 0;
+}
+
+
+@ queue
+-queue 헤더에 선언된 어댑터 클래스.
+-deque에 비해 제한적 - 임의 접근 불가, 큐 훑기 x, 다음과 같은 기능이 가능.
+
+bool empty() const: 비어있으면 true, 아님 false
+size_type size() const: 원소 수
+T & front(): 선두 원소 참조
+T & back(): 말미 원소 참조
+void push(const T & x): 말미에 x 삽입
+void pop(): 선두 원소 삭제
+
+
+@ priority_queue
+-queue 헤더에 선언된 어댑터 클래스.
+-queue의 연산을 마찬가지로 지원하지만, 가장 큰 원소가 큐의 선두로 감.
+-기초가 되는 디펄트 클래스는 vector.
+-함수 객체로 어떤게 앞으로 갈지 결정할 수 있음.
+ex)
+priority_queue<int> pq1; // 디펄트
+priority_queue<int> pq2(greater<int>); // greater<int>를 우선 배치. greater<>()는 함수객체.
+
+@stack
+-stack 헤더에 선언된 어댑터 클래스. 디펄트는 vector.
+-임의 접근 x, 스택 훑기 x. 다음을 지원.
+
+bool empty() const
+size_type size() const
+T & top(): 꼭대기 원소 참조
+void push(const T & x): 꼮대기에 x 삽입
+void pop(): 꼭대기에서 삭제
+
+
+@결합 컨테이너(associative container)
+
+-값(X::value_type)에 키(X::key_type)를 결합하고 그 키로 값을 찾음. (key-value pair)
+-set, multiset - set 헤더, map, multimap - map 헤더 제공
+
+
+-set: 가장 단순. 값의 데이터형은 키의 데이터형과 같다. 값이 곧 키이다. 고유키. 소팅됨.
+-multiset: 하나의 키가 여러개의 값과 결합 가능.
+-map: 값과 키 데이터형이 서로 다름. 고유키.
+-multimap: 하나의 키가 여러개의 값과 결합 가능.
+
+@ set 예제.
+
+-set_union(): 다섯개의 이터레이터. 1집합 범위 2개, 2집합 범위 2개, 마지막은 결합을 복사할 위치를 나타내는 출력 이터레이터.
+ex)
+set_union(A.begin(), A.end(), B.begin(), B.end(), ostream_iterator<string, char> out(cout, " "));
+set_union(A.begin(), A.end(), B.begin(), B.end(), insert_iterator<set<string> >(C, C.begin()));
+
+-set_intersection(): 교집합
+-set_difference(): 차집합
+-lower_bound(): 전달인자보다 큰 것중 가장 작은 멤버를 가리키는 이터레이터 리턴
+-upper_bound(): 전달인자보다 작은 것중 가장 큰 멤버 이터레이터
+
+ex)
+//setops.cpp
+#include <iostream>
+#include <string>
+#include <set>
+#include <algorithm>
+#include <iterator>
+
+int main()
+{
+	using namespace std;
+	const int N = 6;
+	string s1[N] = {"buffoon", "thinkers", "for", "heavy", "can", "for"};
+	string s2[N] = {"metal", "any" "food", "elegant", "deliver", "for"};
+	
+	set<string> A(s1, s1 + N);
+	set<string> B(s2, s2 + N);
+	ostream_iterator<string, char> out(cout, " ");
+	cout << "A: ";
+	copy(A.begin(), A.end(), out);
+	cout << endl;
+	cout << "B: ";
+	copy(B.begin(), B.end(), out);
+	cout << endl;
+	
+	cout << "union: ";
+	set_union(A.begin(), A.end(), B.begin(), B.end(), out);
+	cout << endl;
+	
+	cout << "intersection: ";
+	set_union(A.begin(), A.end(), B.begin(), B.end(), out);
+	cout << endl;
+	
+	cout << "difference: ";
+	set_union(A.begin(), A.end(), B.begin(), B.end(), out);
+	cout << endl;
+	
+	set<string> C;
+	cout << "C: ";
+	set_union(A.begin(), A.end(), B.begin(), B.end(), insert_iterator<set<string> >(C, C.begin()));
+	copy(C.begin(), C.end(), out);
+	cout << endl;
+	
+	string s3("grungy");
+	C.insert(s3);
+	cout << "after insert";
+	copy(C.begin(), C.end(), out);
+	cout << endl;
+	
+	cout << "range: ";
+	copy(C.lower_bound("ghost"), C.upper_bound("spook"), out);
+	cout << endl;
+	
+	return 0;
+}
+
+
+@ multimap 예제
+
+-key value 쌍을 위해 pair<class T, class U> 템플릿 클래스 사용 => pair<const keytype, datatype>
+ex)
+pair<const int, string> item(213, "Los Angeles");
+codes.insert(item);
+cout << item.first<< ' ' << item.second << endl;
+
+-equal_range: 키를 전달인자로 받아 키 값에 해당되는 범위를 나타내는 이터레이터를 pari 형으로 리턴.
+
+ex)
+//multimap.cpp
+#include <iostream>
+#include <string>
+#include <map>
+#include <algorithm>
+
+typedef int KeyType;
+typedef std::pair<const KeyType, std::string> Pair;
+typedef std::multimap<KeyType, std::string> MapCode;
+
+int main()
+{
+	using namespace std;
+	MapCode codes;
+	
+	codes.insert(Pair(415, "샌프란시스코"));
+	codes.insert(Pair(510, "오클랜드"));
+	codes.insert(Pair(718, "부르클린"));
+	codes.insert(Pair(718, "스태튼 섬"));
+	codes.insert(Pair(415, "샌라파엘"));
+	codes.insert(Pair(510, "버클리"));
+	
+	cout << "#415: " << codes.count(415) << endl;
+	cout << "#718: " << codes.count(718) << endl;
+	cout << "#510: " << codes.count(510) << endl;
+	cout << "Code / City name\n";
+	MapCode::iterator it;
+	for (it = codes.begin(); it != codes.end(); it++)
+		cout << (*it).first << " / " << (*it).second << endl;
+	
+	pair<MapCode::iterator, MapCode::iterator> range = codes.equal_range(718);
+	cout << "718 cities: ";
+	for (it = range.first; it != range.second; it++)
+		cout << (*it).second << endl;
+	
+	return 0;
+}
+
+
+@ 함수 객체(Function object - Functor)
+
+-함수처럼 ()와 함께 사용할 수 있는 객체.
+
+-일반 함수의 이름, 함수 포인터, () 연산자를 오버로딩한 클랙스 객체(operator()())가 가능.
+ex)
+class Linear
+{
+private:
+	double slope;
+	double y0;
+public:
+	Linear(double _s1 = 1, double _y = 0) : slope(_s1), y0(_y){}
+	double operator()(double x) {return y0 + slope * x;}
+};
+
+Linear f1;
+Linear f2(2.5, 10.0);
+double y1 = f1(12.5);
+double y2 = f2(0.4);
+
+@ functor 개념
+
+-제너레이터(generator)는 전달인자 없이 호출하는 함수이다.
+
+-단항 함수(unary function)는 하나의 전달인자로 호출하는 함수이다.
+ex) for_each()에서 사용되는 functor
+
+-이항 함수(binary function)는 두 개의 전달인자로 호출하는 함수이다.
+
+-bool 값을 리턴하는 단항 함수는 조건(predicate)이다.
+
+-bool 값을 리턴하는 이항 함수는 이항 조건(binary predicate)이다.
+ex) sort()
+
+ex) list의 remove_if(): true를 리턴하는 원소들을 삭제함.
+
+ex)
+// functor.cpp
+#include <iostream>
+#include <list>
+#include <iterator>
+
+template<typename T>
+class TooBig
+{
+private:
+	T cutoff;
+public:
+	TooBig(const T & t) : cutoff(t) {}
+	bool operator()(const T & v) { return v > cutoff }
+};
+
+int main()
+{
+	using namespace std;
+	TooBig<int> f100(100);
+	list<int> yadayada;
+	list<int> etcetra;
+	int vals[10] = {50, 100, 90, 180, 60, 210, 415, 88, 18, 201};
+	
+	yadayada.insert(yadayada.begin(), vals, vals+10);
+	etcetra.insert(etcetra.begin(), vals, valse+10);
+	ostream_iterator<int, char> out(cout, " ");
+	cout << "before:\n";
+	copy(yadayada.begin(), yadayada.end(), out);
+	cout << endl;
+	copy(etcetra.begin(), etcetra.end(), out);
+	cout << endl;
+	yadayada.remove_if(f100);
+	etcetraremove_if(TooBig<int>(200));
+	cout << "after:\n";
+	copy(yadayada.begin(), yadayada.end(), out);
+	cout << endl;
+	copy(etcetra.begin(), etcetra.end(), out);
+	cout << endl;
+	return 0;
+}
+
+
+@ 미리 정의된 functor
+
+
+-transform 첫번째 버전 - 네개의 전달인자(컨테이너의 범위를 위한 두개, 복사할 위치, 범위의 각 원소에 적용할 functor)
+ 
+ ex)
+ const int LIM = 5;
+ double arr[LIM] = {36, 39, 42, 45, 48};
+ vector<double> gr8(arr1, arr1 + LIM);
+ ostream_iterator<double, char> out(cout, " ");
+ transform(gr8.begin(), gr8.end(), out, sqrt);
+ transform(gr8.begin(), gr8.end(), gr8.begin(), sqrt); // 덮어씌움
+ 
+ -두번째 버전 - 두개의 전달인자를 취하는 함수 사용. 두 범위 각각에 있는 한 원소에 그 함수를 적용. 제 2범위의 시작위치를 식별하기 위한 전달인자 추가.
+ ex)
+vector<double> m8, mean(double, double)이 두 값의 평균을 리턴하면
+ transform(gr8.begin(), gr8.end(), m8.begin(), out, mean);
+ 
+ -이런 용도를 위해 기본적으로 STL은 모든 산술, 관계, 논리 연사자에 대한 functor를 제공.
+ 
+ -plus(+), minus(-), multiplies(*), divides(/), modulus(%), negate(-), equal_to(==), not_equal_to(!=), greater(>), less(<), greater_equal(>=), less_equal(<=), logical_and(&&), logical_or(||), logical_not(!)
+ 
+ 
+ @ 어댑터블 펑크터와 함수 어댑터
+ 
+ -미리 정의된 functor들은 모두 순응성(adaptable)
+ 
+ -STL에는 adaptable generator, adaptable unary function, adaptable binary function, adaptable predicate, adaptable binary predicate의 다섯가지 개념 존재.
+ 
+ -functor를 adaptable로 만드는 것은 전달인자형과 리턴형을 식별하는 typedef 멤버들을 갖는 것. result_type, first_argument_type, second_argument_type 등.
+ ex)
+ plust<int>의 리턴형은 plus<int>::result_type => int 형의 typedef
+ 
+ -functor가 adaptable이라는 것은 typedef 멤버들의 존재를 가정하는 함수 어댑터 객체에 사용할 수 있다는 것.
+ 
+ex)
+transform()에 multiplies() 적용. 이항 함수이므로 단항 함수 functor로 만드는 함수 어댑터가 필요함.
+=> binder1st, binder2nd 이용.
+
+ex)
+순응성 이항함수 f2() - f2에 첫번째 파라미터로 사용할 val을겨랗ㅂ하는 binder1st 객체
+
+binder1st(f2, val) f1;
+f1(x) = f2(val, x)
+
+이 객체를 생성해주는 bind1st 존재.
+ex) bind1st(multiplies<double>(), 2.5);
+transform(gr8.begin(), gr8.end(), out, bind1st(multiplies<double>(), 2.5);
+
+ex)
+//funadap.cpp
+#include <iostream>
+#include <vector>
+#include <iterator>
+#include <algorithm>
+#include <functional>
+
+void Show(double);
+const int LIM = 5;
+int main()
+{
+	using namespace std;
+	double arr1[LIM] = {36, 39, 42, 45, 48};
+	double arr2[LIM] = {25, 27, 29, 31, 33};
+	vector<double> gr8(arr1, arr1 + LIM);
+	vector<double> m8(arr2, arr2+LIM);
+	cout.setf(ios_base::fixed);
+	cout.precision(1);
+	cout << "gr8:\n";
+	for_each(gr8.begin(), gr8.end(), Show);
+	cout << endl;
+	cout << "m8:\n";
+	for_each(m8.begin(), m8.end(), Show);
+	cout << endl;
+	
+	vector<double> sum(LIM);
+	transform(gr8.begin(), gr8.end(), m8.begin(), sum.begin(), plus<double>());
+	cout << "sum:\n";
+	for_each(sum.begin(), sum.end(), Show);
+	cout << endl;
+	
+	vector<double> prod(LIM);
+	transform(gr8.begin(), gr8.end(), prod.begin(), bind1st(multiplies<double>(), 2.5));
+	cout << "prod:\n";
+	for_each(prod.begin(), prod.end(), Show);
+	cout << endl;
+	
+	return 0;
+}
+
+void Show(double v)
+{
+	std::cout.width(6);
+	std::cout << v << ' ';
+}
+
+
+
+@알고리즘
+
+-컨테이너와 함께 사용할 수 있는 함수들 - sort, copy, find, for_each, random_shuffle, set_union, set_intersection, set_difference, transform 등
+
+-특성: 일반형을 제공하기 위해 템플릿을 사용하며, 컨테이너에 들어있는 데이터에 접근하기 위한 일반화 표현을 제공하기 위해 이터레이터를 사용
+
+*포인터는 이터레이터의 특별한 경우이므로 copy 등의 STL 함수는 일반 배열에도 사용 가능
+
+
+@알고리즘 그룹
+
+1. 변경 불가 시퀀스 연산: 어떤 범위에 들어있는 각 원소에 작용하며, 컨테이너를 변경하지 않음 - find, for_each 등
+
+2. 변경 가능 시퀀스 연산: 어떤 범위에 들어있는 각 원소에 작용하며 컨테이너의 내용을 변경할 수 있음 - transform, random_shuffle 등
+
+3. 정렬 및 그와 관련된 연산(여기까지 algorithm 헤더): sort를 포함한 소팅함수와 집합 연산을 포함한 여러 함수들
+
+4. 일반화한 수치 연산(이것만 numeric 헤더): 어떤 범위의 내용을 더하고, 두 컨테이너의 내적(inner_product)과 부분합(partial_sum)을 계산하고, 인접차(adjacent_difference) 등을 게산. 일반적으로 배열의 특성을 가지므로 vector와 함께 가장 잘 쓰임.
+
+
+@ 알고리즘의 일반적 특성
+
+-제자리 알고리즘(in-place algorithm): 원래 데이터가 있던 장소를 그대로 차지 - sort 등.
+
+-복사 알고리즘(copying algorithm): 연산 결과를 다른 곳으로 보냄. - copy 등.
+
+-두 버전을 모두 가진 알고리즘도 있으며, 이 경우 관행상 복사 버전에 _copy를 붙임 - ex) replace와 replace_copy
+
+-복사 알고리즘은 관행적으로 마지막 복사된 값 다음 위치를 가리키는 이터레이터를 리턴
+
+-일부 함수들은 컨테이너 원소에 함수를 적용한 결과(true 를 리턴)에 따라 조건부로 동작을 수행하는 변형을 가짐. 관행적으로 _if를 붙임 (ex) replace_if, replace_copy_if
+
+
+@STL과 string
+
+-string은 STL의 일부는 아니지만 STL을 염두에 두고 설계되어 begin(), end(), rbegin(), rend()를 가짐.
+
+ex)
+string letters = "wed";
+sort(letters.begin(), letters.end());
+cout << letters << endl;
+while (next_permutation(letters.begin(), letters.end()))
+	cout << letters << endl;
+
+
+@함수와 컨테이너 메서드
+
+-STL 함수와 STL 메서드 중에선 일반적으로 메서드를 사용하는게 나음. 메서드 버전이 특정 컨테이너에 맞게 최적화된 경우가 많으며, 멤버 함수인만큼 템플릿 클래스의 메모리 관리 기능, 크기 조절 기능을 사용할 수 있기 때문.
+ex)
+list.remove()는 원소 삭제와 크기 조절이 동시에 이루어지지만, remove()는 원소만 삭제하고 erase()를 추가로 호출해서 크기 조절을 해야함.
+
+ex)
+const int LIM = 10;
+int ar[LIM] = {4, 5, 4, 2, 2, 3, 4, 8, 1, 4,};
+list<int> la(ar, ar + LIM);
+list<int> lb(la);
+
+la.remove(4);
+//동일 동작
+list<int>::iterator last = remove(lb.begin(), lb.end(), 4);
+lb.erase(last, lb.end());
+
+
+@STL 사용하기
+
+ex)
+//usealgo.cpp
+#pragma warning (disable : 4244)
+#include <iostream>
+#include <string>
+#include <vector>
+#include <set>
+#include <map>
+#include <iterator>
+#incldue <algorithm>
+#include <cctype>
+using namespace std;
+
+char toLower(char ch) { return tolower(ch); }
+string & ToLower(string & st);
+void display(const string & s);
+
+int main()
+{
+	vector<string> words;
+	cout << "Words? (quit to quit):\n";
+	string input;
+	while (cin >> input && input != "quit")
+		words.push_back(input);
+	
+	cout << "inputs: ";
+	for_each(words.begin(), words.end(), display);
+	cout << endl;
+	
+	set<string> wordset;
+	transform(words.begin(), words.end(), insert_iterator<set<string> >(wordset, wordset.begin()), ToLower);
+	cout << "\nAlphabet order: ";
+	for_each(words.begin(), words.end(), display);
+	cout << endl;
+	
+	map<string, int> wordmap;
+	set<string>::iterator si;
+	for (si = wordset.begin(); si != wordset.end(); si++)
+		wordmap[*si] = count(words.begin(), words.end(), *si);
+	
+	cout << "\nwords occurrence: \n";
+	for (si = wordset.begin(); si != wordset.end(); si++)
+		cout << *si << ": " << wordmap[*si] << endl;
+	
+	return 0;
+}
+
+
+string & ToLower(string & st)
+{
+	transform(st.begin(), st.end(), st.begin(), toLower);
+	return st;
+}
+
+void display(const string &s)
+{
+	cout << s << " ";
+}
+
+
+
+@ 기타 라이브러리
+
+-complex 헤더: float, long, long double 을 위한 특수화를 통해 복소수화를 위한 complex 클래스 템플릿 제공.
+
+
+@vector와 valarray
+
+-valarray: valarray 헤더에 있는 템플릿 클래스(STL의 일부가 아님). 수치 배열을 나타내기 위해 설계. 한 배열의 내용을 다른 배열에 더하거나, 배열에 각 원소에 수학 함수를 적용하거나, 배열들에 선형 대수 연산 적용하기 등에 쓰임.
+
+ex)
+vector<double> ved1(10), ved2(10), ved3(10);
+valarray<double> vad1(10), vad2(10), vad3(10);
+
+transform(ved1.begin(), ved1.end(), ved2.begin(), ved3.begin(), plus<double>());
+vad3 = vad1 + vad2;
+vad3 = vad1 * vad2;
+
+transform(ved3.begin(), ved3.end(), ved3.begin(), bind1st(multiplies<double>(), 2.5));
+vad3 = 2.5 * vad3;
+vad3 *= 2.5;
+
+transform(ved1.begin(), ved1.end(), ved3.begin(), log);
+vad3 = log(vad1);
+vad3 = vad1.apply(log); // apply는 호출하는 객체를 변경하지 않음.
+
+vad3 = 10.0 & ((vad1 + vad2) / 2.0 + vad1 * cos(vad2));
+
+-그 외에 size(), 최대최소값을 위한 min(), max() 등.
+
+-vector의 push_back과 같은 자동 크기 조절 기능이 없다. 
+
+-slice 클래스: 배열 인덱스로 사용할 수 있음. 값들로 이루어진 부분집합을 나타냄.
+
+ex)
+varint[slice(1,4,3)] = 10; // varint[1], 4, 7, 10에 10 대입.
+
+
+
+17장. 입력, 출력, 파일
+
+-C++ 프로그램은 입력과 출력을 바이트들의 흐름 - 스트림으로 봄. 입력 스트림에서 바이트를 추출하고, 출력 스트림에 바이트를 끼워넣음.
+
+-입력: 하나의 스트림을 프로그램 입력에 연결하고, 그 스트림을 하나의 파일(또는 입력장치)에 연결.
+
+
+@스트림, 버퍼, iostream 파일
+
+-streambuf 클래스: 버퍼로 사용할 메모리 제공, 버퍼를 채우고, 버퍼에 접근하고, 버퍼를 비우고, 버퍼 메모리를 관리하는 메서드 제공.
+
+-ios_base 클래스: 어떤 스트림이 2진 스트림인지, 텍스트인지, 읽을 수 있게 열려 있는지 등 스트림의 일반적 특성.
+
+-ios 클래스: ios_base 클래스에 기초, streambuf 객체를 지시하는 포인터 멤버를 가짐.
+
+-ostream 클래스: ios에서 파생, 출력 메서드 제공.
+
+-istream 클래스: ios에서 파생, 입력 메서드 제공.
+
+-iostream 클래스: istream ostream 양쪽에 기초, 입출력 메서드를 모두 상속.
+
+-cin 객체: 표준 입력 스트림. 키보드같은 표준 입력 장치에 연결. wcin은 wchar_t 용.
+
+-cout 객체: 표준 출력 스트림. 모니터같은 표준 출력 장치에 연결. wcout은 wchar_t 용.
+
+-cerr 객체: 표준 에러 스트림. 표준 출력 장치에 연결되지만 버퍼를 사용하지 않음. wcerr 존재.
+
+-clog 객체: 표준 에러 스트림. 버퍼 사용. wlog 존재.
+
+
+@ 리디렉션: <, > 이용
+
+
+@ cout
+
+-기본적인 데이터형들에 대해 operator<<를 재정의해 적절한 형태로 출력
+
+-포인터 const signed char *, const unsigned char *, const char *에 대해 operator<<를 재정의해 문자열로 출력. 나머지는 void *로 간주해 주소값 출력.
+
+-재정의는 ostream & operator<<(type)로 되어있기 때문에 연속적인 출력 가능.
+
+-ostream & put(char): 문자 하나 출력
+ex)
+cout.put('W');
+cout.put('I').put('t');
+
+-basic_ostream<char T, traits>& write(const char_type * s, streamsize n): 문자열 전체 출력
+ex)
+
+const char * state1 = "Florida";
+const char * state2 = "Kansas";
+const char * state3 = "Califonia";
+len = strlen(state2);
+for (i = 1; i <= len; i++)
+{
+	cout.write(state2, i);
+	cout << endl;
+}
+cout.write(state2, len + 5); // NULL에서 끝내지 않고 len + 5만큼 출력함.
+
+-write를 수치 데이터에도 사용 가능. char *로 캐스팅.
+ex)
+long val = 560031841;
+cout.write((char *)&val, sizeof(long)); // 메모리에 저장된 비트 표현을 그대로 전달.
+
+
+@ 출력 버퍼 비우기
+
+-개행 문자를 만나면 버퍼를 비움.
+
+-cin 처럼 입력을 받아들일 때 버퍼를 비움.
+
+-flush: 강제로 버퍼를 비움. flush(cout)은 cout << flush와 같다.
+ex) cout << "hello" << flush;
+
+-endl: 버퍼를 비우고 개행 삽입.
+
+
+@ cout 출력 형식 지정
+
+-기본값
+
+*출력 가능한 char 값은 한 문자 필드 폭에 출력.
+*수치 정수형은 알맞는 크기의 필드 폭에 십진수로 출력. 음수면 마이너스 부호도 출력.
+*문자열은 길이에 맞는 크기의 필드 폭에 출력.
+*부동 소수점은 총 자리에 출력. 뒤에 붙는 0은 출력되지 않음. 부동 소수점수는 값의 크기에 따라 고정 소수점 표기 또는 E 표기로 출력(지수가 6 이상이거나 -5 이하). 필드 폭은 그 수에 알맞게. 음수면 마이너스 부호도 출력. (fprintf %g와 같다)
+
+
+-정수 진법 변경: 조정자(manipulator)를 사용해서 진법 제어 가능. ios_base 멤버 함수를 사용하여 필드 폭과 소수점 아래 자리수를 제어 가능.
+
+-hex(cout) 또는 cout << hex 로 수치 출력 형식을 16진수로 변경.
+
+ex)
+int n = 31;
+cout << hex;
+cout << n << endl;
+cout << oct << n << endl;
+dec(cout);
+cout << n << endl;
+
+-필드 폭 조절: 
+
+int width(): 현재 설정된 필드 폭 리턴.
+int width(int i): 필드 폭을 i로 설정하고 이전의 필드 폭 리턴.(기존 속성 보존을 위해 필요). 바로 다음 출력될 하나의 항목에만 적용되고 디펄트로 원상복귀.
+ex)
+int w = cout.width(30);
+cout << "디펄트 필드 폭: " << w << ": \n";// 디펄트 필드 폭에만 적용된다.
+
+C++는 데이터를 잘라내지 않음. 부족하면 데이터에 맞게 넓힘.
+
+ex)
+cout.width(5);
+cout << "N" << ':';
+cout.width(8);
+cout << "N * N" << ":\n";
+
+for (long i = 1; i <= 100; i *= 10)
+{
+	cout.width(5);
+	cout << i << ':';
+	cout.width(8);
+	cout << i * i << ":\n";
+}
+
+
+-채움 문자: 기본적으론 빈칸으로 채우지만, fill()을 이용해서 다른 것으로 바꿀 수 있음.
+
+ex) cout.fill('*');
+cout.width(7);
+cout << "test1" << endl;
+
+
+-부동 소수점 출력 정밀도 설정: 디펄트 모드에선 출력되는 총 자릿수를 의미한다. 고정 소수점 표기 모드와 지수 표기 모드에선 소수점 아래 자리수를 의미한다. 디펄트 정밀도는 6이다.
+
+cout.precision()을 사용해서 소수점 아래 자리수를 결정할 수 있다.
+
+ex)
+cout.precision(2); // 다시 설정할때까지 소수점 아래 2자리까지만 출력한다.
+cout << 20.412;
+
+
+-뒤에 붙는 0과 소수점 출력: ios_base가 제공하는 setf()(플래그 설정) 사용. showpoint는 ios_base에 정의된 클래스 사용 범위 상수.
+
+fmtflags setf(fmtflags);로, fmtflags는 bitmask 형의 typedef 이다. 리턴값은 설정 전의 원래 값으로 저장해뒀다 복원할 때 쓰인다.
+
+ex)
+cout.setf(ios_base::showpoint);
+
+그 외에도,
+
+ios_base::boolalpha: bool 을 true, false 로 입출력.
+ios_base::showbase: 진법 표시 접두어(0, 0x) 사용.
+ios_base::showpoint: 뒤에 붙는 소수점 표시.
+ios_base::uppercase: 16진 출력, E 표기를 대문자로.
+ios_base::showpos: 양수 앞에 + 부호 사용.
+
+
+fmtflags setf(fmtflags, fmtflags); 도 존재. 첫 파라미터는 원하는 설정의 fmtflags값, 두번째는 해당 비트들을 먼저 초기화하기 위한 값. 다음과 같이 조합해서 사용한다.
+
+두번째 파라미터 - 첫번째 파라미터
+ios_base::basefield  - ios_base::dec/oct/hex: 10진법, 8진법, 16진법 사용.
+ios_base::floatfield - ios_base::fixed/scientific: 고정 소수점, 과학적 E 표기(둘다 정밀도는 소수점 아래 자리수, 뒤에 붙는 0 출력)
+ios_base::adjustfield - ios_base::left/right/internal: 왼쪽 정렬, 오른쪽 정렬, 부호나 진법 접두어는 왼쪽, 값은 오른쪽 정렬.
+
+ex)
+ios_base::fmtflags old = cout.setf(ios_base::left, ios_base::adjustfield);
+cout.setf(old, ios_base::adjustfield);
+
+
+-setf()의 반대로 해당 비트 패턴을 해제하는 unsetf() 존재.
+
+void unsetf(fmtflags mask);
+ 
+ex)
+cout.unsetf(ios_base::floatfield); // 디펄트 모드로 되돌린다 = cout.setf(0, ios_base::floatfield);
+
+
+-표기의 편의성을 위해 다음과 같은 표준 조정자가 존재.
+
+boolalpha: setf(ios_base::boolalpha)
+noboolalpha: unsetf(ios_base::boolalpha)
+showbase/noshowbase: showbase
+showpoint/noshowpoint: showpoint
+showpos/noshowpos: showpos
+uppercase/nouppercase: uppercase
+internal/left/right: setf(ios_base::internal/left/right, ios_base::adjustfield)
+dec/hex/oct: setf(ios_base::dec/hex/oct, ios_base::basefield)
+fixed/scientific: setf(ios_base::fixed/scientific, ios_base::floatfield)
+
+ex) cout << left << fixed; 
+
+@iomanip 헤더
+
+setprecision() - 정밀도, setfill() - 채움문자, setw() - 필드폭 제공.
+
+ex)
+cout << showpoint << fixed << right;
+for (int n = 10; n <= 100; n += 10)
+{
+	double root = sqrt(double(n));
+	cout << setw(6) << setfill('.') << n << setfill(' ')
+		<< setw(12) << setprecision(3) << root
+		<< setw(14) << setprecision(4) << sqrt(root)
+		<< endl;
+}
+
+
+
+@ cin
+
+-기본 데이터형의 참조형들에 대해 operator>>를 오버로딩해 직접 해당 값을 바꿀 수 있도록 함.
+
+ex)istream & operator>>(int &);
+
+-signed char *, char *, unsigned char *에 대해선 단어를 읽고 널 문자를 붙임.
+
+->>는 화이트스페이스가 아닌 최초의 문자에서 시작해서 원하는 데이터형과 일치하지 않는 첫번째 문자가 나올 때까지 읽음. 기대값과 다른 문자가 발견되면 0을 리턴. if, while 등에선 istream을 false 로 평가.
+
+ex)
+int input, sum = 0;
+while (cin >> input) sum += input;
+
+
+@ 스트림 상태(stream state)
+
+iostate 형(bitmask): eofbit, badbit, failbit의 ios_base 원소로 구성. 셋 다 0 일때만 아무런 문제가 없음.
+
+상태와 관련 메서드들은 다음과 같다.
+
+eofbit: 파일 끝에 도달하면 1.
+badbit: 스트림이 손상되면 1. 예를 들어 파일 읽기 에러 발생.
+failbit: 기대하는 문자를 읽지 못하거나 쓰지 못하면 1.
+goodbit: 모두 0.
+good(): 스트림을 사용 가능하면 true (모든 비트 해제)
+eof(): eofbit가 설정되면 true
+bad(): badbit
+fail(): failbit
+rdstate(): 스트림 상태 리턴
+exceptions(): 예외를 발생시킨 플래그를 식별하는 비트마스크 리턴
+exceptions(iostate ex): clear()를 통해 예외를 발생시킬 상태 설정. ex가 eofbit면 clear()는 eofbit가 설정될 때 예외 발생.
+clear(iostate s): 스트림 상태를 s로 설정. 디펄트는 0(goodbit). (rdstate() & exceptions()) != 0이면 basic_ios::failure 예외 발생.
+setstate(iostate s): clear(rdstate() | s) 호출. 스트림 상태 비트를 s 비트로 설정. 나머지는 변경되지 않음.
+
+
+-상태 설정
+ex)
+clear(); // 모든 비트 해제
+clear(eofbit); // eofbit 상태로 만듦. 즉 나머지는 해제 
+setstate(eofbit); // 나머지는 영향을 주지 않고 eofbit만 설정.
+
+-예외 처리
+exceptions(): 스트림 상태가 바뀌면 clear() 메서드는 현재 스트림 상태를 exceptions() 리턴값과 비교해 해당되면 basic_ios::failure 예외 발생.
+
+ex)
+cin.exceptions(ios_base::failbit);
+int sum = 0, input;
+try {
+	while (cin >> input)
+		sum += input;
+} catch (ios_base::failure & bf)
+{
+	cout << bf.what() << endl;
+	cout << "failbit set!\n";
+}
+
+
+-스트림 상태 효과: cin이 도중에 실패하면 스트림 상태 비트가 설정되고, 비트가 해제되기 전까진 추가 입력이나 출력에 대해 스트림이 닫힌다. 오류 체크와 상태 비트 리셋은 다음과 같이 처리하면 된다.
+ex)
+while (cin >> input)
+	sum += input;
+cout << "sum= " << sum << endl;
+if (cin.fail() && !cin.eof())
+{
+	cin.clear();
+	while (!isspace(cin.get())); // 나머지 줄 전체를 날리려면 while (cin.get() != '\n'); 사용
+}
+else
+{
+	cout << "cannot continue\n";
+	exit(1);
+}
+cout << "another?";
+cin >> input;
+
+
+@ 그 밖의 istream 클래스 메서드들
+
+-get(char &), get(void): 화이트스페이스를 건너뛰지 않는 단일 문자 입력
+-get(char *, int, char)와 getline(char *, int, char): 행 전체 입력. 화이트스페이스를 건너뛰지 않고, 데이터형 변환도 하지 않으며, 문자 입력만 받으므로 unformatted input function이라 함.
+
+
+@ 단일 문자 입력
+
+ex)
+int ct = 0;
+char ch;
+cin.get(ch); // ch = cin.get(); 도 유효하다.
+// cin >> ch는 빈칸을 건너뛰고, 개행을 무시하기 때문에 루프가 끝나지 않는다.
+while (ch != '\n')
+{
+	cout << ch;
+	ct++;
+	cin.get(ch);
+}
+cout << ct << endl;
+
+ex)
+char ch;
+while (cin.get(ch)) // 끝에서 결과값 false
+{
+}
+
+ex)
+while ((ch = cin.get()) != EOF) // 끝에서 결과값 EOF
+{
+}
+
+
+-화이트스페이스를 처리하지 않는다면 >> 사용
+ex) 메뉴 처리
+cin >> ch;
+while (ch != 'q')
+{
+	switch (ch)
+	{
+		...
+	}
+	cin >> ch;
+}
+
+-그렇지 않는다면 get을 사용.
+
+
+@ 문자열 입력: getline(), get(), ignore()
+
+istream & get(char *, int, char); // 저장할 메모리 주소, 최대 문자수 + 1, delimiter. 남겨둠
+istream & get(char *, int); // delimiter = \n
+istream & getline(char *, int, char); // delimiter를 읽고 버림.
+istream & getline(char *, int);
+
+ex)
+char line[50];
+cin.get(line, 50);
+
+istream & ignore(int = 1, int = EOF); // 읽을 최대 허용 문자수, delimiter
+ex)
+cin.ignore(255, '\n'); // 개행을 만날때까지 최대 255 문자를 읽고 버림
+
+-입력 실패시 스트림 상태에 영향. get은 빈줄 입력시 failbit 설정, getline은 설정하지 않음.
+
+ex)
+char temp[80];
+while (cin.getline(temp, 80) && temp[0] != 0) // 빈줄 종료
+
+-getline: 어떤 문자도 읽지 못하면 failbit(개행을 만나면 읽은 문자수로 계산). 최대 허용 수를 읽으면 failbit 설정 후 나머지를 남김.
+-get: 어떤 문자도 읽지 못하면 failbit.
+
+
+@그 외의 istream 메서드
+
+-read(): 읽어서 저장하지만 널을 붙이지 않음(문자열x). 주로 ostream의 write()와 결합해 파일 입출력에 사용.
+ex)
+char gross[144];
+char score[20];
+cin.read(gross, 144).read(score, 20);
+
+-peek(): 입력 스트림으로부터 추출하지 않고 다음 문자를 리턴.(미리보기)
+ex)
+char great_input[80];
+char ch;
+int i =0;
+while ((ch = cin.peek()) != '.' && ch != '\n') // 첫번째 개행이나 마침표까지만 읽는다
+	cin.get(great_input[i++]);
+great_input[i] = '\0';
+
+-gcount(): 형식이 설정되지 않은 마지막 추출 메서드(get, getline, ignore, read)가 읽은 문자수 리턴.
+ex)
+cin.get(myarray, 80);
+cin.gcount();
+
+-putback(): 어떤 문자를 입력 스트림에 다시 넣음. 들어간 문자는 다음 입력 명령문이 보는 첫 문자가 됨.
+즉 peek() = get() + putback()
+
+ex)
+while (cin.get(ch))
+{
+	if (ch != '#')
+		cout << ch;
+	else
+	{
+		cin.putback(ch); // #를 되돌림
+		break;
+	}
+}
+
+//다음과 같다.
+while (cin.peek() != '#')
+{
+	cin.get(ch);
+	cout << ch;
+}
+
+
+ex) peek을 이용해 행 전체를 읽었는지 확인
+char name[10];
+cin.get(name, 10);
+if (cin.peek() != '\n')
+	cout << "Truncated! - " << name << endl;
+while (cin.get() != '\n');
+
+
+@ 파일 입출력
+
+@ 기본
+
+-fstream 헤더 포함
+-
+1. ifstream/ofstream 생성
+2. 파일에 연결.
+3. cin/cout과 마찬가지로 사용.
+4. close()
+
+ex) fileio.cpp
+#include <iostream>
+#include <fstream>
+#include <string>
+
+int main()
+{
+	using namespace std;
+	string filename;
+	cout << " filename? ";
+	cin >> filename;
+	
+	ofstream fout(filename.c_str());
+	fout << "Password\n";
+	cout << "Password? ";
+	float secret;
+	cin >> secret;
+	fout << "yours is " << secret << endl;
+	fout.close();
+	
+	ifstream fin;
+	fin.open(filename.c_str());
+	cout << filename << " contents are as follows\n";
+	char ch;
+	while (fin.get(ch))
+		cout << ch;
+	cout << "end\n";
+	fin.close();
+	
+	return 0;
+}
+
+
+@ 스트림 검사와 is_open()
+
+-파일을 여는게 실패했는지 확인. ex) 입력을 위해 존재하지 않는 파일을 열려고 하면 failbit
+
+-is_open()으로 검사한다.
+ex)
+fin.open(argv[file]);
+if (!fin.is_open())
+{
+	...
+}
+
+@ 여러 파일을 순차적으로 처리.
+ex)
+ifstream fin;
+fin.open("fat.dat");
+...
+fin.close();
+fin.clear(); //필요하다면 사용
+fin.open("rat.dat");
+...
+fin.close();
+
+
+@커맨드라인 처리
+
+ex)
+//count.cpp
+#include <iostream>
+#include <fstream>
+#include <cstdlib>
+
+int main(int argc, char *argv[])
+{
+	using namespace std;
+	if (argc == 1)
+	{
+		cerr << "usage: " << argv[0] << " filename[s]\n";
+		exit(EXIT_FAILURE);
+	}
+	
+	ifstream fin;
+	long count;
+	long total = 0;
+	char ch;
+	
+	for (int file = 1; file < argc; file++)
+	{
+		fin.open(argv[file]);
+		if (!fin.is_open())
+		{
+			cerr << argv[file] << " open failed\n";
+			fin.clear();
+			continue;
+		}
+		count = 0;
+		while (fin.get(ch))
+			count++;
+		cout << argv[file] << " file text num is " << count << endl;
+		total += count;
+		fin.clear();
+		fin.close();
+	}
+	
+	cout << "total text count is " << total << endl;
+	return 0;
+}
+
+
+@파일 모드
+
+ex)
+ifstream fin("banjo", mode1);
+ofstream fout();
+fout.open("harp", mode2);
+
+-ios_base에 openmode 형 정의. fmtflags, iostate와 마찬가지로 bitmask형. 다음과 같다.
+
+ios_base::in - 파일을 읽기 위해 연다.
+ios_base::out - 쓰기 위해 연다.
+ios_base::ate - 파일을 열 때 끝을 찾는다. 어디든 쓸 수 있다.
+ios_base::app - 파일 끝에 덧붙인다. 끝에만 덧붙일 수 있다.
+ios_base::trunc - 이미 있으면 파일 내용을 비운다.
+ios_base::binary - 이진 파일.
+
+-ifstream은 ios_base::in을, ofstream은 ios_base::out | ios_base::trunc를 디펄트로 사용. fstream은 디펄트 모드가 없으므로 직접 지정해야 함.
+
+-ifstream fin(filename, c++mode)는 fopen(filename, cmode)와 같다.
+
+-다음과 같은 조합만 가능하다. 
+
+C++ 모드 - C 모드
+
+ios_base::in - "r" - 읽기
+ios_base::out - "w" - ios_base::out | ios_base::trunc
+ios_base::out | ios_base::trunc - "w" - 쓰기. 이미 존재하면 비운다.
+ios_base::out | ios_base::app - "a" - 쓰기. 뒤에 덧붙인다.
+ios_base::in | ios_base::out - "r+" - 읽기/쓰기 겸용. 파일 안의 어디에나 쓸 수 있다.
+ios_base::in | ios_base::out | ios_base::trunc - "w+" - 읽기/겸용. 이미 존재하면 비운다.
+c++mode | ios_base::binary - "cmodeb" - 2진 모드로 연다. ex) ios_base::in | ios_base::binary
+c++mode | ios_base::ate - "cmode" - 지시한 모드로 열고 파일 끝으로 포인터를 이동한다. ex) ios_base::in | ios_base::ate 는 fseek(file, 0, SEEK_END)와 같다.
+
+ex)
+// append.cpp
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <cstdlib>
+
+const char * file = "guests.txt";
+int main()
+{
+	using namespace std;
+	char ch;
+	ifstream fin;
+	
+	fin.open(file);
+	if (fin.is_open())
+	{
+		cout << file << " contents:\n";
+		while (fin.get(ch))
+			cout << ch;
+		fin.close();
+	}
+	
+	ofstream fout(file, ios_base::out | ios_base::app);
+	if (!fout.is_open())
+	{
+		cerr << "open for write" << file << " failed\n";
+		exit(EXIT_FAILURE);
+	}
+	
+	cout << " enter new guests(end to empty line): \n";
+	string name;
+	while (getline(cin, name) && name.size() > 0)
+		fout << name << endl;
+	fout.close();
+	
+	fin.clear();
+	fin.open(file);
+	if (fin.is_open())
+	{
+		cout << file << " new contents:\n";
+		while (fin.get(ch))
+			cout << ch;
+		fin.close();
+	}
+	cout << "terminate\n";
+	return 0;
+}
+
+
+
+@ 이진 파일
+
+-바이너리 형식으로 직접 쓴다. 2진 모드로 열고, write(), read() 멤버를 사용한다.
+ex)
+Planet pl;
+ofstream fout("planets.dat", ios_base::out | ios_base::app | ios_base::binary);
+fout.write((char *)&pl, sizeof pl);
+
+ifstream fin("planets.dat", ios_base::in | ios_base::binary);
+fin.read((char *)&pl, sizeof pl);
+
+ex)
+//binary.cpp
+#include <iostream>
+#include <fstream>
+#include <iomanip>
+#include <cstdlib>
+
+inline void eatline() { while(std::cin.get() != '\n') continue; }
+struct planet
+{
+	char name[20]; // string은 실제 데이터를 포함하지 않고 문자열을 가리키는 포인터만을 포함하므로 이 용도로 쓸 수 없다.
+	double population;
+	double g;
+};
+
+const char * file = "planets.dat";
+
+int main()
+{
+	using namespace std;
+	planet pl;
+	cout << fixed << right;
+	
+	ifstream fin;
+	fin.open(file, ios_base::in | ios_base::binary);
+	if (fin.is_open())
+	{
+		cout << file << "contents:\n";
+		while (fin.read((char *) &pl, sizeof pl))
+		{
+			cout << setw(20) << pl.name << ": "
+			<< setprecision(0) << setw(12) << pl.population
+			<< setprecision(2) << setw(6) << pl.g << endl;
+		}
+		fin.close();
+	}
+	
+	ofstream fout(file, ios_base::out | ios_base::app | ios_base::binary)
+	if (!fout.is_open())
+	{
+		cerr << "failed to open " << file << endl;
+		exit(EXIT_FAILURE);
+	}
+	
+	cout << "enter planet name(empty line to exit):\n";
+	cin.get(pl.name, 20);
+	while (pl.name[0] != 0)
+	{
+		eatline();
+		cout << "population? ";
+		cin >> pl.population;
+		cout << "gravity? ";
+		cin >> pl.g;
+		eatline();
+		fout.write((char *)&pl, sizeof pl);
+		cout << "enter planet name(empty line to exit):\n";
+		cin.get(pl.name, 20);
+	}
+	fout.close();
+	
+	fin.clear();
+	fin.open(file, ios_base::in | ios_base::binary);
+	if (fin.is_open())
+	{
+		cout << file << "contents:\n";
+		while (fin.read((char *) &pl, sizeof pl))
+		{
+			cout << setw(20) << pl.name << ": "
+			<< setprecision(0) << setw(12) << pl.population
+			<< setprecision(2) << setw(6) << pl.g << endl;
+		}
+		fin.close();
+	}
+	cout << "terminate\n";
+	return 0;
+}
+
+
+@ 임의 접근
+-DB 처리시 자주 쓰임.
+-특정 위치로 직접 점프하여 입출력을 하는 것.
+-같은 크기의 레코드로 이루어진 집합일 때 가장 간편하게 적용.
+-seekg()를 사용한다.
+
+basic_istream<charT,traits>& seekg(off_type, ios_base::seekdir);
+basic_istream<charT,traits>& seekg(pos_type);
+
+char 형의 경우
+
+istream & seekg(streamoff, ios_base::seekdir); 
+istream &seekg(streampos);
+
+-streamoff는 파일이 특정 위치에서 몇 바이트 떨어져 있는지의 오프셋. 세 위치 중 하나를 기준으로 한다.
+-seek_dir은 io_base에 정의된 상수형. ios_base::beg/cur/end로 시작, 현재, 끝을 나타낸다.
+
+ex)
+fin.seekg(30, ios_base::beg); // 시작에서 30바이트
+fin.seekg(-1, ios_base::cur); // 현재 위치에서 뒤로 1바이트
+fin.seekg(0, ios::end); //파일 끝
+
+-streampos 값은 시작 위치에서 측정한 그 파일에서의 절대 위치이다.
+
+ex)
+fin.seekg(112); // 포인터를 바이트 112에 위치
+
+-파일 포인터의 현재 위치를 확인하려면 입력 스트림에 대해 tellg(), 출력 스트림에 대해 tellp()를 이용해 streampos값을 리턴받는다.
+
+ex)
+//random.cpp
+#include <iostream>
+#include <fstream>
+#include <iomanip>
+#include <cstdlib>
+const int LIM = 20;
+inline void eatline() { while(std::cin.get() != '\n') continue; }
+struct planet
+{
+	char name[20]; // string은 실제 데이터를 포함하지 않고 문자열을 가리키는 포인터만을 포함하므로 이 용도로 쓸 수 없다.
+	double population;
+	double g;
+};
+
+const char * file = "planets.dat";
+
+int main()
+{
+	using namespace std;
+	planet pl;
+	cout << fixed;
+	
+	fstream finout;
+	finout.open(file, ios_base::in | ios_base::out | ios_base::binary);
+	int ct = 0;
+	if (finout.is_open())
+	{
+		finout.seekg(0); // 시작 위치로
+		cout << file << "contents:\n";
+		while (finout.read((char *) &pl, sizeof pl))
+		{
+			cout << ct++ << ":" << setw(LIM) << pl.name << ": "
+			<< setprecision(0) << setw(12) << pl.population
+			<< setprecision(2) << setw(6) << pl.g << endl;
+		}
+		if (finout.eof())
+			finout.clear(); // eof플래그 해제
+		else
+		{
+			cerr << file << "error reading\n";
+			exit(EXIT_FAILURE);
+		}
+	}
+	else
+	{
+		cerr << file << " open failed\n";
+		exit(EXIT_FAILURE);
+	}
+	
+	cout << "record to modify? ";
+	long rec;
+	cin >> rec;
+	eatline();
+	if (rec < 0 || rec >>= ct)
+	{
+		cerr << "wrong record";
+		exit(EXIT_FAILURE);
+	}
+	streampos place = rec * sizeof pl;
+	finout.seekg(place);
+	if (finout.fail())
+	{
+		cerr << "failed to seek\n";
+		exit(EXIT_FAILURE);
+	}
+	
+	finout.read((char *) &pl, sizeof pl))
+	cout << file << "current record:\n";
+	cout << setw(LIM) << pl.name << ": "
+	<< setprecision(0) << setw(12) << pl.population
+	<< setprecision(2) << setw(6) << pl.g << endl;
+	if (finout.eof())
+		finout.clear(); // eof플래그 해제
+	
+	cout << "enter planet name:\n";
+	cin.get(pl.name, 20);
+	eatline();
+	cout << "population? ";
+	cin >> pl.population;
+	cout << "gravity? ";
+	cin >> pl.g;
+	eatline();
+	finout.seekp(place);
+	finout.write((char *)&pl, sizeof pl);
+	if (finout.fail())
+	{
+		cerr << "failed to write\n";
+		exit(EXIT_FAILURE);
+	}
+	ct = 0;
+	finout.seekg(0); // 시작 위치로
+	cout << file << "contents:\n";
+	while (finout.read((char *) &pl, sizeof pl))
+	{
+		cout << ct++ << ":" << setw(LIM) << pl.name << ": "
+		<< setprecision(0) << setw(12) << pl.population
+		<< setprecision(2) << setw(6) << pl.g << endl;
+	}
+	if (finout.eof())
+		finout.clear(); // eof플래그 해제
+	else
+	{
+		cerr << file << "error reading\n";
+		exit(EXIT_FAILURE);
+	}
+	finout.close();
+	cout << "terminate\n";
+	return 0;
+}
+
+
+@ 임시 파일로 작업
+
+cstdio의 tmpnam을 이용한다.
+
+char* tmpnam(char* pszName);
+L_tmpnam: 문자 수
+TMP_MAX: 중복 없이 만들 수 있는 최대 개수
+
+ex)
+char pszName[L_tmpnam] = {0};
+for (int i = 0; i < 10; i++)
+{
+	tmpnam(pszName);
+	cout << pszName << endl;
+}
+
+
+
+@ 인코어 형식의 지정
+
+-sstream: 프로그램과 string 사이의 입출력 제공.
+-string 객체에 형식이 지정된 정보를 기록하는 과정을 인코어 형식의 지정이라 함.
+-sstream 헤더
+-출력: ostream 클래스에서 파생된 ostringstream 클래스 정의(확장 문자셋에 대해 wostream에 기초한 wostringstream도 존재)
+-str() 멤버 함수를 이용해 버퍼 내용으로 초기화한 string 리턴. 이후 객체 동결(freeze). 더 정보를 너흥ㄹ 수 없음.
+ex)
+ostringstream outstr;
+double price = 281.00;
+char *ps = " for a copy of the ISO/EIC C++ standard!";
+outstr.precison(2);
+outstr << fixed;
+outstr << "Pay only $" << price << ps << endl;
+
+string msg = outstr.str();
+
+-입력: istream 메서드 계열을 사용, string 객체로부터 초기화된 istringstream 객체에서 데이터를 읽음.
+
+string lit = "i am king of the world";
+istringstream instr(lit);
+string word;
+while (instr >> word)
+	cout << word << endl;

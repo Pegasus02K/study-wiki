@@ -1,0 +1,3718 @@
+Redis 4.x Cookbook
+
+<Chapter 1 Getting Started with Redis>
+
+-Redis 는 유명한 메모리 기반 경량 키-값 데이터베이스다.
+
+-레디스의 주 컨트리뷰터인 Matt Stancliff(@mattsta)에 따르면 레디스는 서버의 데이터 구조다. 
+
+-레디스의 작가인 Salvatore Sanfilippo(@Antirez)는 REmote DIctionary Server 의 약자로 REDIS 를 이름지엇다. 레디스는 다양한 데이터 구조를 메모리에 구현하고 데이터 조작을 위한 다양한 API 를 제공하기 때문이다.
+
+-더 중요한 것은 레디스가 고성능(high-performance) 커맨드를 지원하며 고가용성(high availability), 고확장성(high scalability) 구조로 데이터 퍼시스턴스를 위한 롱 러닝 데이터 저장 서비스를 제공한다.
+
+-고동시성(high-concurrency), 저지연(low-latency) 시스템을 개발하기 위해 레디스는 더욱 널리 쓰이고 있다. 2017년부터 레디스는 탑10 DB 엔진(https://db-engines.com/en/ranking/key-value+store)으로 꼽히고 있다.
+
+@ 레디스를 다운받고 설치하기
+
+-레디스는 GitHub 에서 커뮤니티가 크게 활성화돼 있다. 릴리즈 사이클도 굉장히 빠르며 최신은 4.x 버전이다.
+
+-레디스는 C 언어로 개발된 오픈 소프트웨어다.
+
+-레디스 설치는 다음 경로에서 할 수 있다. Linux,Unix,macOS 환경에서 설치하려면 gcc 컴파일러와 C 시본 라이브러리인 libc 가 필요하다.
+https://redis.io/download
+
+-설치 과정
+	1) sudo apt-get install build-essential
+	2) mkdir /redis
+	cd /redis
+	3) wget http://download.redis.io/release/redis-4.0.1.target.gz
+	4) tar zxvf redis-4.0.1.tar.gz
+		cd redis-4.0.1
+	5) 레디스 설정 파일 디렉토리를 만들고 기본 설정 파일을 옮긴다
+		mkdir /redis/conf
+	cp redis.conf /redis/conf
+	6) 의존성을 빌드한다
+		cd deps
+		make hiredis lua jemalloc linenoise
+		cd ..
+		-이 과정이 항상 필요하진 않다.
+	7) 컴파일한다
+		make
+		-성공하면 다음 메시지를 볼 수 있다.
+		It's a good idea to run 'make test' ;)
+	8) 레디스를 설치한다.
+		make PREFIX=/redis install
+	9) /redis 디렉토리로 들어가서 레디스 바이너리 파일들이 만들어져 있는지 확인한다.
+		ls /redis/bin
+		redis-benchmark redis-check-aof redis-check-rdb  redis-cli redis-sentinel redis-server
+	-여기까지 하면 설치가 끝난 것이다.
+
+-우분투의 apt-get 으로 설치할 수도 있다.
+	sudo apt-get update
+	sudo apt-get install redis-server
+	which redis-server
+
+-버저닝은 다음과 같다: major.minor.patch 레벨. 짝수 마이너는 stable 릴리즈, 홀수 마이너는 unstable 이다.
+
+-레디스를 직접 빌드하면 최적화와 디버깅 옵션을 추가할 수 있으며 설치할 위치를 직접 지정할 수 있다는 장점이 있다.
+
+-설치 후 몇개의 실행 파일이 bin 디렉토리에 생긴다.
+	redis-server: 레디스 서버
+	redis-sentinel: 레디스 센티넬. redis-server 로의 소프트 링크다
+	redis-cli: 레디스 콘솔 툴
+	redis-check-rdb: 레디스 RDB 검사 툴
+	redis-check-aof: 레디스 Append Only Files(AOF) 검사 툴
+	redis-benchmark: 레디스 벤치마킹 툴
+
+-윈도우를 위한 레디스 릴리즈는 Microsoft Open Technologies group 인 다음에서 확인할 수 있다. 여기서 .msi 실행 파일을 다운받아 설치한다.
+	https://github.com/MicrosoftArchive/redis/releases
+
+@ 레디스를 시작하고 종료하기
+
+1) 레디스 서버를 기본 설정으로 실행하려면 다음과 같이 한다.
+	bin/redis-server
+
+2) 레디스 서버를 설정파일과 함께 실행하려면 다음과 같이 한다.
+	bin/redis-server conf/redis.conf
+
+3) 레디스를 OS 의 리포지터리로부터 설치했다면 init.d 스크립트로 실행할 수 있다.
+	/etc/init.d/redis-server start
+
+4) redis-server 를 데몬으로 실행하려면 컨피그 파일에 daemonize 파라미터를 yes 로 지정한다.
+
+5) 레디스가 포어그라운드에 있을 땐 Ctrl+C, 백그라운드에 있을 땐 kill PID 로 종료할 수 있다.
+
+6) 더 안정적으로 종료하려면 redis-cli 의 shutdown 명령을 실행한다.
+	bin/redis-cli shutdown
+
+7) 레디스는 init.d 스크립트로도 종료할 수 있다. 
+	/etc/init.d/redis-server stop
+
+-레디스의 인스턴스는 redis-server 프로세스를 가리킨다. 설정에서 포트, 데이터 저장 위치, 로그 경로 등만 다르게 해주면 여러 인스턴스가 같은 호스트에서 실행될 수 있다.
+
+-레디스 서버가 종료될 땐 데이터 보존을 위해 안정적으로 종료할 필요가 있다. 따라서 데이터의 정합성을 위해서 shutdown 커맨드로 종료하는 것이 좋다. shutdown 은 프로세스를 종료하는 것 말고도 해주는게 많다.
+	1) 먼저 클라이언트를 중지하고 퍼시스턴스 옵션이 켜져있으면 퍼시스턴스를 수행한다.
+	2) 다음으로 .pid 파일과 socket 파일을 삭제하고 프로세스를 종료한다.
+	이런 식으로 레디스는 데이터 손실을 방지한다. (kill 의 경우엔 그럴 여유가 없다)
+
+-kill 은 SIGTERM(15)를 보내는데 이건 사실 redis-server 에겐 shutdown 을 하는거랑 같다.
+
+-설정 파라미터는 redis-server 가 시작될 때도 추가할 수 있으며 여러 개의 인스턴스를 하나의 호스트에 디플로이할 때 유용하다. 예를 들어 하나의 컨피그 파일에 공통 설정을 두고 고유 설정값들을 서버를 시작할 때 커맨드라인으로 전달하는 방식이다. 이렇게 되면 인스턴스를 ps 로 구분할 수도 있다.
+
+-추가적으로 systemd, supervisord, Monit 같은 프로세스 관리 툴로 레디스 인스턴스를 관리할 수도 있다.
+
+@ redis-cli 로 레디스에 접속하기
+
+-bin 디렉토리의 redis-cli 는 가장 널리 쓰이는 툴이다. 
+
+-레디스 접속은 다음과 같이 한다.
+	bin/redis-cli
+
+-레디스 인스턴스를 종료하려면 shutdown 을 실행한다.
+
+-not connected 상태에서 redis-cli 를 종료하고 다시 실행하면 커넥션 거부 오류가 발생한다.
+
+
+@ 서버 정보 가져오기
+
+-레디스 인스턴스에 대한 종합적인 정보는 redis-cli 의 INFO 명령으로 가져올 수 있다. 특정 섹션 정보를 가져오려면 옵션으로 <section> 파라미터를 추가한다.
+
+-redis-cli INFO 를 커맨드라인에서 바로 실행할 수도 있다. 퍼포먼스 모니터링 스크립트 등과 파이프로 연결해서 유용하게 사용할 수 있다.
+
+-INFO 커맨드는 레디스의 현재 메트릭(metric)을 보여주며, 각 메트릭의 형식은 다음과 같다.
+	metric-name: metric-value
+
+-INFO 가 리턴하는 섹션 정보는 다음과 같다.
+	-Server: 레디스 서버의 기본 정보
+	-Clients: 클라이언트 연결의 상태와 메트릭
+	-Memory: 전반적인 메모리 사용량 메트릭
+	-Persistence: 데이터 퍼시스턴스 관련 상태와 메트릭
+	-Stats: 기본 통계
+	-Replication: 마스터-슬레이브 레플리케이션 상태와 메트릭
+	-CPU: cpu 사용량
+	-Cluster: 레디스 클러스터의 상태
+	-Keyspace: 데이터베이스 관련 상태
+
+-INFO 커맨드를 정기적으로 실행해 분석하는 레디스 모니터링 어플리케이션을 만들 수 있다.
+
+@ 레디스 이벤트 모델 이해하기
+
+-레디스는 고성능 DB 로 싱글 스레드 논블로킹 멀티플렉싱 I/O 모델로 요청을 빠르게 처리한다.
+
+-레디스는 ae 라는 단순하지만 강력한 비동기 이벤트 라이브러리를 이용해 os 의 폴링 장치(epoll, kqueue, select) 등을 래핑한다.
+
+-리눅스에서 epoll_create 로 커널에게 epoll 을 쓸 것임을 알리고, epoll_ctl 로 커널에 파일 디스크립터(FD)와 어떤 이벤트를 기다리는지 알린다. 그리고 epoll_wait 로 fd 에 epoll_ctl 로 설정한 이벤트가 발생하길 기다린다. fd 가 업데이트되면 커널은 이를 알려준다. 사용자는 특정 이벤트들에 대한 핸들러만 등록해주면 된다.
+
+-ae 라이브러리도 기본적으론 위와 같이 동작한다. echo-server 예시에서 aeCreateEventLoop 를 불러 이벤트 루프를 만들었다. TCP 서버를 anetTcpServer 로 만들어 네트워크를 바인딩하고 듣도록 했다. 다음으로 anetNonBlock 으로 이 소켓 FD 에 대해 논블록 I/O 액션을 설정했다. 다음으로 이벤트 핸들러로 이벤트 루프 aeCreateEventLoop 로 만든 것에 대해 acceptProc 을 소켓 FD 에 지정했다. tcp 연결이 수립되면 서버는 acceptProc 을 트리거한다. acceptProc 에선 anetTcpAccept 로 연결 요청을 받고 readProc 이 읽을 수 있는 이벤트를 등록한다. readProc 이 불리면 서버로 보낸 데이터를 잃고 쓸 수 있는 이벤트를 소켓 FD 에 등록한다. 이벤트 루프는 이 이벤트를 받아 writeProc 으로 보내고 소켓 클라이언트로 돌려보낸다.
+
+-레디스는 echo-server 와 비슷한 방식으로 동작한다. server.c 의 메인 함수에는 aeCreateEventLoop,anetTcpServer,anetNonBlock 이 initServer 에서 서버를 시작하기 위해 불린다.
+
+-acceptance handler 는 initServer 메서드에서 설정된다.
+
+-서버가 시작되면 aeMain 이 불린다. 이 안에선 aeProcessEvents 가 연속적으로 이벤트를 처리하기 위해 불린다.
+
+-폴링 프로세스 도중 스레드나 서브 프로세스는 관여하지 않는다. 따라서 이 모델의 주요 장점은 I/O 모델의 컨텍스트 스위치가 경량이라는 점이다. 단점은 레이턴시로, 폴링 모델에서 레디스는 하나의 커맨드 처리가 끝날 때까지 다른 커맨드를 처리하지 않는다.
+
+-다른 폴링 방법인 poll, select 등은 다루지 않는다.
+
+@ 레디스 프로토콜 이해하기
+
+-레디스는 단순한 논블로킹, IO 멀티플렉싱 TCP 서버로 클라이언트로부터의 요청을 받아 처리한다.
+
+-프로토콜은 서버와 클라이언트의 네트워크 커뮤니케이션에서의 언어를 뜻한다. 레디스는 REdis Serialization Protocol(RESP)을 사용한다.
+
+-툴 netcat(nc)를 사용한다.
+1) PING 을 날린다.
+	echo -e "*1\r\n\$4\r\nPING\r\n" | nc 127.0.0.1 6379
+	+PONG
+
+2) SET 과 INCR 을 요청한다.
+	echo -e "*3\r\n$3\r\nset\r\n\$5\r\nmykey\r\n$1\r\n1\r\n" | nc 127.0.0.1 6379
+	+OK
+	echo -e "*2\r\n\$4\r\nINCR\r\n\$5\r\nmykey\r\n" | nc 127.0.0.1 6379
+	:2
+-존재하지 않는 명령에 대해선 다음과 같은 오류를 받는다.
+	echo -e "*2\r\n\$3\r\ngot\r\n\$3\r\nfoo\r\n" | nc 127.0.0.1 6379
+	-ERR unknown command 'got'
+-여러 개의 명령을 뭉쳐서 레디스 서버로 한번에 보낼 수도 있다.
+	...
+	+OK
+	$3
+	bar
+
+
+
+ex) *1\r\n\$4\r\nPING\r\n
+	*로 시작하는 커맨드는 배열 타입임을 나타낸다.
+	1은 배열의 크기다
+	\r\n(CRLF)는 RESP 에서 각 파트의 끝을 나타낸다
+	$4 전의 백슬래시는 $에 대한 이스케이프 문자다. $4는 이어지는 데이터가 벌크 스트링 타입으로 4글자라는 것을 나타낸다.
+	PING 은 문자열이다
+	+PONG 은 PING 커맨드가 리턴한 문자열로 +는 단순 스트링 타입임을 나타낸다.
+
+-INCR 커맨드가 리턴한 :2에서 숫자 앞의 :는 데이터가 정수임을 나타낸다.
+
+-서버는 존재하지 않는 커맨드에 대해서는 오류 타입 메시지를 리턴할 수도 있으며 이건 -로 시작한다. 
+
+-성능을 고려해서 여러 개의 커맨드를 서버에 RESP 를 이용해 하나의 콜로 보낼 수도 있다.
+
+-종합해서 클라이언트는 레디스 서버로 명령을 RESP 배열 형태의 벌크 스트링으로 보낸다. 서버는 다섯가지 RESP 유형으로 응답한다.
+https://redis.io/topics/protocol
+
+
+
+
+<Chapter 2 Data Types>
+
+@ String
+
+-Redis 의 모든 키는 문자열이어야 한다.
+
+-키에 스트링 값을 연관지으려면 SET 을 사용한다.
+ex) SET "Extreme Plzza" "300 Broadway, New York, NY"
+
+-스트링 값을 가져오려면 GET 을 쓴다. 해당 키가 없으면 (nil)이 뜬다.
+ex) GET "Extreme Plzza"
+
+-STRLEN 은 해당 키와 연관된 스트링 값의 길이를 리턴한다. 없으면 0이다.
+ex) STRLEN "Extreme Plzza"
+
+-값에 데이터를 덧붙이려면 APPEND 를 쓴다.
+ex) APPEND "Extreme Plzza" " 10011"
+=> GET "Extreme Plzza": "300 Broadway, New York, NY 10011"
+
+-값의 일부를 덮어쓰려면 SETRANGE 를 쓴다.
+ex) SETRANGE "Extreme Plzza" 14 "Washington, DC 20009"
+=> GET "Extreme Plzza": "300 Broadway, Washington, DC 20009"
+
+-SET 문법: SET <key> <value>. 성공하면 OK.
+
+-APPEND 는 이미 존재하는 스트링 값에 덧붙이고 새 스트링 길이를 리턴. 없으면 새로 빈 값을 만들고 덧붙임.
+
+-SETRANGE 는 기술한 offset 부터 시작해서 끝까지 덮어쓰고 새 문자열 길이 리턴. 오프셋은 0부터 시작.
+
+-EXIST 는 이미 키가 있는지 확인. 이걸 이용해 이미 키가 있는 값을 덮어쓰지 않도록 할 수 있음.
+
+-통합해서 SETNX(SET if not exists) 사용 가능. 키가 없을 때만 저장해서 1을 리턴하고 있으면 아무것도 하지 않고 0을 리턴.
+ex) SETNX "Lobster Palace" "437 Main St, Chicago, IL"
+
+-SET 의 NX 옵션이 이것과 같은 역할을 하며, XX 는 반대로 키가 있을 때만 SET 을 함.
+
+-MSET, MGET 으로 여러 개의 키에 대한 값을 원자적으로 한번에 저장하거나 가져올 수 있다. 네트워크 오버헤드가 줄어든다.
+MSET key value [key value...]
+MGET key [key...]
+ex)
+MSET "Sakura Sushi" "123 Eills St, Chicago, IL" "Green Curry Tahi" "456 American Way, Seattle, WA"
+MGET "Sakura Sushi" "Green Curry Thai" "nonexistence"
+
+-Redis 는 문자열을 세가지 방식으로 인코딩한다. 
+	-int: 64비트 부호있는 정수값
+	-embstr: 44바이트 이하의 문자열. 성능과 메모리 절약 측면에서 효율이 좋다.
+	-raw: 44바이트보다 큰 문자열
+
+-OBJECT 명령으로 실제 저장된 값 타입을 볼 수 있다. 그 외에도 refcount 나 idletime 을 확인할 수 있다.
+ex)
+SET myKey 12345
+OBJECT ENCODING myKey
+
+
+@ List
+
+-스택이나 큐처럼 사용할 수 있으며 내부 구조는 doubly linked list 다.
+
+-리스트의 왼쪽 끝에 값을 넣으려면 LPUSH 를 사용.
+ex) LPUSH favorite_restaurants "PF Chang's" "Olive Garden"
+=> 들어간 값 리턴 2
+
+-리스트의 값을 가져오려면 LRANGE 사용
+ex) LRANGE favorite_restaurants 0 -1
+1) "Olive Garden"
+2) "PF Chang's"
+
+-리스트의 오른쪽 끝에 값을 넣으려면 RPUSH 를 사용
+ex) RPUSH favorite_restaurants "Outback Steakhouse" "Red Lobster"
+=> LRANGE favorite_restaurants 0 -1
+1) "Olive Garden"
+2) "PF Chang's"
+3) "Outback Steakhouse"
+4) "Red Lobster"
+
+-어떤 값의 다음에 새로운 값을 넣으려면 LINSERT 를 사용한다.
+ex) LINSERT favorite_restaurants AFTER "PF Chang's" "Indian Tandoor"
+=> 5
+=> LRANGE favorite_restaurants 0 -1
+1) "Olive Garden"
+2) "PF Chang's"
+3) "Indian Tandoor"
+4) "Outback Steakhouse"
+5) "Red Lobster"
+
+-특정 인덱스의 값을 가져오려면 LINDEX 를 사용한다.
+ex) LINDEX favorite_restaurants 3
+"Outback Steakhouse"
+
+-리스트에 원소를 저장하는 방법은 다음 세가지다. 셋 다 원소 추가 후의 리스트 길이를 리턴한다.
+	-LPUSH: 왼쪽 끝에 데이터 저장(prepend)
+	-RPUSH: 오른쪽 끝에 데이터 저장(append)
+	-LINSERT: 피봇 원소의 앞이나 뒤에 새로운 원소 저장
+
+-기존에 키가 꼭 있을 필요는 없고 없는 키는 새로 빈 리스트를 만들어 저장한다. 마찬가지로 빈 리스트에 대한 키를 굳이 지울 필요는 없다.
+
+-리스트가 존재할 때만 원소를 추가하고 싶으면 LPUSHX, RPUSHX 를 쓰면 된다.
+
+-리스트에서 원소를 삭제하려면 왼쪽 끝부터는 LPOP, 오른쪽 끝부터면 RPOP 을 사용한다. 지운 원소를 리턴하며 키가 없다면 (nil)이다.
+ex)
+LPOP favorite_restaurants
+"Olive Garden"
+RPOP favorite_restaurants
+"Red Lobster"
+LPOP nonexistence
+(nil)
+
+-리스트에서 특정 인덱스의 원소 하나를 가져오려면 LINDEX, 범위를 가져오려면 LRANGE 를 쓴다.
+
+-레디스에서 리스트의 인덱스는 원소가 N 개인 리스트에서 다음과 같다.
+	-왼쪽부터 오른쪽: 0~N-1
+	-오른쪽부터 왼쪽: -1~-N
+	-따라서 0~-1 은 전체 리스트를 뜻한다. 이 점은 파이선과도 비슷하다.
+
+-LTRIM 은 리스트에서 start 에서 end 범위의 원소를 제외한 나머지를 삭제한다.
+ex)
+LRANGE favorite_restaurants 0 -1
+1) "PF Chang's"
+2) "Indian Tandoor"
+3) "Outback Steakhouse"
+LTRIM favorite_restaurants 1 -1
+OK
+LRANGE favorite_restaurants 0 -1
+1) "Indian Tandoor"
+2) "Outback Steakhouse"
+
+-LSET 은 특정 인덱스의 값을 바꾼다.
+ex) LSET favorite_restaurants 1 "Longhorn Steakhouse"
+OK
+LRANGE favorite_restaurants 0 -1
+1) "Indian Tandoor"
+2) "Longhorn Steakhouse"
+
+-LPOP,RPOP 의 블로킹 버전으로 BLPOP, BRPOP 이 있다.만약 리스트가 비었으면 클라이언트는 블락된다. 따라서 부를 때 타임아웃을 같이 줘야하며 0이면 무한히 기다린다.
+
+-이 기능은 job dispatcher 에서 유용하다. 여러 개의 워커(레디스 클라이언트)가 잡 디스패처에서 새 잡을 할당하길 기다릴 때 워커들이 레디스의 잡 리스트에 BLPOP 이나 BRPOP 을 사용하면 된다. 그럼 새 잡이 생겨서 디스패처가 리스트에 밀어넣으면 하나의 워커가 그걸 가져갈 수 있다.
+
+-레디스는 리스트 객체들을 저장할 때 quicklist 인코딩을 사용한다. 이 때 메모리 사용량을 조정하는 두가지 설정값이 있다.
+	list-max-ziplist-size: 리스트 노드의 최대 크기. 그냥 기본값으로 두는게 좋다.
+	list-compress-depth: 압축 정책. 헤드랑 테일만 쓸거면 이걸로 더 압축할 수 있다.
+
+@ Hash
+
+-필드와 값의 매핑. 맵이나 딕셔너리와 같다. 사실 레디스 그 자체도 해시라고 할 수도 있다.
+
+-레디스의 해시 타입은 키와 값 모두 스트링이어야 한다.
+
+-해시 저장은 HMSET 으로 한다.
+ex) HMSET "Kyoto Ramen" "address" "801 Mission St, San Jose, CA" "phone" "555-123-6543" "rating" "5.0"
+
+-해시를 가져올 땐 HMGET 을 사용한다.
+ex) HMGET "Kyoto Ramen" "address" "phone" "rating"
+1)"801 Mission St, San Jose, CA"
+2)"555-123-6543"
+3)"5.0"
+
+-해시에서 하나의 필드를 가져올 땐 HGET 을 사용한다.
+ex) HGET "Kyoto Ramen" "rating"
+=> "5.0"
+
+-해시에 필드가 있나 확인할 땐 HEXISTS 를 사용한다.
+ex) HEXISTS "Kyoto Ramen" "phone"
+=> 1
+HEXISTS "Kyoto Ramen" "hours"
+=> 0
+
+-해시의 모든 필드와 값을 가져올 땐 HGETALL 을 사용한다. 큰 해시에 대해선 이거 안쓰는게 좋다.
+ex) HGETALL "Kyoto Ramen"
+=>
+1)"address"
+2)"801 Mission St, San Jose, CA"
+3)"phone"
+4)"555-123-6543"
+5)"rating"
+6)"5.0"
+
+-필드 하나에 값을 설정할 땐 HSET 을 쓴다. 새로운 필드를 추가하거나 필드의 값을 바꿀 때 쓴다.
+ex) HSET "Kyoto Ramen" "rating" "4.9"
+=> 0
+HSET "Kyoto Ramen" "status" "open"
+=> 1
+HMGET "Kyoto Ramen" "rating" "status"
+1)"4.9"
+2)"open"
+
+-필드를 지울 땐 HDEL 을 사용한다.
+ex) HDEL "Kyoto Ramen" "address" "phone"
+=>2
+HGETALL "Kyoto Ramen"
+1)"rating"
+2)"4.9"
+
+-리스트랑 마찬가지로 초기화나 정리는 필요없다.
+
+-HSET 과 HMSET 은 이미 존재하는 필드를 기본적으로 덮어쓰지만 HSETNX 를 쓰면 그 필드가 있을 때는 놔두고 없을 때만 새로 추가한다.
+ex) HSETNX "Kyoto Ramen" "phone" "555-555-0001" => 0
+
+-HGET 과 HMGET 은 없는 필드에 대해선 (nil)을 리턴한다.
+ex) HMGET "Kyoto Ramen" "rating" "hours"
+1)"4.9"
+2)(nil)
+
+ex) HGET "Little Sheep Mongolian" "address"
+(nil)
+
+-해시에 넣을 수 있는 최대 필드 개수는 2^32-1개다. 필드 수가 너무 많을 때 HGETALL 을 쓰면 레디스 서버가 블락될 수 있으니 이런땐 HSCAN 을 써야 한다.
+
+-HSCAN 은 레디스의 네 가지 스캔 커맨드(SCAN, HSCAN, SSCAN, ZSCAN) 중 하나로, 반복자를 증가시키며 원소를 탐색하기 때문에 서버를 블락하지 않는다.
+
+-커서에 기반한 이터레이터이므로 부를 때마다 커서를 기술해줘야 하며 시작은 0이다. 커맨드가 끝나면 원소 리스트와 함께 새 커서를 리턴해서 다음에 사용할 수 있게 해준다.
+
+-다음 방식으로 부를 수 있다.
+	-HSCAN key cursor [MATCH pattern] [COUNT number]
+	-MATCH 는 glob-style 패턴으로 필드와 매칭할 때 쓴다.
+	-COUNT 는 매 반복마다 원소가 몇개나 리턴될지에 대한 힌트로 보장되진 않는다. 기본값은 10이다.
+
+
+ex) garden 을 포함하는 모든 필드를 가져오기
+HSCAN restaurant_ratings 0 MATCH *garden*
+=> 여기서 309가 리턴된 커서다
+1) "309"
+2) 1) "panda garden"
+	2) "3.9"
+	3) "chang's garden"
+	4) "4.5"
+	5) "rice garden"
+	6) "4.8"
+
+ex) 리턴받은 커서로 다시 스캔
+HSCAN restaurant_ratings 309 MATCH *garden*
+1) "0"
+2) 1) "szechuwan garden"
+	2) "4.9"
+	...
+-0이 리턴되면 스캔이 끝난 것이다.
+
+-레디스는 해시를 저장할 때 두가지 인코딩을 사용한다.
+	-ziplist: 해시 길이가 list-max-ziplist-entries(기본값은 512)보다 작고 리스트의 모든 원소가 list-max-ziplist-size(기본값 64)보다 작을 때. 작은 해시를 저장할 때 쓴다.
+	-hashtable: ziplist 를 못쓰는 경우 기본.
+
+@ Set
+
+-유일하고 순서가 없는 오브젝트의 집합. 회원 정보 중복 조회, 수학 연산(합집합, 교집합, 차집합)에 쓴다. 스트링 셋으로 만든다.
+
+-셋에 원소를 저장하는건 SADD 로 한다.
+ex) SADD "Original Buffalo Wings" "affordable" "spicy" "busy" "great taste"
+=>(integer) 4
+
+-셋에 원소가 있는지 확인하려면 SISMEMBER 를 쓴다.
+ex) SISMEMBER "Original Buffalo Wings" "busy"
+
+-셋에서 원소를 삭제하려면 SREM 을 쓴다.
+ex) SREM "Original Buffalo Wings" "busy" "spicy"
+
+-셋의 멤버의 개수는 SCARD 로 조회한다.
+ex) SCARD "Original Buffalo Wings"
+=> 2
+
+-셋의 최대 원소 개수는 2^23-1이다.
+
+-SMEMBERS 는 셋의 모든 멤버를 가져오지만 HGETALL 과 마찬가지로 안쓰는게 좋고 SSCAN 을 쓰는게 낫다. 사용법은 HSCAN 과 비슷하다.
+
+-셋 사이의 합집합(union: SUNION, SUNIONSTORE), 교집합(intersection: SINTER, SINTERSTORE), 차집합(difference, SDIFF, SDIFFSTORE) 커맨드를 지원한다. STORE 버전은 실제로 결과를 목적 키로 저장하고 STORE 없는 버전은 결과만 리턴한다.
+ex)
+SMEMBERS "Original Buffalo Wings"
+1) "affordable"
+2) "great taste"
+SADD "Big Bear Wings" "affordable" "spacious" "great music"
+=> 3
+SINTER "Original Buffalo Wings" "Big Bear Wings"
+=> "affordable"
+SINTERSTORE "common_tags" "Original Buffalo Wings" "Big Bear Wings"
+=> 1
+SMEMBERS "common_tags"
+=> 1) affordable
+
+-레디스는 셋을 저장할 때 두가지 인코딩을 사용한다.
+	-intset: 모든 원소가 정수고 원소의 개수가 set-max-intset-entries(기본값은 512)보다 작을 때. 공간을 절약한다.
+	-hashtable: intset 을 못쓰는 경우에 대한 기본 설정.
+
+@ Sorted set
+
+-원소가 정렬을 위한 가중치(weight)를 가지고 있고 그 순서로 정렬된다.
+
+-소티드 셋에 저장할 땐 ZADD 를 사용한다.
+ex) ZADD ranking:restaurants 100 "Olive Garden" 23 "PF Chang's" 34 "Outback Steakhouse" 45 "Red Lobster" 88 "Longhorn Steakhouse"
+=>
+1) "Olive Garden"
+2) "100"
+3) "Longhorn Steakhouse"
+4) "88"
+5) "Red Lobster"
+6) "45"
+7) "Outback Steakhouse"
+8) "34"
+9) "PF Chang's"
+10) "23"
+
+-가중치를 증가시킬 땐 ZINCRBY 를 사용한다.
+ex) ZINCRBY ranking:restaurants 1 "Red Lobster"
+=> "46"
+
+-특정 값의 순위와 가중치를 확인하려면 ZREVRANK 와 ZSCORE 를 사용한다.
+ex) ZREVRANK ranking:restaurants "Olive Garden"
+=> 0
+ZSCORE ranking:restaurants "Olive Garden"
+=> "100"
+
+-만약 다른 데이터 소스가 있어서 둘을 합치고 싶다면 ZUNIONSTORE 를 사용한다.
+ex) ZADD ranking2:restaurants 50 "Olive Garden" 33 "PF Chang's" ...
+
+ZUNIONSTORE totalranking 2 ranking:restaurant_ratings ranking2
+=> 6
+
+ZREVRANGE totalranking 0 -1 WITHSCORES
+
+-ZADD 에 NX 를 붙이면 새로운 원소만 저장할 수 있고 이미 있는 원소는 못고친다. XX 는 이미 있는 원소만 고칠 수 있다.
+ex) ZADD ranking:restaurants NX 50 "Olive Garden"
+
+-ZADD 로 같은 점수(가중치)의 원소 여러개를 넣을 수도 있다. 이 경우 사전순으로 정렬된다.
+
+-ZUNIONSTORE 는 두 정렬된 셋의 합집합을 구해 키와 연관짓는다. 이때 서로 다른 가중치를 줄 수 있다.
+	ZUNIONSTORE destination numkeys key [key ...] [WEIGHTS weight [weight ...]] [AGGREGATE SUM|MIN|MAX]
+
+-ZREVRANGE 의 시작과 끝 인덱스는 레디스의 정책을 따라 0이 시작, 1이 다음, -1이 끝, -2가 마지막 둘..이다.
+ex) 최고 랭킹 셋 가져오기: ZREVRANGE totalranking 0 2 WITHSCORES
+
+-ZINTERSTORE, ZUNIONSTORE 를 사용할 땐 성능에 주의해야 한다.
+
+-소티드 셋에 사용하는 인코딩은 두가지다.
+	-ziplist: 원소 수가 zset-max-ziplist-entries(기본값 128)보다 작고 모든 원소의 크기가 zset-max-ziplist-value(기본값 64바이트)보다 작을 때. 공간 절약용.
+	-skiplist: 나머지
+
+@ HyperLogLog(HLL)
+
+-구분되는 값을 저장할 땐 셋을 사용하는데, 데이터의 내용을 가져올 필요없이 단순히 숫자만 세는게 필요하다면 hll 을 사용하면 좋다.
+
+-저장할 땐 PFADD 를 쓴다.
+ex) PFADD "Counting:Olive Garden" "0000123"
+PFADD "Counting:Olive Garden" "0023992"
+
+-개수를 가져올땐 PFCOUNT 를 쓴다.
+ex) PFCOUNT "Counting:Olive Garden"
+=> 2
+
+-결과를 병합할 땐 PFMERGE 를 쓴다.
+ex) 요일별 결과 7개를 만들고 그걸 주 결과로 머지
+PFADD "Counting:Olive Garden:20170903" "0023992" "0023991"
+PFADD "Counting:Olive Garden:20170904" "0023992" "0023991"
+PFADD "Counting:Olive Garden:20170905" "0024492" "0023211"
+PFADD "Counting:Olive Garden:20170906" "0023999" "0063991"
+PFADD "Counting:Olive Garden:20170907" "0023292" "0023991"
+PFADD "Counting:Olive Garden:20170908" "0043282" "0023984"
+PFADD "Counting:Olive Garden:20170909" "0023992" "0023991"
+
+PFMERGE "Counting:Olive Garden:20170903week" 위의 7개
+=>OK
+PFCOUNT "Counting:Olive Garden:20170903week"
+=> 14
+
+-hll 은 distinct count 를 고정 시간(constant time, 2^64 키마다 O(1)), 고정 크기(키마다 12kb 보다 작음)의 작은 메모리로 계산할 수 있지만 값의 정확도가 오차범위 1% 이내라는 단점이 있다.
+
+-hll 은 스트링으로 저장된다. 내부 저장 방식은 두가지다.
+	-Sparse: 길이가 hll-sparse-max-bytes(기본 3000)보다 작은 객체. 공간이 절약되지만 CPU 사용량은 많아질 수 있다
+	-Dense: 나머지.
+
+@ Geo
+
+-공간 기반 서비스를 위한 좌표계 저장.
+
+-저장할 땐 GEOADD 를 사용한다.
+ex) GEOADD restaurants:CA -121.896321 37.916750 "Olive Garden" -119.152438 34.264557 "Red Lobster"
+
+-가져올 땐 GEOPOS 를 사용한다.
+ex) GEOPOS restaurants:CA "Red Lobster"
+1) 1) "-119.152438"
+	2) "34.264557"
+
+-특정 범위 내의 위치들을 가져오고 싶다면 GEORADIUS 를 사용한다.
+ex) 다음 좌표에서 5km 이내의 레스토랑 가져오기
+GEORADIUS restaurants:CA -121.923170 37.878506 5 km
+1) "Olive Garden"
+
+-둘 사이의 거리를 알고 싶으면 GEODIST 를 사용한다.
+ex) GEODIST restaurants:CA "P.F. Chang's" "Outback Steakhouse" km
+"90.7557"
+
+-GEORADIUSBYMEMBER 는 Geo 셋의 특정 멤버를 기준으로 거리를 계산할 수 있다.
+ex) GEORADIUSBYMEMBER restaurants:CA "Outback Steakhouse" 100 km
+=>
+1) "Red Lobster"
+2) "Outback Steakhouse"
+3) "P.F. Chang's"
+
+-Geo set 은 sorted set(zset)으로 저장되므로 sorted set 에 대한 모든 명령을 Geo 타입에도 적용할 수 있다.(ex: 삭제를 ZREM, 가져오는걸 ZRANGE 등)
+
+-GEOHASH 는 52-bit 정수 표현(1m 이내의 정확도)에 기반하며, 스트링이 필요하면 GEOHASH 명령으로 11글자 스트링을 가져올 수 있다.
+
+-GEORADIUS 는 N 이 반경의 원소 개수일때 O(N+log(M))의 성능이다.
+
+
+@ Managing keys
+
+-레디스 서버의 키의 개수를 알고 싶다면 DBSIZE 명령을 사용한다.
+ex) DBSIZE
+=> (integer) 50000
+
+-레디스 서버의 키들을 알고 싶다면 KEYS 와 SCAN 을 사용할 수 있다.
+ex) KEYS *
+=>
+1) "detailed_registration:8001"
+2) "company:3859"
+3) "user_agent:4820"
+4) "detailed_registration:9330"
+...
+50000) "company:2947"
+(9.30s)
+
+ex) scan 0
+1) "20480"
+2) 1)"detailed_registration:8001"
+	2)"company:3859"
+	3)"company:3141"
+	...
+scan 20480
+1) "26624"
+2) 1) ...
+
+-레디스에서 키를 삭제하려면 DEL 이나 UNLINK 를 사용한다.
+ex) DEL "detailed_registration:1665" "simple_registration:6"
+=> 3
+ex) UNLINK "company:1664"
+=> 1
+
+-키가 있는지 확인하려면 EXISTS 를 사용한다.
+ex) EXISTS "simple_registration:7681"
+=> 1
+EXISTS "simple_registration:99999"
+=> 0
+
+-키의 데이터 타입을 확인하려면 TYPE 을 사용한다.
+ex) TYPE "company:3859"
+=> hash
+
+-키의 이름을 바꾸려면 RENAME 을 사용한다.
+ex) RENAME "customer:6591" "customer:6591:renamed"
+=> OK
+
+-키 관리는 단순하지만 몇몇 API 는 성능에 큰 영향을 미칠 수 있다. 레디스에 저장된 키가 많다면 KEYS 를 부르면 서버가 오랫동안 블록될 수 있다. 레디스 이벤트 모델에서, 하나의 커맨드가 레디스에서 실행되는 동안 다른 모든 명령은 대기하게 된다. 따라서 KEYS 보단 SCAN 을 사용하는게 더 좋은 방법이다.
+
+-마찬가지로 DEL 명령도 주의해야 한다. 만약 데이터 타입이 스트링이 아니고 연관된 원소가 많다면 서버에 지연이 생길 수 있다. 이게 걱정된다면 UNLINK 가 더 좋은 방법이다. UNLINK 는 메인 이벤트 루프 스레드가 아닌 다른 스레드에서 삭제를 실행하기 때문에 이벤트 처리를 블락하지 않는다.
+
+-RENAME 도 주의해야 하는데 해당 키가 이미 존재한다면 그 키를 먼저 삭제하기 때문에 DEL 과 같은 문제가 생긴다. 따라서 UNLINK 를 활용하는게 좋다.
+
+-DUMP, RESTORE 명령으로 데이터를 직렬화, 역직렬화 할 수 있다. 레디스를 부분적으로 백업할 땐 이걸 쓰면 좋다.
+
+
+<Chapter 3 Data Features>
+
+-단순히 데이터 타입 말고도 데이터 처리를 위한 여러가지 추가 기능을 제공한다.
+
+@ Bitmap
+
+-bit array, bit vector 이기도 하며 비트의 배열이다. 실제로는 스트링으로 처리되며, 스트링은 바이너리 블랍(binary blob)이기 때문에 비트맵으로 간주될 수 있다.
+
+-boolean 정보를 대용량으로 저장할 때 쓰이므로 플래그 등을 저장할 수 있다.
+
+-USEBIT 로 비트맵의 특정 오프셋의 비트값을 설정(set)할 수 있다.
+ex) SETBIT "users_tried_reservation" 100 1
+=> 0
+
+-GETBIT 으로 특정 오프셋의 비트 값을 가져올 수 있다.
+ex) GETBIT "users_tried_online_orders" 400
+=> 0
+
+-비트맵에서 1로 설정된 비트의 숫자를 가져오려면 BITCOUNT 를 사용한다.
+ex) BITCOUNT "users_tried_reservation"
+=> 1
+
+-비트맵끼리 비트 단위 연산(bitwise operation)을 하려면 BITOP 을 사용하며 AND,OR,XOR,NOT 네 가지를 지원한다. 결과값은 대상 키에 저장된다.
+ex) BITOP AND "users_tried_both_reservation_and_online_orders" "users_tried_reservation" "users_tried_online_orders"
+=> 13
+BITCOUNT "users_tried_both_reservation_and_online_orders"
+=> 0
+
+
+@ 키에 만료 설정하기
+
+-키를 DEL 이나 UNLINK 로 지우지 않고 타임아웃을 설정해 레디스가 자동으로 지우게 할 수 있다.
+
+-EXPIRE 명령으로 타임아웃을 설정할 수 있다. 단위는 초다.
+ex)
+LPUSH "closest_restaurant_ids" 109 200 233 543 222
+=> (Integer) 5
+EXPIRE "closest_restaurant_ids" 300
+=> (Integer) 1
+
+-TTL 로 해당 키의 남은 유효시간을 알 수 있다.
+ex) TTL "closest_restaurant_ids"
+=> 269
+
+-실제로 시간이 지나고 EXISTS 를 해보면 0이 리턴된다.
+ex) EXISTS "closest_restaurant_ids"
+=> 0
+
+-키에 타임아웃을 지정하면 만료 시간은 유닉스 타임스탬프로 절대시간이 저장된다. 따라서 레디스 서버가 다운돼도 만료시간엔 영향을 미치지 않는다.
+
+-키가 만료되고나서 클라이언트가 그 키에 접근하려 하면 레디스는 그 키를 메모리에서 바로 삭제한다. 이 방식을 expiring passively 방식이라고 한다. 또한 그 키에 접근하지 않아도 레디스는 능동적(actively)으로 만료된 키를 확률(probabilistic) 알고리즘을 통해 주기적으로 삭제한다.
+
+-키에 설정된 타임아웃은 다음 방식으로 무효화될 수 있다.
+	-PERSIST 명령으로 persistent key 로 만든다.
+	-키의 값을 바꾸거나 삭제한다.(SET, GETSET, STORE)
+		-단, 리스트,셋,해시의 원소를 바꾸는건 키와 연관된 오브젝트 자체를 바꾸는게 아니기 때문에 타임아웃에 영향을 미치지 않는다.
+	-타임아웃이 없는 다른 키로 키 이름을 바꿨을 때.
+
+-TTL 은 키가 있고 만료기한이 없으면 -1을, 키가 없으면 -2를 리턴한다.
+
+-EXPIREAT 은 EXPIRE 와 비슷하지만 만료 시간을 유닉스 절대시간으로 리턴한다.
+
+-PXIRE, PXIREAT 은 타임아웃을 밀리초로 리턴한다.
+
+-레디스에서 만료된 키를 접근하지 않는 이상 실제로 언제 삭제될지는 예측할 수 없기 때문에, 만료된 키가 너무 많은 상태라면 SCAN 으로 수동적 만료 방식을 유발하는 것도 좋다.
+
+@ 정렬하기
+
+-Sorted set 는 원소가 score 에 따라 정렬돼있지만, 리스트나 셋의 원소에는 순서가 없다. 만약 리스트나 셋의 원소가 정렬된 복사본이 필요하다면 SORT 명령을 사용하면 된다.
+
+-원소가 숫자라면 SORT 명령으로 원소를 오름차순으로 정렬할 수 있다.
+ex) SORT "user:123"favorite_restaurants_ids"
+
+-원소가 숫자가 아니고 사전순으로 정렬하려면 ALPHA 를 붙인다.
+ex) SORT "user:123"favorite_restaurants" ALPHA
+
+-내림차순으로 정렬하려면 DESC 를 붙인다.
+
+-SORT 는 기본적으로 모든 원소를 정렬하지만 LIMIT 으로 시작 offset 과 정렬할 count 를 지정할 수 있다.
+ex) SORT "user:123"favorite_restaurants" ALPHA LIMIT 0 3
+1) "Burger King"
+2) "Dunkin Donuts"
+3) "KFC"
+
+-값 대신 다른 기준으로 정렬하는 것도 가능하다.
+ex)
+SET "restaurant_rating_200" 4.3
+SET "restaurant_rating_365" 4.0
+SET "restaurant_rating_104" 4.8
+SET "restaurant_rating_455" 4.7
+SET "restaurant_rating_333" 4.6
+SORT "user:123:favorite_restaurants_ids" BY restaurant_rating_* DESC
+=>
+1) "104"
+2) "455"
+3) "333"
+4) "200"
+5) "365"
+
+-SORT 의 결과를 가지고 GET 옵션을 사용할 수도 있다.
+ex)
+SET "restaurant_name_200" "Ruby Tuesday"
+SET "restaurant_name_365" "TGI Friday"
+SET "restaurant_name_104" "Applebee's"
+SET "restaurant_name_455" "Red Lobster"
+SET "restaurant_name_333" "Boiling Crab"
+SORT "user:123:favorite_restaurants_ids" BY restaurant_rating_* DESC GET restaurant_name_*
+1) "Applebee's"
+2) "Red Lobster"
+3) "Boiling Crab"
+4) "Ruby Tuesday"
+5) "TGI Friday"
+
+-GET 옵션은 여러번 사용할 수 있으며 GET #는 원소 자신을 의미한다.
+
+-STORE 옵션도 가능하다. 정렬된 결과물을 리스트로 특정 키에 연관짓는다.
+ex) "user:123:favorite_restaurants_ids" BY restaurant_rating_* DESC GET restaurant_name_* STORE ...
+
+-레디스의 정렬의 시간복잡도는 O(N+M*log(M))이다. N 은 리스트나 셋의 원소 수, M 은 리턴할 원소수다.
+
+@ 파이프라인 사용하기
+
+-레디스 클라이언트와 서버는 RESP 프로토콜로 소통한다. 이 과정은 다음과 같다.
+	1) 클라이언트가 명령을 서버로 보낸다.
+	2) 서버가 명령을 받고 실행 큐에 넣는다. 레디스는 싱글 스레드 실행 모델이다.
+	3) 명령이 실행된다.
+	4) 서버는 실행 결과를 클라이언트에 리턴한다.
+
+-전체 시간은 왕복 시간(round-trip time, RTT)이라 한다. 2),3)은 레디스 서버와 연관돼있고 1),4)는 클라이언트와 서버 사이의 네트워크 지연에 연관돼있다. 여러 개의 명령을 실행하면 서버에서의 시간보다 네트워크 전송 시간이 더 오래거릴 수 있다.
+
+-이 점을 레디스 파이프라인으로 해겨랄 수 있다. 클라이언트가 개별 명령의 실행 결과를 기다리지 않고 여러 개의 명령을 모아서 한번에 보낸 다음 서버가 모든 명령을 처리하면 받는 것이다.
+
+ex)
+set mykey myvalue
+sadd myset value1 value2
+get mykey
+scard myset
+
+-이건 필요하면 나중에 다른 자료를 더 살펴보자.
+https://redis.io/topics/pipelining
+
+@ 레디스의 트랜잭션
+
+-먼저 WATCH 커맨드를 키에 걸어서 그 키가 EXEC 이전에 바뀌었는지 검사하도록 한다. 만약 바뀌었다면 전체 트랜잭션을 포기한다.
+
+-다음으로 MULTI 커맨드로 트랜잭션을 시작한다. 트랜잭션을 포기할 땐 DISCARD 를 실행한다.
+ex)
+SET("counts:seckilling",5)
+
+WATCH("count:seckilling");
+count = GET("counts:seckilling");
+MULTI()
+if count > 0 then
+	DECR("counts:seckilling",1);
+	EXEC();
+	if ret != null then
+		print "Succeed"
+	else
+		printf "Failed"
+else
+	DISCARD();
+print "Finished"
+
+-RDB 트랜잭션과의 가장 큰 차이는 롤백이 없다는 것이다.
+
+-레디스 트랜잭션 중엔 두가지 오류가 발생할 수 있다.
+	1) 문법 오류. 오류는 커맨드를 큐잉하다 발견되기 때문에 그 시점에서 모든 트랜잭션이 실패한다.
+	2) 모든 커맨드의 큐잉이 성공해도 중간에 실패할 수가 있는데, 그렇다고 충단되는게 아니라 나머지 명령들은 그대로 실행된다.
+
+@ PubSub(Publish-Subscribe) 사용
+
+-기본적인 메시징 패턴.
+
+-예제 시나리오: 섭스크라이버 콘솔 두개 SUBer-1, SUBer-2 와 퍼블리셔 콘솔 PUBer 을 준비한다.
+
+-SUBer-1 에서 Chinese 를 구독한다.
+ex) SUBSCRIBE restaurants:Chinese
+=>
+1) "subscribe"
+2) "restaurants:Chinese"
+3) 1
+-SUBer-2 에서 Chinese 와 Thai 를 구독한다.
+ex) SUBSCRIBE restaurants:Chinese restaurants:Thai
+=>
+1) "subscribe"
+2) "restaurants:Chinese"
+3) 1
+1) "subscribe"
+2) "restaurants:Thai"
+3) 2
+
+-PUBer 에서 Chinese 에 발행한다.
+ex) PUBLISH restaurants:Chinese "Beijing roast duck discount tomorrow"
+=>2
+-두 섭스크라이버는 이 메시지를 받는다.
+1) "message"
+2) "restaurants:Chinese"
+3) "Beijing roast duck discount tomorrow"
+
+-Thai 에 발행한다.
+ex) PUBLISH restaurants:Thai "3$ for Tom um soup in this weekend"
+=>1
+
+-SUBer-2 만 받는다.
+ex)
+1) "message"
+2) "restaurants:Thai"
+3) "3$ for Tom um soup in this weekend"
+
+-SUBSCRIBE 는 특정 채널에 대해 사용 가능한 메시지가 있는지 확인한다. 하나의 클라이언트는 이 명령으로 한번에 여러개의 채널을 구독할 수 있으며, 패턴에 맞는 채널을 구독하는 PSUBSCRIBE 명령이 있다.
+
+-구독을 끝내려면 UNSUBSCRIBE 를 사용한다.
+
+-PUBLISH 는 특정 채널로 메시지를 보낸다. 그 채널을 구독하는 모든 구독자가 이 메시지를 받는다.
+
+-PUBSUB 은 채널을 관리하는 명령이다. 예를 들어 PUBSUB CHANNELS 는 현재 활성화된 채널들을 보여준다.
+ex) PUBSUB CHANNELS
+1) "restaurants:Chinese"
+2) "restaurants:Thai"
+
+-SUBSCRIBE 는 채널이 없으면 새로 만들며, 어떤 채널에 활성화 된 섭스크라이버가 없다면 그 채널을 삭제한다.
+
+-Redis PubSub 에선 아무것도 저장되지 않는다. 따라서 서버가 종료되면 모든 오브젝트가 사라진다. 또한 메시지 전달을 보장하는 메커니즘도 없으며 메시지는 한번만 수신된다.
+
+-이런 이유 때문에 레디스 PubSub 은 메시지가 중요한 시나리오에는 부적절하며 단순한 통신을 빠르게 처리하고 싶을때만 사용해야 한다.
+
+-레디스의 keyspace notification 도 펍섭으로 구현돼있다.
+
+
+@ Lua 사용하기
+
+-서버사이드 스크립트 언어. 트랜잭션과 마찬가지로 원자적으로 실행된다.
+
+ex) <updatejson.lua>
+local id = KEYS[1]
+local data = ARGV[1]
+local dataSource = cjson.decode(data)
+
+local retJson = redis.call('get',  id)
+if retJson == false then
+    retJson = {}
+else
+    retJson = cjson.decode(retJson)
+end
+   
+for k,v in pairs(dataSource) do 
+    retJson[k] = v 
+end
+redis.call('set', id, cjson.encode(retJson))
+return redis.call('get',id)
+
+
+@ Lua 디버깅하기
+
+ex) <updatejsondebug.lua>
+local id = KEYS[1]
+local data = ARGV[1]
+redis.debug(id)
+redis.debug(data)
+
+local retJson = redis.call('get',  id)
+local dataSource = cjson.decode(data)
+
+if retJson == false then
+  retJson = {}
+else
+  retJson = cjson.decode(retJson)
+end
+redis.breakpoint()
+
+for k,v in pairs(dataSource) do
+  retJson[k] = v
+end
+
+redis.log(redis.LOG_WARNING,cjson.encode(retJson))
+redis.call('set', id, cjson.encode(retJson))
+
+return redis.call('get',id)
+
+
+<Chapter 4 Developing with Redis>
+
+-레디스를 제대로 사용하려면 데이터 타입과 API 를 잘 선택해야 한다. 서버에서의 최적화 수준은 굉장히 단순하다.
+
+@ 어플리케이션에서 레디스를 사용해야 하는 경우
+
+-세션 저장: 웹사이트에서 여러 웹 서버가 로드 밸런서 뒤에 있다. 하나의 서버가 다운돼도 다른 서버가 이걸 이어받을 수 있도록 세션은 외부에 저장돼야 한다. RDBMS 에 비해 접근 시간이 훨씬 짧기 때문에 레디승가 여기에 적격이다. 또한 세션 타임아웃 역시 레디스의 키 만료 기능으로 매핑될 수 있다.
+
+-통계: 분석과 통계에 사용될 수 있다. 사용자 수가 늘거나 주는걸 처리할 때 INCR 커맨드를 사용하면 된다. 모든 레디스의 명령은 원자적이니 레이스 컨디션을 고려할 필요가 없다.
+
+-리더보드: 소티드 셋으로 리더보드를 간단히 구현할 수 있다. 원소의 점수를 증가시키고 ZREVRANGE 로 가져오면 된다.
+
+-대기열: PUSH, POP 명령으로 대기열을 구현할 수 있다. Resque 프로젝트가 레디스 기반 잡 큐잉 루비 라이브러리다. RPOPLPUSH 를 활용하면 된다.
+
+-최신 레코드 N 개: 리스트를 만들고 새 원소는 LPUSH 한 다음 LTRIM 을 쓰면 된다.
+ex) 최신 레스토랑 10개
+LTRIM recent_restaurants 0 10
+
+-캐싱: rdbms 앞에 캐시로 두고 레코드를 가져오거나 쓴다. 캐시 크기를 유지하기 위해 타임아웃이나 eviction 정책으로 Least Recently Used(LRU) 등을 고려한다.
+
+-모든 경우에 적용할 수 있는 것은 아니다. 레디스가 모든 데이터를 메모리에 저장하기 때문에 데이터 크기가 너무 크면 안되며, ACID(Atomicity, Consistency, Isolation, Durability) 원칙을 완전히 따르진 않는다.
+
+@ 올바른 데이터 타입 사용하기
+
+-메모리 사용량을 절약하는 방법은 두가지로, 하나는 키의 숫자를 줄이는 것이다. 레디스는 키를 표현하기 위해 몇가지 내부 자료구조를 사용한다. JSON 문자열로 묶을 수 있는걸 묶으면 공간을 절약할 수 있다.
+
+-해시 키에 대해선 주의해야 한다. hash-max-ziplist-value 같은 설정값에 따라 메모리 공간의 사용량이 굉장히 달라질 수 있다.
+
+-또다른 방식은 키의 길이를 짧게 만드는 것이다.
+
+@ 올바른 레디스 API 사용하기
+
+-레디스로 어플리케이션을 개발할 땐 두가지 원칙을 고려해야한다. 하나는 데이터 조작을 최대한 통합해서 RTT 를 줄여야한다는 것이다. 파이프라이닝도 있고, 몇가지 명령어는 자체적으로 RTT 를 줄인다. 예를 들어 해시값을 하나하나 HSET 으로 넣는것보단 HMSET 으로 한번에 처리하는 것이 훨씬 빠르다.
+ex)
+HSETFILE="hset.cmd"
+HMSETFILE="hmset.cmd"
+
+-또다른 원칙으로, 레디스는 싱글스레드 기반이기 때문에 명령들의 시간복잡도를 고려해야한다는 것이다. 레디스 문서에선 모든 명령에 시간복잡도가 함께 적혀있다.
+ex) N 이 해시의 크기일 때
+HGETALL: O(N) - 이걸 잘못 썼다간 서버가 마비될 수도 있다. HSCAN 으로 해시 키를 이터레이트하면 지연시간이 튀지 않고 점진적으로 가기 때문에 훨씬 낫다.
+
+-KEYS *, FLUSHDB, DEL, HDEL 도 레디스 서버를 블락할 수 있다. 간단히 말해서 시간복잡도가 O(N) 이상인 명령을 사용할 땐 주의해야 한다.
+
+
+@ 레디스랑 자바 연동하기
+
+-레디스를 Java 에서 쓰려면 레디스 자바 클라이언트가 필요하다. 여기선 오픈소스 레디스 자바 클라이언트로 Jedis 를 사용한다.
+
+-제디스 의존성은 다음과 같다.
+// https://mvnrepository.com/artifact/redis.clients/jedis
+implementation group: 'redis.clients', name: 'jedis', version: '4.1.1'
+
+@ 레디스 서버에 연결하기
+ex) <JedisSingleDemo.java>
+
+package com.packtpub.redis_cookbook;
+
+import redis.clients.jedis.Jedis;
+import java.util.List;
+
+public class JedisSingleDemo {
+    public static void main(String[] args) {
+        //Connecting to localhost Redis server
+        Jedis jedis = new Jedis("localhost");
+
+        //String operations
+        String restaurant = "Extreme Pizza";
+        jedis.set(restaurant, "300 Broadway, New York, NY");
+        jedis.append(restaurant, " 10011");
+        String address = jedis.get("Extreme Pizza");
+        System.out.printf("Address for %s is %s\n", restaurant, address);
+
+        //List operations
+        String listKey = "favorite_restaurants";
+        jedis.lpush(listKey, "PF Chang's", "Olive Garden");
+        jedis.rpush(listKey, "Outback Steakhouse", "Red Lobster");
+        List<String> favoriteRestaurants = jedis.lrange(listKey, 0, -1);
+        System.out.printf("Favorite Restaurants: %s\n", favoriteRestaurants);
+
+        System.exit(0);
+    }
+}
+
+-서버의 호스트 이름으로 Jedis 인스턴스를 만들어서 레디스 서버에 연결한다. 기본 포트는 6379이며, 포트 번호, 타임아웃 등을 설정할 수 있는 다른 생성자도 있다.
+
+-Jedis 인스턴스를 만들면 여기의 함수를 통해 레디스에 명령을 요청할 수 있다. 함수 이름은 레디스 명령과 같다.
+
+
+@ 제디스에서 파이프라인 사용하기
+
+ex) <JedisPipelineDemo.java>
+package com.packtpub.redis_cookbook;
+
+import redis.clients.jedis.Jedis;
+import redis.clients.jedis.Pipeline;
+import redis.clients.jedis.Response;
+
+public class JedisPipelineDemo {
+    public static void main(String[] args) {
+        //Connecting to localhost Redis server
+        Jedis jedis = new Jedis("localhost");
+
+        //Create a Pipeline
+        Pipeline pipeline = jedis.pipelined();
+        //Add commands to pipeline
+        pipeline.set("mykey", "myvalue");
+        pipeline.sadd("myset", "value1", "value2");
+        Response<String> stringValue = pipeline.get("mykey");
+        Response<Long> noElementsInSet = pipeline.scard("myset");
+        //Send commands
+        pipeline.sync();
+        //Handle responses
+        System.out.printf("mykey: %s\n", stringValue.get());
+        System.out.printf("Number of Elements in set: %d\n", noElementsInSet.get());
+        System.exit(0);
+    }
+}
+
+-파이프라인을 짜는 것도 더 간단한데, RESP 스트링을 알아서 처리해주기 때문이다.
+
+-pipelined()는 레디스 파이프라인 인스턴스를 만든다. 여기에 같은 방식대로 명령을 실행하면 된다. 이 때 리턴 타입은 Response<T> 객체로 파이프라인이 서버로 전송되고 실행이 끝난 다음에야 받을 수 있다.
+
+-sync()는 파이프라인을 서버로 보내고 결과를 리턴받는다.
+
+@ 제디스에서 트랜잭션 사용하기
+
+ex) <JedisTransactionDemo.java>
+package com.packtpub.redis_cookbook;
+
+import redis.clients.jedis.Jedis;
+import redis.clients.jedis.Response;
+import redis.clients.jedis.Transaction;
+import java.util.Set;
+
+public class JedisTransactionDemo {
+    public static void main(String[] args) {
+        //Connecting to localhost Redis server
+        Jedis jedis = new Jedis("localhost");
+
+        //Initialize
+        String user = "user:1000";
+        String restaurantOrderCount = "restaurant_orders:200";
+        String restaurantUsers = "restaurant_users:200";
+        jedis.set(restaurantOrderCount, "400");
+        jedis.sadd(restaurantUsers, "user:302", "user:401");
+
+        //Create a Redis transaction
+        Transaction transaction = jedis.multi();
+        Response<Long> countResponse = transaction.incr(restaurantOrderCount);
+        transaction.sadd(restaurantUsers, user);
+        Response<Set<String>> userSet = transaction.smembers(restaurantUsers);
+        //Execute transaction
+        transaction.exec();
+
+        //Handle responses
+        System.out.printf("Number of orders: %d\n", countResponse.get());
+        System.out.printf("Users: %s\n", userSet.get());
+        System.exit(0);
+    }
+}
+
+
+-파이프라인과 비슷하게 multi()가 레디스 트랜잭션을 생성하고 exec()으로 실행한다.
+
+
+
+@ 제디스에서 루아 스크립트 실행하기
+
+ex)<updateJson.lua>
+local id = KEYS[1]
+local data = ARGV[1]
+
+local retJson = redis.call('get',  id)
+local dataSource = cjson.decode(data)
+
+if retJson == false then
+    retJson = {}
+else
+    retJson = cjson.decode(retJson)
+end
+
+
+for k,v in pairs(dataSource) do
+    retJson[k] = v
+end
+redis.call('set', id, cjson.encode(retJson))
+return redis.call('get',id)
+
+
+ex) <JedisLuaDemo.java>
+
+package com.packtpub.redis_cookbook;
+
+import redis.clients.jedis.Jedis;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class JedisLuaDemo {
+    public static void main(String[] args) throws Exception {
+        //Connecting to localhost Redis server
+        Jedis jedis = new Jedis("localhost");
+
+        String user = "users:id:992452";
+        jedis.set(user, "{\"name\": \"Tina\", \"sex\": \"female\", \"grade\": \"A\"}");
+
+        //Register Lua script
+        InputStream luaInputStream =
+            JedisLuaDemo.class
+                .getClassLoader()
+                .getResourceAsStream("updateJson.lua");
+        String luaScript =
+            new BufferedReader(new InputStreamReader(luaInputStream))
+            .lines()
+            .collect(Collectors.joining("\n"));
+        String luaSHA = jedis.scriptLoad(luaScript);
+
+        //Eval Lua script
+        List<String> KEYS = Collections.singletonList(user);
+        List<String> ARGS = Collections.singletonList("{\"grade\": \"C\"}");
+        jedis.evalsha(luaSHA, KEYS, ARGS);
+
+        System.out.printf("%s: %s\n", user, jedis.get(user));
+        System.exit(0);
+    }
+}
+
+-루아 스크립트는 scriptLoad()로 등록해 SHA 를 가져올 수 있다. 이걸 evalsha()로 실행한다. 이때 키,값을 파라미터로 넘긴다.
+
+
+@ 제디스에서 커넥션 풀 사용하기
+
+ex) <JedisPoolDemo.java>
+package com.packtpub.redis_cookbook;
+
+import redis.clients.jedis.Jedis;
+import redis.clients.jedis.JedisPool;
+import redis.clients.jedis.JedisPoolConfig;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class JedisPoolDemo {
+    public static void main(String[] args) {
+        //Creating a JedisPool of Jedis connections to localhost Redis server
+        JedisPool jedisPool = new JedisPool(new JedisPoolConfig(), "localhost");
+
+        //Get a Jedis connection from pool
+        try (Jedis jedis = jedisPool.getResource()) {
+            String restaurantName = "Kyoto Ramen";
+            Map<String, String> restaurantInfo = new HashMap<>();
+            restaurantInfo.put("address", "801 Mission St, San Jose, CA");
+            restaurantInfo.put("phone", "555-123-6543");
+            jedis.hmset(restaurantName, restaurantInfo);
+            jedis.hset(restaurantName, "rating", "5.0");
+            String rating = jedis.hget(restaurantName, "rating");
+            System.out.printf("%s rating: %s\n", restaurantName, rating);
+            //Print out hash
+            for (Map.Entry<String, String> entry: jedis.hgetAll(restaurantName).entrySet()) {
+                System.out.printf("%s: %s\n", entry.getKey(), entry.getValue());
+            }
+        }
+        System.exit(0);
+    }
+}
+
+-Jedis 인스턴스는 스레드세이프하지 않기 때문에 서로 다른 스레드끼리 공유하면 안된다. 이때 Jedis 인스턴스를 각각 만들지 않고 스레드세이프한 제디스 커넥션 풀인 JedisPool 을 사용한다. 새로운 커넥션이 필요하면 하나를 가져오면 된다.
+
+-커넥션 풀을 사용하면 새 연결을 맺거나 종료하는 오버헤드가 사라진다.
+
+-JedisPool 에서 가져온 커넥션을 다 사용하면 close()로 풀로 돌려보내야 한다. AutoCloseable 인터페이스를 구현하고 있으므로 try-resource 블락으로 처리하면 된다.
+
+https://github.com/xetorthio/jedis
+
+
+@ 파이썬에서 레디스 사용하기
+
+@ Spring Data Redis
+
+-Spring 의 라이브러리인 Spring Data Redis.
+
+<AppConfig.java>
+
+package packt.rediscookbook.springdataredisdemo.config;
+
+import packt.rediscookbook.springdataredisdemo.model.User;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.connection.jedis.JedisConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.StringRedisSerializer;
+
+@Configuration
+public class AppConfig {
+    private @Value("${redis.host}") String redisHost;
+    private @Value("${redis.port}") int redisPort;
+
+    @Bean
+    JedisConnectionFactory jedisConnectionFactory(){
+		JedisConnectionFactory factory = new JedisConnectionFactory();
+		factory.setHostName(redisHost);
+		factory.setPort(redisPort);
+		factory.setUsePool(true);
+		return factory;
+	}
+
+	@Bean
+	RedisTemplate<String, User> redisTemplate(){
+		RedisTemplate<String, User> template = new RedisTemplate<>();
+		template.setKeySerializer(new StringRedisSerializer());
+		template.setHashKeySerializer(new StringRedisSerializer());
+		template.setHashValueSerializer(new Jackson2JsonRedisSerializer<>(User.class));
+		template.setConnectionFactory(jedisConnectionFactory());
+		return template;
+	}
+
+}
+
+-스프링 데이터 레디스에서 레디스 데이터를 조작하려면 먼저 RedisTemplate 객체를 만들어야 한다. JedisConnectionFactory 로 호스트와 포트를 지정한다.
+
+-안정적인 연결 관리를 위해서 레디스 클라이언트의 커넥션 풀을 활성화시킨다.
+
+-레디스 주소와 포트를 지정하고 RedisTemplate 인스턴스를 만든다.
+
+-RedisTemplate 인스턴스를 받아온 다음엔 키, 해시키, 해시값에 대한 시리얼라이저를 각각 설정한다. 예제에선 키와 해시 키는 일반 문서를, 해시 값은 JSON 형식으로 지정했다.
+
+
+<User.java>
+package packt.rediscookbook.springdataredisdemo.model;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+import java.io.Serializable;
+
+@Data
+@AllArgsConstructor
+public class User implements Serializable {
+    private String id;
+    private String name;
+    private String sex;
+    private String nation;
+    private long register_time;
+}
+
+
+<UserService.java>
+package packt.rediscookbook.springdataredisdemo.services;
+
+import packt.rediscookbook.springdataredisdemo.model.User;
+
+public interface UserService {
+    User save(User user);
+    User findById(String id);
+    User update(User user);
+    void delete(String id);
+}
+
+<UserServiceImpl.java>
+package packt.rediscookbook.springdataredisdemo.services;
+
+
+import packt.rediscookbook.springdataredisdemo.model.User;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.HashOperations;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.PostConstruct;
+
+@Service
+public class UserServiceImpl implements UserService {
+    private static final String USERKEY = "user";
+
+    private HashOperations operations;
+
+    @Autowired
+    private RedisTemplate<String,User> redisTemplate;
+
+    @PostConstruct
+    public void initOperations(){
+        this.operations = redisTemplate.opsForHash();
+    }
+
+    @Override
+    public User save(User user) {
+        this.operations.put(USERKEY, user.getId(),user);
+        return user;
+    }
+
+    @Override
+    public User findById(String id) {
+        return (User) this.operations.get(USERKEY,id);
+    }
+
+    @Override
+    public User update(User user) {
+        save(user);
+        return user;
+    }
+
+    @Override
+    public void delete(String id) {
+        this.operations.delete(USERKEY,id);
+    }
+}
+
+-RedisTemplate 을 이용하면 데이터를 조작할 수 있다.
+
+
+<UserController.java>
+package packt.rediscookbook.springdataredisdemo.controller;
+
+import packt.rediscookbook.springdataredisdemo.model.User;
+import packt.rediscookbook.springdataredisdemo.services.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
+
+@RestController
+@RequestMapping("/rest/user")
+public class UserController {
+
+    @Autowired
+    private UserService userRepository;
+
+    @PostMapping("/{id}")
+    public User add(@PathVariable String id,
+                    @RequestParam String name,
+                    @RequestParam String sex,
+                    @RequestParam String nation){
+        return userRepository.save(
+                new User(id,name,sex,nation, Instant.now().getEpochSecond())
+        );
+    }
+
+    @GetMapping("/{id}")
+    public User findById(@PathVariable String id){
+        return userRepository.findById(id);
+    }
+
+
+    @PutMapping("/{id}")
+    public User updateUserById(@PathVariable String id,
+        @RequestParam String name, @RequestParam String sex,
+        @RequestParam String nation, @RequestParam long register_time){
+
+        return userRepository.update(
+                new User(id,name,sex,nation,register_time)
+        );
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteUserById(@PathVariable String id){
+        userRepository.delete(id);
+    }
+}
+
+
+@ 레디스를 위한 MapReduce 잡 만들기
+
+-MapReduce 와 Spark 로 빅데이터 처리하기.
+
+ex) <preparedata_mr.sh>
+#!/bin/bash
+DATAFILE="mr.data"
+
+PLENGTH=3
+
+rm $DATAFILE >/dev/null  2>&1
+
+/redis/bin/redis-cli FLUSHALL
+
+NAMEOPTION[0]="Jack"
+NAMEOPTION[1]="MIKE"
+NAMEOPTION[2]="Mary"
+SEXOPTION[0]="m"
+SEXOPTION[1]="f"
+NATIONOPTION[0]="us"
+NATIONOPTION[1]="cn"
+NATIONOPTION[2]="uk"
+
+for i in `seq -f "%010g" 1 10000`
+do
+    namerand=$[ $RANDOM % 3 ]
+    sexrand=$[ $RANDOM % 2 ]
+    timerand=$[ $RANDOM % 30 ]
+    nationrand=$[ $RANDOM % 3 ]
+    blancerand=$[ $RANDOM % 100 ]
+    LENGTH=`echo ${#i}`
+    LENGTHCUT=`echo $((LENGTH-PLENGTH))`
+    LENGTHEND=`echo $((LENGTHCUT+1))`
+    VALUE1=`echo $i | cut -c1-${LENGTHCUT}`
+    VALUE2=`echo $i | cut -c${LENGTHEND}-${LENGTH}`
+
+    echo "hset \"user:${VALUE1}\" $VALUE2 '{\"name\":\"${NAMEOPTION[$namerand]}\",\"sex\":\"${SEXOPTION[$sexrand]}\",\"rtime\":`date +%s%N`,\"nation\":\"${NATIONOPTION[$nationrand]}\",\"balance\":${blancerand}}'" >> $DATAFILE
+    sleep 0.00000${timerand}
+done
+
+unix2dos $DATAFILE
+cat $DATAFILE | /redis/bin/redis-cli --pipe
+rm $DATAFILE
+
+-의존성으로 Hadoop 을 포함시켰다.
+
+<dependency>
+	<groupId>org.apache.hadoop</groupId>
+	<artifactId>hadoop-client</artifactId>
+	<version>2.6.5</version>
+</dependency>
+
+
+-먼저 스크립트로 데이터를 넣는다. 처음 7글자는 사용자 ID 로 해시에 넣는다.
+
+-InputFormat 을 확장해서 사용자 데이터에 대한 InputSplit 을 만든다. InputSplit 하나는 해시 키 하나에 매핑된다.
+
+-각 스플릿에서 RecordReader 를 확장한 RedisHashRecordReader 로 해시 키의 데이터를 가져온다. RecordReader 를 초기화할 때 제디스 라이브러리는 레디스와 연결을 만들고 해시 키의 길이를 HLEN 으로 가져온 다음 키의 모든 데이터를 HGETALL 으로 가져온다. 이터레이터는 그 다음 제공된다.
+
+-매퍼는 데이터를 조작하기 위해 필요하다. OutputFormat 과 RecordWriter 는 데이터를 레디스에 쓰기 위해 필요하다.
+
+-마지막으로 MapReduce 잡을 제출하고 결과를 확인한다.
+
+
+-MapReduce 잡의 InputFormat 을 설정한다.
+
+ex)
+<User.java>
+package packt.rediscookbook.mapreduce.bean;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class User implements Serializable {
+    private String name;
+    private String sex;
+    private long rtime;
+    private String nation;
+    private long balance;
+}
+
+
+<RedisHashInputFormat.java>
+package packt.rediscookbook.mapreduce.input;
+
+import lombok.extern.log4j.Log4j;
+import org.apache.commons.lang.StringUtils;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.*;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+@Log4j
+public class RedisHashInputFormat extends InputFormat<Text, Text> {
+    private static final int IDLENGTH = 10;
+    public static final String REDIS_HOST_CONF = "mr.redishashinputformat.host";
+    public static final String REDIS_HASH_PREFIX_CONF = "mr.redishashinputformat.hashprefix";
+    public static final String REDIS_BEGIN_CONF = "mr.redishashinputformat.begin";
+    public static final String REDIS_END_CONF = "mr.redishashinputformat.end";
+    public static final String REDIS_PLENGTH_CONF = "mr.redishashinputformat.plength";
+
+    public List<InputSplit> getSplits(JobContext jobContext) throws IOException, InterruptedException {
+        String host = jobContext.getConfiguration().get(REDIS_HOST_CONF);
+        String hashPrefix = jobContext.getConfiguration().get(REDIS_HASH_PREFIX_CONF);
+        int begin = Integer.parseInt(jobContext.getConfiguration().get(REDIS_BEGIN_CONF));
+        int end = Integer.parseInt(jobContext.getConfiguration().get(REDIS_END_CONF));
+        int pLength = Integer.parseInt(jobContext.getConfiguration().get(REDIS_PLENGTH_CONF));
+
+        // Create an input split for each host
+        List<InputSplit> splits = new ArrayList<InputSplit>();
+        String initKey="";
+        for (int i = begin; i <= end; i++){
+            String number = StringUtils.leftPad(String.valueOf(i), IDLENGTH, '0');
+            String key = number.substring(0,IDLENGTH-pLength);
+            if(!initKey.equals(key)){
+                splits.add(new RedisHashInputSplit(host, hashPrefix,key));
+                initKey = key;
+            }
+        }
+
+        log.info("Input splits to process: " + splits.size());
+        return splits;
+    }
+
+    public RecordReader<Text, Text> createRecordReader(InputSplit inputSplit, TaskAttemptContext taskAttemptContext) throws IOException, InterruptedException {
+        return new RedisHashRecordReader();
+    }
+
+    public static void setRedisHost(Job job, String host) {
+        job.getConfiguration().set(REDIS_HOST_CONF, host);
+    }
+    public static void setHashPrefix(Job job, String prefix) {
+        job.getConfiguration().set(REDIS_HASH_PREFIX_CONF, prefix);
+    }
+
+    public static void setBegin(Job job, String begin) {
+        job.getConfiguration().set(REDIS_BEGIN_CONF, begin);
+    }
+    public static void setEnd(Job job, String end) {
+        job.getConfiguration().set(REDIS_END_CONF, end);
+    }
+    public static void setPLength(Job job, String pLength) {
+        job.getConfiguration().set(REDIS_PLENGTH_CONF, pLength);
+    }
+}
+
+-해시 키의 파티션마다 커스텀 InputSplit 으로 데이터를 나눈다.
+
+ex) <RedisHashInputSplit.java>
+package packt.rediscookbook.mapreduce.input;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.apache.hadoop.io.Writable;
+import org.apache.hadoop.mapreduce.InputSplit;
+
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class RedisHashInputSplit extends InputSplit implements Writable {
+    private String host;
+    private String prefix;
+    private String key;
+
+    public void write(DataOutput out) throws IOException {
+        out.writeUTF(host);
+        out.writeUTF(prefix);
+        out.writeUTF(key);
+    }
+
+    public void readFields(DataInput in) throws IOException {
+        this.host = in.readUTF();
+        this.prefix = in.readUTF();
+        this.key = in.readUTF();
+    }
+
+    public long getLength() throws IOException, InterruptedException {
+        return 0;
+    }
+
+    public String[] getLocations() throws IOException, InterruptedException {
+        return new String[] { host };
+    }
+}
+
+
+-모든 스플릿에 대해 RecordReader 를 확장해서 레디스의 데이터를 제디스를 통해 이터레이트한다.
+ex) <RedisHashRecordReader.java>
+package packt.rediscookbook.mapreduce.input;
+
+import lombok.extern.log4j.Log4j;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.InputSplit;
+import org.apache.hadoop.mapreduce.RecordReader;
+import org.apache.hadoop.mapreduce.TaskAttemptContext;
+import redis.clients.jedis.Jedis;
+
+import java.io.IOException;
+import java.util.Iterator;
+import java.util.Map;
+
+@Log4j
+public class RedisHashRecordReader extends RecordReader<Text, Text> {
+    private Iterator<Map.Entry<String, String>> keyValueMapIter = null;
+    private Text rrKey = new Text(), rrValue = new Text();
+    private float processedKVs = 0, totalKVs = 0;
+    private Map.Entry<String, String> currentEntry = null;
+    private String prefix,host,key;
+    private Jedis jedis;
+
+    public void initialize(InputSplit split, TaskAttemptContext taskAttemptContext)
+            throws IOException, InterruptedException {
+        host = split.getLocations()[0];
+        prefix = ((RedisHashInputSplit) split).getPrefix();
+        key = ((RedisHashInputSplit) split).getKey();
+        String hashKey = prefix+":"+key;
+
+        jedis = new Jedis(host);
+        log.info("Connect to " + host);
+        jedis.connect();
+        jedis.getClient().setTimeoutInfinite();
+
+        totalKVs = jedis.hlen(hashKey);
+        keyValueMapIter = jedis.hgetAll(hashKey).entrySet().iterator();
+    }
+
+    public boolean nextKeyValue() throws IOException, InterruptedException {
+        if (keyValueMapIter.hasNext()) {
+            currentEntry = keyValueMapIter.next();
+            rrKey.set(key+currentEntry.getKey());
+            rrValue.set(currentEntry.getValue());
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    public Text getCurrentKey() throws IOException, InterruptedException {
+        return rrKey;
+    }
+
+    public Text getCurrentValue() throws IOException, InterruptedException {
+        return rrValue;
+    }
+
+    public float getProgress() throws IOException, InterruptedException {
+        return processedKVs / totalKVs;
+    }
+
+    public void close() throws IOException {
+        jedis.close();
+    }
+}
+
+-데이터를 가져오면 매퍼를 통해 데이터를 조작한다.
+ex) <RedisOutputMapper.java>
+package packt.rediscookbook.mapreduce.output;
+
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.Mapper;
+import org.codehaus.jackson.map.ObjectMapper;
+import packt.rediscookbook.mapreduce.bean.User;
+
+import java.io.IOException;
+
+public class RedisOutputMapper extends Mapper<Object, Text, Text, Text> {
+    public static final String REDIS_BALANCE_CONF = "mr.redishashinputformat.blance";
+    private Text outkey = new Text();
+    private Text outvalue = new Text();
+
+    @Override
+    protected void map(Object key, Text value, Context context)
+            throws IOException, InterruptedException {
+        long addBalance = Long.parseLong(context.getConfiguration().get(REDIS_BALANCE_CONF));
+        ObjectMapper mapper = new ObjectMapper();
+        User user = mapper.readValue(value.toString(), User.class);
+
+        user.setBalance(addBalance+user.getBalance());
+        // Set our output key and values
+        outkey.set((Text)key);
+        outvalue.set(mapper.writeValueAsString(user));
+
+        context.write(outkey, outvalue);
+    }
+
+    public static void setBalance(Job job, String balance) {
+        job.getConfiguration().set(REDIS_BALANCE_CONF,balance);
+    }
+}
+
+-데이터를 다시 레디스 서버에 쓰기 위해 OutputFormat 과 RecordWriter 를 확장한다.
+
+ex)
+<RedisHashOutputFormat.java>
+package packt.rediscookbook.mapreduce.output;
+
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.*;
+import org.apache.hadoop.mapreduce.lib.output.NullOutputFormat;
+
+import java.io.IOException;
+
+public class RedisHashOutputFormat extends OutputFormat<Text, Text> {
+    public static final String REDIS_HOST_CONF = "mr.redishashinputformat.host";
+    public static final String REDIS_PLENGTH_CONF = "mr.redishashinputformat.plegnth";
+    public static final String REDIS_HASH_PREFIX_CONF = "mr.redishashinputformat.hashprefix";
+    public RecordWriter<Text, Text> getRecordWriter(TaskAttemptContext context) throws IOException, InterruptedException {
+        return new RedisHashRecordWriter(
+                context.getConfiguration().get(REDIS_HOST_CONF),
+                context.getConfiguration().get(REDIS_PLENGTH_CONF),
+                context.getConfiguration().get(REDIS_HASH_PREFIX_CONF)
+        );
+    }
+
+    public void checkOutputSpecs(JobContext jobContext) throws IOException, InterruptedException { }
+
+    public OutputCommitter getOutputCommitter(TaskAttemptContext context) throws IOException, InterruptedException {
+        return (new NullOutputFormat<Text, Text>())
+                .getOutputCommitter(context);
+    }
+
+    public static void setRedisHost(Job job, String host) {
+        job.getConfiguration().set(REDIS_HOST_CONF,host);
+    }
+
+    public static void setPLength(Job job, String pLength) {
+        job.getConfiguration().set(REDIS_PLENGTH_CONF,pLength);
+    }
+}
+
+
+
+<RedisHashRecordWriter.java>
+package packt.rediscookbook.mapreduce.output;
+
+import lombok.extern.log4j.Log4j;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.RecordWriter;
+import org.apache.hadoop.mapreduce.TaskAttemptContext;
+import redis.clients.jedis.Jedis;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+@Log4j
+public class RedisHashRecordWriter extends RecordWriter<Text, Text> {
+    private static final int IDLENGTH = 10;
+    private final int pLength;
+    private final String prefix;
+    private Jedis jedis;
+
+    public RedisHashRecordWriter(
+            String host, String pLength, String prefix) {
+        this.pLength = Integer.parseInt(pLength);
+        this.prefix = prefix;
+        jedis = new Jedis(host);
+        jedis.connect();
+    }
+
+    public void write(Text key, Text value)
+            throws IOException, InterruptedException {
+        String key1 = key.toString().substring(0,IDLENGTH-pLength);
+        String key2 = key.toString().substring(IDLENGTH-pLength);
+        jedis.hset(prefix+":"+key1,key2,value.toString());
+    }
+
+    public void close(TaskAttemptContext taskAttemptContext)
+            throws IOException, InterruptedException {
+        jedis.close();
+    }
+}
+
+-마지막으로 main()을 만든다.
+ex) <Application.java>
+package packt.rediscookbook.mapreduce;
+
+
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.conf.Configured;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.util.Tool;
+import org.apache.hadoop.util.ToolRunner;
+import packt.rediscookbook.mapreduce.input.RedisHashInputFormat;
+import packt.rediscookbook.mapreduce.output.RedisHashOutputFormat;
+import packt.rediscookbook.mapreduce.output.RedisOutputMapper;
+
+public class Application extends Configured implements Tool {
+    public static void main(String[] args) throws Exception {
+        Configuration conf = new Configuration();
+        int res = ToolRunner.run(conf, new Application(), args);
+        System.exit(res);
+    }
+
+    public int run(String[] args) throws Exception {
+        Configuration conf = getConf();
+
+        if (args.length != 6) {
+            System.err
+                    .println("Usage: AddBalance <redis hosts> <hash prefix> <balance> <partition length> <begin> <end>");
+            System.exit(1);
+        }
+
+        String host = args[0];
+        String hashPrefix = args[1];
+        String balance = args[2];
+        String pLength = args[3];
+        String begin = args[4];
+        String end = args[5];
+
+        Job job = Job.getInstance(conf, "Add Balance");
+        job.setNumReduceTasks(0);
+
+        job.setJarByClass(Application.class);
+        job.setMapperClass(RedisOutputMapper.class);
+
+        RedisOutputMapper.setBalance(job,balance);
+
+        job.setInputFormatClass(RedisHashInputFormat.class);
+        RedisHashInputFormat.setRedisHost(job, host);
+        RedisHashInputFormat.setHashPrefix(job, hashPrefix);
+        RedisHashInputFormat.setBegin(job, begin);
+        RedisHashInputFormat.setEnd(job, end);
+        RedisHashInputFormat.setPLength(job, pLength);
+
+        job.setOutputFormatClass(RedisHashOutputFormat.class);
+        RedisHashOutputFormat.setRedisHost(job, host);
+        RedisHashOutputFormat.setPLength(job, pLength);
+
+        job.setOutputKeyClass(Text.class);
+        job.setOutputValueClass(Text.class);
+
+        //Wait for job completion
+        return (job.waitForCompletion(true) ? 0 : 1);
+    }
+}
+
+
+@ 레디스로 Spark 잡 작성하기
+
+-대규모 작업에선 MapReduce 보다 Apache Spark 가 더 많이 쓰인다. 오픈소스 빅데이터 분산 컴퓨팅 엔진이다.
+
+
+<Chapter 5 Replication>
+
+-지금까진 레디스 서버 하나를 기준으로 봤지만, 실제 환경에선 여러 대를 둬야한다. 레디스는 복제 메커니즘을 지원한다. 데이터를 마스터 레디스 서버에서 하나 이상의 슬레이브 레디스 서버로 복제할 수 있다.
+
+-레디스 레플리케이션은 레디스 클러스터의 핵심이다.
+
+@ 레디스 레플리케이션 구성하기
+
+-레디스를 마스터와 슬레이브를 띄운다. 마스터 서버에 연결하고 INFO REPLICATION 명령을 실행한다.
+
+-예제에선 마스터가 6380포트, 슬레이브가 6379포트다. SLAVEOF 커맨드로 현재 레디스 서버를 다른 인스턴스의 슬레이브로 만들 수 있다.
+
+-INFO 는 현재 서버의 정보를 출력한다. INFO REPLICATION 은 레플리케이션 링크가 만들어졌는지 확인한다.
+
+-master_replid 는 마스터 서버가 켜질 때 생기는 랜덤 스트링이다. master_repl_offset 은 레플리케이션 스트림의 마크로 마스터에서의 데이터 이벤트와 함께 증가한다. master_replid:master_repl_offset 쌍은 마스터 인스턴스의 레플리케이션 스트림을 식별하는데 쓸 수 있다.
+
+-마스터는 write 커맨드를 받으면 슬레이브에게 포워딩하고 슬레이브는 이걸 받아 데이터를 마스터와 동기화한다.
+
+-슬레이브와 마스터가 연결을 새로 맺거나 끊어졌다 연결될 땐 부분적 재동기화와 전체 제동기화의 두 가지 재동기화 메커니즘이 있다.
+
+-레디스 슬레이브가 시작되고 마스터와 연결되면 언제나 master_replid; master_repl_offset 쌍을 보내서 부분 재동기화를 시도한다. 이걸로 마지막 스냅샷을 마스터와 싱크하려고 한다. 마스터가 이걸 허용하면 슬레이브 정지 후 마지막 오프셋으로부터 추가적으로 받은 커맨드만을 재전송한다.
+
+-마스터가 허용하지 않으면 전체 재동기화가 필요하다. 슬레이브가 마스터에 처음 접속하면 이게 반드시 필요하다. 마스터가 부분 재동기화 요청을 받아들일지 말지는 레플리케이션 최적화와 관련이 있다.
+
+-슬레이브로 모든 데이터를 복사하기 위해 마스터는 데이터를 RDB 파일로 덤프하고 슬레이브로 보내야 한다. 슬레이브가 이걸 받으면 메모리의 모든 데이터를 RDB 파일에 적용한다. 복제 과정은 마스터에겐 완전히 비동기적으로 일어나므로 클라이언트의 요청도 블락되지 않는다.
+
+-부분적 재동기화가 네트워크 부하가 적다. 또한 데이터를 RDB 파일로 덤핑하는건 포크한 백그라운드 프로세스에서 실행되고 메모리 오버헤드가 있다.
+
+-슬레이브 인스턴스가 마스터로 승격되면 나머지 슬레드브는 새 마스터와 재동기화해야한다. 레디스 4.0전엔 master_replid 가 바뀌기 때문에 이게 전체 재동기화로 이뤄졌지만, 4.0부턴 새 마스터가 이전 마스터의 master_replid, offset 을 이어받기 때문에 부분 재동기화도 가능해졌다.
+
+-마스터 페일오버가 발생하면 새 마스터에 master_replid; master_repl_offset+1 이 master_replid2; second_repl_offset 으로 복사된다.
+
+@ 레플리케이션 최적화하기
+
+-키 파라미터인 repl-backlog-size 가 중요하다.
+
+-SLAVEOF 로 레플리케이션을 설정할 수 있다.
+
+-마스터와 슬레이브 연결이 끊겼을 때 전체/부분 레플리케이션 여부는 레디스 마스터의 링 버퍼에 달려있다. 마스터는 링 버퍼에 모든 최근 write 를 기억해두는데 이 버퍼는 길이가 고정된 리스트다. 이걸 레플리케이션 백로그(replication backlog)라 한다.
+
+-레디스는 이 백로그 버퍼로 전체/부분 데이터 재동기화를 결정한다. SLAVEOF 명령을 실행하면 슬레이브가 마스터에 master_replid, 마지막 offset 과 함께 부분 재동기화 요청을 날린다. 마스터와 슬래이브 사이 통신이 만들어지면 마스터는 먼저 master_replid 가 맞는지를 확인하고 offset 이 백로그 버퍼에서 가져올 수 있는 범위인지 확인한다. 가능하다면 그 시점부터의 모든 write 커맨드를 슬레이브로 보내고 이걸로 부분 재동기화가 가능해진다. 그렇지 않다면 전체 재동기화라를 시작한다.
+
+-레플리케이션 백로그의 기본 크기는 1MB로 작은 양만 저장할 수 있다. 일반적인 경우 이 값을 더 크게 설정해야 한다. INFO 로 피크 시간대의 master_repl_offset 의 변화량을 조사해서 이 값을 결정하면 된다.
+ex) t*(master_repl_offset2 - master_repl_offset1)/(t2-t1)
+
+-저걸로 마스터와 슬레이브 사이의 네트워크 트래픽을 측정할 수도 있다.
+
+-이 값을 RDB 스냅샷보다 크게 설정하면 부분 재동기화의 이점이 사라지므로 적절하지 않다. 
+
+-또다른 주요 파라미터로 repl-backlog-ttl 이 있다. 만약 모든 슬레이브가 마스터와의 연결이 끊어졌을 때 마스터가 얼마나 오랫동안 로그를 메모리에 남겨둘지에 대해서다. 기본값은 3600초로 일반적으로 레디스 메모리는 백로그 버퍼보다 훨씬 크기 때문에 문제가 되지 않는다.
+
+-네트워크 전송 관점에서 대역폭을 조정하려면 repl-disable-tcp-nodelay 를 조정한다. yes 로 설정하면 레디스는 여러 개의 작은 패킷을 모아 하나의 패킷으로 만들기 때문에 마스터와 슬레이브의 거리가 멀면 도움이 된다. 40ms 정도의 추가 지연이 생길 수 있다.
+
+-I/O 와 마스터 메모리 사용 측면에서 RDB 내용을 디스크에 쓰는게 아니라 슬레이브로 바로 보낼 수도 있다(diskless replication). 레디스 마스터는 RDB 전송을 위해 세 프로세스를 포크한다. 이걸로 디스크 I/O 시간과 RDB 스냅샷을 만드는 시간을 크게 줄일 수 있으므로 디스크가 느리거나 메모리가 여유롭고 네트워크 대역폭이 충분하다면 유용할 수 있다. repl-diskless-sync 를 yes 로 하면 되며 기본값은 no(disk-backed)이다.
+
+@ 복제 문제 해결
+
+-마스터는 슬레이브가 살아있는지 확인하기 위해 정해진 주기로 PING 을 보낸다. 이 주기는 repl-ping-slave-period 로 조정할 수 있으며 기본값은 10초다.
+
+-슬레이브는 자신의 레플리케이션 오프셋을 보고하기 위해 REPLCONF ACK {offset}을 매초 보낸다. PING 과 REPLCONF ACK 모두 repl-timeout 에 지정된 타임아웃을 따라가며 기본값은 60초다.
+
+-레플리케이션을 할 때 마스터는 먼저 자신의 메모리를 RDB 파일로 덤프하고 슬레이브에게 보낸다. 슬레이브가 RDB 파일을 받으면 이걸 메모리에 올린다. 이 때 마스터의 모든 write 커맨드는 특별한 클라이언트 버퍼인 Slave client buffer 에 버퍼링되며, RDB 로딩이 끝난 다음 마스터가 슬레이브로 보낸다. 이 버퍼의 크기엔 제한이 있으며 이걸 넘으면 레플리케이션을 처음부터 다시 해야한다. 기본값은 slave 256 MB 64 MB 60 이다. 슬레이브가 256MB이며 이게 하드 리밋이다. 소프트 리밋은 64MB 이고 60은 전체 소프트 리밋이다. 마스터가 버퍼 사이즈가 64mb 가 되면 60초동안 연결을 닫는다는 얘기다.
+
+-데이터 동기화 중 CLIENT LIST 를 부르면 cmd 가 sysc 나 psysc(cmd=sysc/psysc)고 플래그가 S(flag=S)인 데이터 레플리케이션 클라이언트를 잡을 수 있다. 여기서 레플리케이션 클라이언트 버퍼의 메모리 사용량을 omem 메트릭으로 잡아낼 수 있다.
+
+-실제 운영환경에선 repl-ping-slave-period 는 repl-timeout 값보다 작아야 한다. 그렇지 않으면 마스터와 슬레이브 사이 트래픽이 낮을 때 레플리케이션 타임아웃이 항상 발생한다.
+
+-레디스 서버가 싱글스레드이기 때문에 블로킹 오퍼레이션은 레플리케이션 타임아웃을 발생시킬 수 있으니 주의해야 한다. repl-timeout 은 보통 기본값으로 충분하다.
+
+-레플리케이션 타임아웃은 마스터와 슬레이브 사이에 아무런 데이터 전송도 없고 재동기화를 하고 있는 동안 마스터와 슬레이브가 PING/REPLCONF ACK 을 타임아웃 기한 내에 받지 못하면 생긴다.
+
+-레플리케이션 클라이언트 버퍼는 CONFIG SET 이나 설정 파일을 수정하고 재시작해서 바꿀 수 있다. CONFIG SET 에선 MB 나 GB 같은 단위는 설정할 수 없으며 무조건 바이트 단위다.
+
+-레디스의 키 만료는 마스터가 정한다. 즉, 마스터가 키를 만료시키면 DEL 을 모든 슬레이브에 보낸다. 이 DEL 도 동기화되는 동안엔 레플리케이션 클라이언트 버퍼에 저장된다.
+
+
+<Chapter 6 Persistence>
+
+-레디스는 메모리에 데이터를 저장하기 때문에 서버가 리붓되면 모든 데이터를 잃어버린다. 데이터 중복의 측면에서 레플리케이션이 백업 용도가 될 수 있다.
+
+-데이터를 유지하기 위한 방법으로 데이터를 디스크에 저장하는 메커니즘을 제공한다. 옵션은 RDB 와 AOF 로 두가지다.
+	-RDB 는 point-in-time 스냅샷이므로 백업과 장애 복구에 적절하다.
+	-AOF 는 write 명령의 로그이므로 서버가 재시작될 때 실행된다.
+
+@ RDB 다루기
+
+-데이터 유실을 막기 위해 필요하다. 스냅샷을 찍는다.
+
+-실행 중인 레디스 인스턴스에서 RDB 퍼시스턴스를 사용하려면 CONFIG SET 을 실행한다.
+ex) CONFIG SET save "900 1"
+ex) CONFIG SET save "900 1 300 10 60 10000"
+
+-RDB 를 영구히 활성화하려면 save 컨피규레이션을 레디스 컨피그 파일에 추가한다.(redis.conf)
+
+-RDB 퍼시스턴스를 비활성화려면 save 옵션에 빈 스트링을 추가한다. 영구히 비활성화려면 컨피그 파일을 수정한다.
+ex) config set save ""
+
+-RDB 기능이 활성화됐나 확인하려면 redis-cli 의 save 에서 옵션을 가져온다. 비어있으면 비활성화고, 아니면 활성화다.
+ex) redis-cli CONFIG GET SAVE
+1) "save"
+2) "900 1 300 10 60 10000"
+
+-RDB 파일이 생성됐는지는 레디스 데이터 디렉토리를 확인한다.
+ex) ls -l dump.rdb
+
+-RDB 스냅샷을 수동으로 만들려면 SAVE 커맨드를 실행한다. 잠깐 블락된다.
+ex) SAVE
+
+-논블록으로 실행하려면 BGSAVE 를 실행하면 된다. ps -ef | grep redis 로 redis-rdb-bgsave 가 실행중인 것을 볼 수 있다.
+ex) BGSAVE
+
+-퍼시스턴스의 메트릭과 상태를 보려면 INFO Persistence 를 실행한다.
+
+-RDB 는 레디스 메모리 사용에 대한 카메라와도 같다. 트리거 정책을 만족하면 사진을 찍는 것처럼 레디스의 모든 데이터를 로컬 디스크의 파일로 덤프한다.
+
+-save 의 값은 트리거 정책으로, x1,y1,x2,y2,... 형식이다. 즉, 레디스가 덤프중이 아닐 때 레디스의 데이터를 x 초가 지나 최소 y 개만큼의 키가 바뀌면 덤프하라는 뜻이다.
+
+-SAVE 랑 BGSAVE 의 차이는 동기냐 비동기냐(fork 사용)의 차이다. 운영환경에선 절대로 SAVE 를 쓰면 안되며 BGSAVE 를 써야 한다. 템프 파일은 temp<bgsave-pid>.rdb 로 생성되며 덤프가 끝나면 dir 설정의 경로에 dbfilename 이설정 이름으로 저장된다. 기존의 덤프는 대체된다. 두 설정 모두 redis-cli 에서 바꿀 수 있다.
+
+-포크된 프로세스는 redis-rdb-bgsave 로 Copy-On-Write(COW) 덕분에 메모리를 그렇게 많이 사용하지는 않는다.
+
+-덤프 과정 중 INFO Persistence 로 진행중인 작업의 정보를 알 수 있다. COW 메트릭도 rdb_last_cow_size 로 저장된다.
+
+-BGSAVE 가 끝나면 마지막 상태가 rdb_last_bgsave_status 로 저장된다. 마지막으로 성공한 save 의 유닉스 타임스탬프는 rdb_last_save_time 으로 저장된다.
+
+-RDB 퍼시스턴스와 관련된 설정은 다음과 같은데 모두 기본값으로 두는게 좋다.
+	-stop-writes-on-bgsave-error yes: yes 면 BGSAVE 가 실패했을 때 레디스 서버가 write 명령을 더이상 받지 않는다.
+	-rdbcompression yes: CPU 를 사용해 LZF 압축을 해서 덤프 파일의 크기를 줄인다.
+	-rdbchecksum yes: CRC64 체크섬을 스냅샷 파일에 넣는다. 저장과 로딩 성능에 미치는 영향은 10% 정도로 성능을 위해선 끄고 데이터 손상 확인을 위해선 켜둔다.
+
+-덤프 파일은 데이터 백업 용도로 사용할 수 있다. crontab 으로 OS 가 주기적으로 RDB 파일을 다른 곳으로 옮겨서 보존하도록 할 수 있다.
+ex) cp /redis/data/dump.rdb /somewhere/safe/dump.$(date +%Y%m%d%H%M).rdb
+
+-RDB 스냅샷으로 복구하려면 dir 옵션의 경로로 옮기고 읽기/쓰기 권한을 레디스 인스턴스를 실행한 사용자에게 줘야 한다. 인스턴스를 SHUTDOWN NOSAVE 로 종료하고 덤프 파일 이름을 dbfilename 에서 정한 이름으로 바꾼다. 재시작할 때 데이터셋이 레디스로 로드된다.
+
+
+@ RDB 살펴보기
+
+-레디스는 인메모리 데이터를 기본적으로 dump.rdb 로 덤프한다.
+
+-RDB 파일의 매직 스트링은 REDIS0008 이다. 이어지는 메타데이터는 다음과 같다.
+	-redis-ver: 레디스 인스턴스 버전
+	-redis-bits: 호스트 OS 비트
+	-ctime: RDB 파일이 만들어진 유닉스 타임스탬프
+	-used-mem: 덤핑할 때의 메모리 사용량
+	-repl_stream_db: 레플리케이션이 활성화됐다면 레플리케이션 체인에서의 db 의 인덱스
+	-aof-preamable: RDB 스냅샷을 AOF 파일의 preamable 로 포함시킬지 여부
+	-repl-id: 마스터의 레플리케이션 ID
+	-repl-ffoset: 마스터의 레플리케이션 오프셋
+
+-FA 는 보조 오퍼레이션 코드다. 이 코드 다음엔 항상 키-값 쌍이 있다.
+
+-메타데이터 다음엔 데이터베이스 인덱스, 해시 리사이즈 코드, 데이터베이스 리사이즈 오퍼레이션 코드, 익스파이어 리사이즈 코드가 나온다. 키-값 쌍의 형식은 다음과 같다.
+| Expiration | Timestamp | Data Type | Key Length | Key | Value Length | Value |
+
+-RDB 파일은 EOF 와 CRC64 체크섬으로 끝난다.
+
+
+@ AOF 다루기
+
+-RDB 만으론 데이터 보관에 부족하다. 단순히 특정 시간에서의 레디스의 스냅샷을 뜰 뿐이기 때문이다. 레디스 프로세스가 크래시되면 RDB 간격 사이의 변경 사항이 소실된다.
+
+-AOF 는 append-only 로그 파일로 레디스 서버에의 write 명령을 기록한다. 모든 write 커맨드가 파일에 기록되기 때문에 RDB 보다 더 안정적이다.
+
+-AOF 퍼시스턴스를 활성화하려면 CONFIG SET 을 사용한다. 영구히 활성화하려면 redis.conf 를 수정한다.
+ex) CONFIG SET appendonly yes
+
+-비활성화하려면 appendonly 를 no 로 설정한다.
+
+-AOF 기능이 켜져있나 보려면 INFO PERSISTENCE 의 AOF 아이템을 확인한다.(aof_enabled:1) 레디스 data 디렉토리의 appendonly.aof 파일을 확인해도 된다.
+
+-AOF 옵션이 활성화되면 AOF 파일이 Redis data 디렉토리에 만들어진다. 기본 이름은 appendonly.aof 로 appendfilename 파라미터로 바꿀 수 있다. 현재 메모리에 있는 데이터로도 채운다.
+
+-레디스 서버가 write 명령을 받고 실제로 메모리의 데이터를 바꿀 때마다 그 명령을 AOF 파일에도 쓴다. 이 내용은 버퍼링되며 fsync()로 플러시된다.
+
+-fsync()의 주기는 appendfsync 파라미터로 수정할 수 있다.
+	-always: 모든 write 커맨드마다 실행된다. 따라서 명령 소실은 딱 하나만 생길 수 있지만 fsync()가 블로킹 콜이기 때문에 물리 디스크의 쓰기 성능에 레디스의 성능도 영향을 받는다. 성능 저하가 클 수 있으므로 추천되지 않는다.
+	-everysec: 매초 부른다. 1초 단위의 명령만 유실될수 있다. 데이터 내구성과 성능 사이의 균형을 맞출 때 추천된다.
+	-no: 레디스가 직접적으로 부르지 않고 OS 가 플러시 시점을 결정하게 한다. 리눅스는 대부분 30초다.
+-물론 레디스 서버를 종료할 땐 fsync()를 명시적으로 부른다.
+
+-aof 파일로 레디스 서버를 복구할 땐 그냥 단순히 모든 명령을 하나씩 부를 뿐이다.
+
+-레디스가 계속 write 명령을 AOF 파일에 덧붙이기 때문에 파일 크기가 굉장히 커질 수 있다. 이것 때문에 리플레이 프로세스가 느려질 수 있다.
+
+-레디스는 AOF 파일 압축 메커니즘으로 AOF rewrite 를 제공한다. 레디스의 키가 지워지거나 만료됐을 수 있으므로 이런 키들은 AOF 파일에서 제외될 수 있다. 또한 어떤 키의 값들은 여러번 갱신되므로 마지막 값만 AOF 파일에 기록되면 된다. BGREWRITEAOF 로 리라이트 프로세스를 시작할 수 있으며, 레디스가 알아서 실행하도록 할 수도 있다.
+
+-redis-check-aof 툴로 깨진 AOF 파일을 복구할 수 있다.
+
+
+@ AOF 탐색하기
+
+-AOF 파일을 초기화하려면 먼저 AOF 퍼시스턴스를 비활성화하고 레디스의 모든 데이터를 삭제한다. 그 다음 aof 퍼시스턴스를 활성화하면 빈 aof 파일이 생긴다. 
+
+-레디스의 커맨드는 RESP 포맷으로 AOF 파일에 저장된다. 예외는 둘이다.
+	-시작의 SELECT 0 은 database 0 이 선택됐다는 것이다. 레디스는 multiple databases 를 지원하며 0부터 15까지로 지칭할 수 있고 기본은 0이다.
+	-아무 데이터도 바꾸지 않는 명령은 기록되지 않는다.
+
+-AOF 리라이트를 위해 자식 프로세스가 포크된다. 새 AOF 파일을 만들어 리라이트 결과물을 저장하기 때문에 이게 실패해도 원본 파일엔 영향을 미치지 않는다. 부모 프로세스는 계속해 트래픽을 처리하고 write 명령을 덤프한다. 이때도 자식 프로세스는 COW 메커니즘을 사용하기 때문에 포크 후 부모의 변경 데이터는 알 수 없다. 레디스는 이걸 해결하기 위해 부모 프로세스가 aof_rewrite_buf_blocks 라는 버퍼에 포크 후의 write 명령을 푸시하도록 한다.
+
+-자식 프로세스가 새 AOF 파일 리라이팅을 끝내면 부모 프로세스로 시그널을 보낸다. 부모 프로세스는 이 버퍼의 명령들을 새 AOF 파일로 플러시하고 그 다음 새 파일로 이전 AOF 파일을 덮어쓴다.
+
+-BGREWRITEAOF 명령으로 수동으로 AOF 를 실행하는 것 말고도 레디스가 자동으로 AOF 리라이트를 실행하도록 설정할 수 있다. 다음 두 설정값이 영향을 미친다.
+	-auto-aof-rewrite-min-size: AOF 파일 크기가 이 값을 넘기 전엔 rewrite 를 하지 않는다. 기본값은 64MB다.
+	-auto-aof-rewrite-percentage: 레디스가 마지막 AOF 리라이트 이후 AOF 파일 크기를 기억하도록 한다. 현재 AOF 파일 크기가 이 비율만큼 커졌다면 새 AOF 리라이트가 실행된다. 이걸 0으로 설정하면 자동 AOF 리라이트가 비활성화된다. 기본값은 100이다.
+
+-INFO PERSISTENCE 로 AOF 리라이트 정보를 볼 수 있다. aof_last_bgrewrite_status 는 마지막 AOF 리라이트 실행의 결과를, aof_base_size 는 마지막 AOF 파일의 크기를, aof_rewrite_buffer_length 는 aof_rewrite_buf_blocks 의 크기를 보여준다.
+
+
+@ RDB 와 AOF 조합하기
+
+-RDB 의 경우 두 스냅샷 사이에 쓴 데이터는 손실될 수 있다. RDB fork() 도중의 지연과 메모리 사용량은 트래픽이 많고 데이터셋이 클 때 문제가 될 수 있다. 하지만 AOF 랑 비교하면 RDB 덤핑 파일은 더 작고 복구도 빠르다.
+
+-이 둘을 한번에 사용할 수도 있다. 4 이후 버전의 레디스에선 이 둘을 같이 사용할 때 AOF 와 mixed format 퍼시스턴스를 사용하는게 좋았다. 그렇지 않으면 직접 BGREWRITEAOF 를 불러도 AOF 파일에 아무것도 기록되지 않는다. 성능을 위해서 약간의 데이터 손실을 감수할 수 있으면 RDB 만 쓰는게 좋았다. AOF 만 쓰는건 레디스 개발자인 Antirez 도 추천하지 않는다.
+
+-레디스는 RDB 덤핑과 AOF 리라이트가 동시에 실행되지 않음을 보장한다. 레디스가 시작할 때 RDB 파일이 있든 없든 언제나 AOF 파일이 있으면 먼저 읽는다. AOF 가 데이터 정합성에 더 맞다고 간주하기 때문이다.
+
+-AOF 를 읽을 때 mixed format 퍼시스턴스가 활성화됐으면 레디스는 먼저 AOF 의 처음 다섯 글자를 읽어보고 RDB 의 매직 스트링인 REDIS 면 AOF 파일은 mix formatted 이다. 그럼 레디스 서버는 RDB 를 먼저 일고 그 다음 AOF 로 넘어간다.
+
+
+<Chapter 7 Setting Up High Availability and Cluster>
+
+-데이터 양이 많고 HA(high availability)가 중요한 운영 환경에선 레디스 인스턴스 하나론 부족하다. 레플리케이션과 퍼시스턴스로 데이터 중복은 해결할 수 있지만 사람의 개입 없인 마스터 인스턴스가 다운됐을 때 복구할 수가 없다.
+
+-HA 아키텍처에서 가장 널리 쓰이는건 레디스가 2.6부터 네이티브하게 지원해온 Redis Sentinel 이다. 이걸로 내결함성 있는 레디스 서비스를 운영할 수 있다.
+
+-레디스에 저장되는 데이터의 양이 늘어나면(보통 16GB 이상) 레디스의 메모리 사용량과 프로세스 파워가 어플리케이션의 병목지점이 될 수 있다. 스케일아웃, 레디스 노드를 늘리는게 필요해졌다. Redis Cluster 는 3.0부터 지원되기 시작했다. 데이터셋을 여러 개의 레디스 마스터-슬레이브 인스턴스로 파티셔닝한다.
+
+@ 센티넬 설치
+
+-레디스 센티넬은 레디스 마스터와 슬레이브에 대한 보호를 한다. 센티넬 자체도 장애가 생길 수 있기 때문에 하나로 HA 를 달성할 수는 없다. 마스터 페일오버 결정이 다수결(quorum) 시스템에 따라 결정되기 때문에 최소한 3개의 센티넬 프로세스가 필요하다.
+
+-만약 여러 개의 센티넬이 마스터가 다운됐음을 확인하면 그 중 하나가 슬레이브 하나를 새 마스터로 승격시킨다.
+
+-설정만 잘해주면 이 전체 프로세스가 사람 개입없이 이뤄진다.
+
+-예제 환경은 다음과 같다.
+	-Master: 192.168.0.31:6379
+	-Slave-1: 192.168.0.32:6379
+	-Slave-2: 192.168.0.33:6379
+	-Sentinel-1: 192.168.0.31:26379
+	-Sentinel-2: 192.168.0.32:26379
+	-Sentinel-3: 192.168.0.33:26379
+
+-각 호스트에 sentinel.conf 파일을 준비한다. 샘플 카피는 소스에서 가져올 수 있다. 
+ex)
+port 26379
+dir /tmp
+sentinel monitor mymaster 192.168.0.31 6379 2
+sentinel down-after-milliseconds mymaster 30000
+sentinel parallel-syncs mymaster 1
+sentinel failover-timeout mymaster 180000
+
+-센티넬 프로세스는 다음과 같이 실행한다
+bin/redis-server conf/sentinel.conf -sentinel
+
+-센티넬 로그는 다음과 같이 본다
+monitor master mymaster 192.168.0.31
+
+-redis-cli 로 센티넬에 접속해 INFO SENTINEL 로 확인할 수 있다.
+ex) redis-cli -p 26379
+INFO SENTINEL
+
+-레디스 센티넬은 레디스 데이터 서버에 대한 가드 프로세스이므로 데이터 서버와 다른 포트를 사용해야 한다. 기본 포트는 26379다.
+
+-센티넬이 새 마스터 서버를 모니터링하게 하려면 설정 파일에 다음과 같이 추가하면 된다.
+	sentinel monitor <master-name> <ip> <port> <quorum>
+
+ex) sentinel monitor mymaster 192.168.0.31 6379 2
+	=> 센티넬이 마스터 서버 192.168.0.31:6379를 mymaster 란 이름으로 모니터링하며, 2개 이상의 센티넬이 이 서버가동작하지 않는다고 동의하면 장애복구를 시도하도록 한다.
+
+-down-after-milliseconds 는 센티넬이 서버가 죽었다고 판정할 때까지 인정하기 위해 기다릴 시간이다. 센티넬은 서버가 살아있는지 확인하기 위해 매초마다 핑을 보낸다.
+
+-예제에선 서버가 30초를 넘게 응답하지 않으면 다운된 것으로 판단한다.
+
+-마스터 장애 복구가 시작되면 슬레이브들 중 하나가 새 마스터로 선출되고 나머지는 새 마스터로부터 복제한다. parallel-syncs 옵션이 얼마나 많은 슬레이브가 새 마스터로부터 동시에 동기화를 할 수 있는지 결정한다.
+
+-센티넬 프로세스는 다음과 같이 실행한다. 레디스를 컴파일했을 때 나오는 redis-sentinel 파일은 redis-server 로의 심볼릭 링크다.
+	redis-server <sentinel.conf> sentinel
+
+-INFO SENTINEL 로 마스터를 확인하면 슬레이브와 다른 센티넬들까지도 알아낼 수 있다. 센티넬은 슬레이브의 정보를 INFO REPLICATION 을 마스터에 요청해 받아온다. 슬레이브 구조가 계층적이라면 재귀적으로 가져온다.
+
+-10초마다 각 센티넬은 INFO REPLCONF 을 모니터링 중인 모든 데이터 노드(마스터와 확인된 슬레이브들)에 보내 최신 정보를 가져온다.
+
+-다른 센티넬 프로세스를 감지하고 통신하기위해 각 센티넬은 2초마다 자신의 상태와 자신이 보는 마스터의 상태에 대한 메시지를 __sentinel__:hello 채널에 발행한다. 다른 센티넬은 이 채널을 구독해서 정보를 확인할 수 있다. 물론 이 메시지는 그 채널을 구독만 하면 다른 서버에서도 볼 수 있다.
+
+-레디스 센티 설정파일은 슬레이브와 다른 센티넬의 상황을 반영해 업데이트될 수 있으므로 센티넬 프로세스에게 쓰기 권한이 있어야 한다.
+
+-자바 클라이언트에서 마스터 서버의 주소를 API 로 넘겼는데, 레디스 센티넬이 활성화됐다면 최신 마스터 정보를 가져올 때 센티넬을 통해야 한다. 다음 명령으로 가능하다. 제디스와 redis-py 모두 이걸 지원한다.
+	sentinel get-master-addr-by-name <master-name>
+
+@ 센티넬 테스트하기
+
+@ 마스터 페일오버를 수동으로 유발하기
+
+-페일오버 명령은 다음과 같다
+ex) SENTINEL FAILOVER MYMASTER
+
+-예제에선 센티넬이 강제로 마스터를 페일오버하고 슬레이브를 프로모트하게 만들었다.
+	sentinel failover <master-name>
+
+-페일오버가 수동으로 트리거되면 페일오버를 실행하기 전에 다른 센티넬의 동의를 구할 필요없이 바로 리더를 선출한다.
+
+-센티넬은 슬레이브를 마스터로 만들기 위해 slaveof no one 명령을 슬레이브로 보낸다.
+
+@ 마스터가 다운된 상황을 시뮬레이트하기
+
+-마스터가 내려간걸 센티넬이 감지하면 핑을 계속하다 마스터를 +sdown 으로 마킹한 다음 다른 센티넬에도 상황을 묻는다. 마스터가 다운된 것을 확인한 센티넬이 +odown 으로 마킹하고 그 수가 <quorum>을 넘어가면 동작한다.
+
+-다른 센티넬이 페일오버를 시도한다.
+
+@ 슬레이브 둘이 다운된 상황 시뮬레이트하기
+
+-min-slave-to-write 를 1로 하고 슬레이브 둘을 내려서 마스터만 남긴다. 이 옵션은 write 요청을 받아들이기 위해 필요한 슬레이브의 최소 개수다. 살아있는 슬레이브가 이것보다 적으면 마스터는 write 명령을 거부한다.
+
+@ 센티넬이 다운된 상황 시뮬레이트하기
+
+-하나만 다운된 상태에선 quorum 수를 여전히 채울 수 있기 때문에 objectively down 과 리더 선출이 가능하지만, 두개가 다운된 상태에선 마스터를 +sdown 으로만 마킹하지 페일오버는 일어날 수 없다.
+
+https://redis.io/topics/sentinel
+
+@ 센티넬 관리하기
+
+-레디스 센티넬은 마스터와 슬레이브 관리 말고도 센티넬 이벤트나 페일오버와 관련해서 스크립트를 실행하는 것도 가능하다.
+
+-센티넬에서 현재의 마스터 데이터 서버 정보를 가져오려면 SENTINEL GET-MASTER-ADDR-BY-NAME 을 실행한다.
+ex) SENTINEL GET-MASTER-ADDR-BY-NAME
+1) "192.168.0.31"
+2) "6379"
+
+-모니터링 중인 모든 마스터의 정보를 가져오려면 SENTINEL MASTERS 를 실행한다.
+ex) SENTINEL MASTERS
+1) 1) "name"
+2) "mymaster"
+3) "ip"
+4) "192.168.0.31"
+5) "port"
+...
+
+-어떤 마스터의 슬레이브 정보들을 가져오려면 SENTINEL SLAVES <master-name>을 실행한다.
+ex) SENTINEL SLAVES mymaster
+1) 1) "name"
+2) "192.168.0.33:6379"
+3) "ip"
+4) "192.168.0.33"
+5) "port"
+6) "6379"
+7) "runid"
+8) "..."
+...
+
+-센티넬 설정을 갱신하려면 SENTINEL SET 을 실행한다.
+ex) SENTINEL SET MYMASTER DOWN-AFTER-MILLISECONDS 10
+OK
+
+-스크립트 설정도 이걸로 한다.
+ex) SENTINEL SET mymaster notification-script ...
+
+-센티넬이 장애 상황에 자동으로 스크립트를 실행하도록 할 수 있다. 예를 들어 마스터와 슬레이브의 설정이 서로 다를 때 쓸만하다(ex: RDB 를 마스터엔 끄고 슬레이브에만 켜둘 때). 페일오버가 일어나면 슬레이브 중 하나가 마스터가 되지만 설정은 그대로인데 이 때 스크립트를 통해 바꿔줄 수가 있다.
+
+-위 예제에선 센티넬 이벤트에 자동으로 스크립트를 실행하도록 했다. 이를 센티넬 설정에선 notification-script 라고 한다. 파라미터는 <event_type>과 <event_description>이다. 이걸로 시스템 관리자나 운영자에게 이벤트를 알릴 수 있다.
+
+-페일오버 상황에서 설정값을 바꾸는 것도 가능하다. 이걸 client-reconfig-script 라 한다. 파라미터는 <master-name> <role> <state> <from-ip> <from-port> <to-ip> <to-port> 이다.
+	-<state> 는 언제나 failover
+	-<role>은 이 센티넬의 역할 leader 나 observer
+	-from 은 기존 마스터, to 는 새 마스터의 주소다.
+
+-notification-script 와 client-config-script 는 설정이 활성화된 모든 센티넬에서 실행된다. 하지만 이메일로 알리는 notification-script 같은건 하나에서만 일어나도록 해두는게 좋다.
+
+
+ex) <sentinel_events_notify.py>
+#!/usr/bin/env python
+import datetime
+import os
+import smtplib
+import sys
+from email.mime.multipart import MIMEMultipart
+from email.mime.application import MIMEApplication
+from email.mime.base import MIMEBase
+from email.mime.text import MIMEText
+from email.utils import formatdate
+from email import Encoders
+from email.message import Message
+
+def main():
+    event_type = sys.argv[1]
+    event_desc = sys.argv[2]
+    mail_content = event_type + ":" + event_desc
+
+    send_mail("redis-sentinel-notify@example.com",
+              ["redis-ops@example.com","redis-notify-group@example.com"],
+              "Redis Sentinel Event Notification Mail",
+              mail_content,
+              cc=["xxx@example.com"],
+              bcc=["xxx@example.com"]
+            )
+    sys.exit(0)
+
+def send_mail(fromPerson,toPerson, subject="", text="",files=[], cc=[], bcc=[]):
+    server = "smtp.example.com"
+    message = MIMEMultipart()
+    message['From'] = fromPerson
+    message['To'] = ', '.join(toPerson)
+    message['Date'] = formatdate(localtime=True)
+    message['Subject'] = subject
+    message['Cc'] = ','.join(cc)
+    message['Bcc'] = ','.join(bcc)
+    message.attach(MIMEText(text))
+
+    for f in files:
+        part = MIMEApplication(open(f,"rb").read())
+        part.add_header('Content-Disposition', 'attachment', filename=filename)
+        message.attach(part)
+
+    addresses = []
+    for x in toPerson:
+        addresses.append(x)
+    for x in cc:
+        addresses.append(x)
+    for x in bcc:
+        addresses.append(x)
+
+    smtp = smtplib.SMTP_SSL(server)
+    smtp.login("redis-sentinel-notify","xxxxxx")
+    smtp.sendmail(message['From'],addresses,message.as_string())
+    smtp.close()
+    
+if __name__ == '__main__':
+main()
+
+
+<rdb_control.bash>
+#!/bin/bash
+set -e
+
+MASTERIP=${6}
+MASTERPORT=${7}
+SLAVEIP=${4}
+SLAVEPORT=${5}
+MYIP=192.168.0.31 # Set the correct IP address for all hosts
+
+#if master
+if [ ${MASTERIP} = ${MYIP} ]; then
+    #Disable RDB
+    /redis/bin/redis-cli -h ${MYIP} -p ${MASTERPORT} config set save ""
+
+    exit 0
+
+#or slave
+else
+    /redis/bin/redis-cli -h ${MYIP} -p ${SLAVEPORT} config set save "900 1 300 10 60 10000"
+    exit 0
+fi
+
+exit 1
+
+
+-실행하는 스크립트는 성공하면 0을 리턴해야 한다. 1을 리턴하면 최대 10번까지 재시도하며, 60초내로 끝나지 않으면 SIGKILL 로 죽이고 최대 10번까지 재시도한다. 1보다 큰 값을 리턴하면 아예 재시도하지 않는다.
+
+@ 레디스 클러스터 설치하기
+
+-레디스 데이터의 양이 늘어나면 파티션 돼야 한다. 레디스 클러스터는 3.0 부터 지원된다. 여기선 setup-test-administration 과정으로 레디스 클러스터를 이용해 자동 데이터 샤딩(sharding)과 고가용성(high availability)을 달성하는 것을 보여준다.
+
+-이를 위해서 src/script 에서 redis.trib.rb 스크립트를 가져와야한다.
+
+-예제에서 레디스 클러스터는 마스터 노드가 세개 있고, 각각 하나의 슬레이브 인스턴스 노드를 가진다.
+ex)
+client
+192.168.1.57
+hadoop1
+Master-6379
+Slave-6381
+
+192.168.1.59
+hadoop2
+Master-6380
+Slave-6379
+
+192.168.1.58
+hadoop3
+Master-6381
+Slave-6380
+
+1) 각 레디스 인스턴스는 고유한 설정 파일(redis.conf)을 가진다. 클러스터 기능을 활성화기 위해 모든 레디스 인스턴스에 설정 파일을 두고 IP, 포트, 로그 파일을 바꾼다.
+ex) conf/redis-6379.conf
+daemonize yes
+pidfile "/redis/run/redis-6379.pid"
+port 6379
+bind 192.168.1.57
+logfile "/redis/log/redis-6379.log"
+dbfilename "dump-6379.rdb"
+dir "/redis/data"
+...
+cluster-enabled yes
+cluster-config-file nodes-6379.conf
+cluster-node-timeout 10000
+
+2) 레디스 클러스터가 실행되는 동안 각 노드는 두 TCP 소켓을 연다. 하나는 클라이언트와 연결하기 위한 표준 레디스 프로토콜이다. 두번째는 첫 포트+10000으로 노드 사이 정보 교환을 위한 커뮤니케이션 버스다. 10000은 하드코딩된 값이므로 레디스 클러스터 노드의 리스닝 포트를 55536보다 더 크게 잡으면 안된다.
+
+3) 설정 상태는 레디스에서 ls conf/ 로 확인해볼 수 있다. 
+
+4) data 디렉토리를 정리하고 각 레디스 인스턴스를 호스트에서 실행한다.
+ex) bin/redis-server conf/redis-6379.conf
+
+5) 레디스 인스턴스가 실행되면 노드의 설정 파일이 생성된다. data 디렉토리에서 확인할 수 있다.
+
+6) 클러스터를 셋업하기 전에 레디스 클러스터의 실행 정보를 INFO CLUSTER 로 가져올 수 있다. 레디스 프로세스의 정보는 ps 로 보면 된다.
+ex) bin/redis-cli -h 192.168.1.57 -p 6379 INFO CLUSTER
+# Cluster
+cluster_enabled: 1
+...
+
+7) 각 레디스 클러스터는 redis-cli CLUSTER MEET 으로 서로 만나게 할 수 있다. 이건 하나의 노드에서만 해야 한다.
+ex) bin/redis-cli -h 192.168.1.57 -p 6379 CLUSTER MEET
+
+8) 호스트이름을 클러스터의 노드 주소로 한다면 호스트 이름이 IP 와 올바르게 매핑돼 있어도 Invalid address specified 오류가 발생한다.
+
+9) 다음으로 데이터 슬롯을 할당한다. 하나의 호스트에서 redis-cli 를 통해 호스트와 포트를 지정해 할 수 있다.
+ex) for i in {0..5400}; do redis-cli -h 192.168.1.57 -p 6381 CLUSTER ADDSLOTS
+
+-만약 슬롯이 이미 할당돼 있다면 ERR Slot n is already busy 오류가 발생한다.
+
+-만약 지정한 슬롯의 ID 가 0에서 16383 사이를 벗어난 값이면 ERR Invalid or out of range slot 오류가 발생한다.
+
+10) 클러스터에 속한 노드에서 노드 목록을 보려면 CLUSTER NODES 명령을 사용한다.
+
+11) 데이터 복제를 구현하려면 노드를 마스터 노드의 슬레이브로 만들어야 한다.
+ex) bin/redis-cli -h 192.168.1.59 -p 6379 CLUSTER REPLICATE 5828
+..
+
+12) 제대로 복제됐는지 확인하기 위해 CLUSTER NODES 를 실행하고 CLUSTER INFO 로 정보를 확인한다.
+
+13) 레디스 클러스터 셋업이 끝나면 단순히 키값 쌍을 넣어보는것 만으로 확인할 수 있다.
+ex) set foo bar
+-> redirected to slot [12182] located at 192.168.1.58:6381
+
+
+-위에서 먼저 레디스 클러스터의 설정 파일을 준비했다.
+	cluster-enabled yes
+	cluster-config-file nodes-6379.conf
+	cluster-node-timeout 10000
+
+-각 인스턴스에 리스닝 포트와 데이터 경로를 따로 준 다음 cluster-enabled 를 yes 로 해서 클러스터 기능을 활성화했다. 또한 각 레디스 인스턴스의 설정 파일은 레디스 클러스터 셋업 도중 만들어지고 클러스터 정보가 바뀔 때마다 저장돼야 한다. cluster-config-file 옵션이 이 설정 파일의 이름을 결정한다. 또한 이 파일은 수동으로 바뀌어선 안된다.
+
+-노드 타임아웃은 다음과 같다. 만약 정해진 시간이 흐르면 페일오버가 발생하고 슬레이브를 마스터로 승격시킨다.
+
+-각 인스턴스의 설정 파일을 확인하고 정리작업을 한 후 레디스 인스턴스를 실행시켰다.
+
+-노드가 클러스터 모드로 동작하는지 확인하려면 redis-cli 에서 CLUSTER INFO 를 실행하거나 레디스 인스턴스 로그에서 Running mode 를 확인한다. 클러스터 노드 ID 는 레디스 클러스터에서 인스턴스의 ID 로 로그에 기록된다. 또한 OS 커맨드 ps 를 통해서도 알 수 있다.
+
+-레디스 클러스터의 노드들은 레디스 클러스터 프로토콜로 네트워크 망 구조의 형태로 서로 통신한다. 이를 위해 먼저 각 노드가 서로 만나서 클러스터 형태로 동작할 수 있도록 해야한다. CLUSTER MEET 이 이 역할을 한다.
+
+-그렇다고 이 명령을 모든 노드에서 실행할 필요는 없다. 하나의 노드가 자신이 알고 있는 노드의 정보를 다른 노드에게 전달해주기 때문이다.(heartbeat 패킷을 통한 exchange-of-gossip 방식) 혼란을 줄이기 위해 하나의 노드가 다른 모든 노드를 만나도록 할 수 있다.
+
+-레디스 클러스터에서 데이터는 16384 해시 슬롯으로 분산되며 알고리즘은 다음과 같다.
+	HASH_SLOT = CRC16(key) mod 16384
+
+-각 마스터 노드는 서브레인지(sub-range) 해시 슬롯을 할당해서 전체 데이터셋의 일부를 저장한다. 이를 위해 CLUSTER ADDSLOTS 명령을 통해 마스터 노드들에 슬롯을 할당해야 한다.
+
+-이후 CLUSTER NODES 명령으로 클러스터의 상태를 확인한다. 내용은 다음과 같다.
+	[Node-ID] [Instance-IP:Client-Port@Cluster-Bus-Port][Master\Slave\Myself] [-\Node-ID] [Ping-Sent timestamp
+
+-데이터 중복(data redundancy)을 제공하기 위해 슬레이브를 CLUSTER REPLICATE node-id 명령으로 각 마스터 노드들에 할당한다. 레플리케이션을 설정한 다음 master-slave 관계를 CLUSTER NODES 명령의 결과를 통해 확인할 수 있다.
+
+-CLUSTER INFO 로 전체 클러스터의 메트릭을 가져올 수 있다.
+
+-클러스터가 제대로 동작하는지 확인하려면 redis-cli 를 -c 옵션으로 실행해 클러스터 모드로 실행할 수 있다. 이후 단순히 키-값 쌍을 넣거나 조회해본다. 그럼 접속된 노드가 redis-cli 의 명령을 클러스터의 적절한 노드로 보낸다.
+
+-이런 것들이 너무 복잡할 수 있으니 단순히 redis-trib.rb 스크립트를 사용해 레디스 클러스터를 만들고 관리할 수 있다.
+ex) 클러스터 확인
+./script/redis-trib.rb check 192.168.1.57:6379
+
+-proof-of-concept 확인을 위해 노드 6개짜리 레디스 클러스터를 마스터 3개 슬레이브 3개로 호스트 하나에 구성하는 것을 redis/utils/create-cluster 스크립트로 할 수 있다.
+
+
+@ 레디스 클러스터 테스트하기
+인스턴스 이름, IP, 포트, ID, 슬롯
+I_A: 192.168.1.57, 6379, 58525, 0-5400
+I_A1: 192.168.1.59, 6379, bc7b4, --
+I_B: 192.168.1.59, 6380, 2ff47, 5401-11000
+I_B1: 192.168.1.58, 6380, 549b5, --
+I_C: 192.168.1.58, 6381, eeeab, 11001-16383
+I_C1: 192.168.1.57, 6381, 7e069, --
+
+-테스트 용으로 다음 스크립트를 이용한다.
+	rb coding/redis-rb-cluster/consistency-test.rb 192.168.1.59 6380
+
+1) I_A 를 크래시시킨다. 마스터 다운은 DEBUG SEGFAULT 커맨드로 테스트한다.
+bin/redis-cli -h 192.168.1.57 -p 6379 -c DEBUG SEGFAULT
+=> server closed the connection
+2) I_A 로그 인스턴스를 확인한다
+3) 테스트 프로그램의 출력을 확인한다.
+4) I_A! 인스턴스의 로그를 확인한다.
+5) 다른 노드의 로그를 확인한다.
+6) 클러스터의 현재 상태를 확인한다.
+
+-이후 크래시된 노드를 복구한다.
+p241 부터 참조.
+
+-테스트 스크립트 consistency-test.rb 로 주기적으로 레디스 클러스터에 쓰거나 읽을 수 있다. 스크립트가 실행되는 동안 읽기 쓰기 횟수 및 오류 로그가 기록되며 데이터 부정합(inconsistency)도 잡아낸다.
+
+-첫번째 테스트. 먼저 슬레이브 인스턴스가 마스터로의 커넥션이 끊겼음을 확인했다. 10초 동안 마스터에 재접속을 시도하는데 이건 cluster-node-timeout 으로 제어된다. 결과적으로 FAIL 메시지를 받고(I_B 가 이걸 감지했다) 클러스터의 상태는 실패로 간주된다.
+
+-I_A1 이 나머지 두 마스터로부터 표를 받고 새 마스터로 선출되며 이후 클러스터 상태가 다시 OK 로 돌아간다.
+
+-두번째 테스트에선 I_A 인스턴스를 재시작는데 이 인스턴스는 새 마스터인 I_A1 의 슬레이브가 됐다. I_A 의 FAIL 상태는 삭제됐고 재동기화가 시작됐따. 이후 I_A1 은 0-5400 슬롯을 I_A 를 통해 제공하게 된다.
+
+-세번째 테스트에선 슬레이브 I_C1 을 크래시했다. 이때 슬레이브가 슬롯을 할당받지 않은 상태였기 때문에 클러스터의 상태는 바뀌지 않았다.
+
+-마지막 테스트는 하나의 샤드에서 마스터와 슬레이브를 모두 다운시켰다. 결과적으로 모든 슬롯을 커버할 수 없게 됐으므로 클러스터의 상태는 FAIL 이되고 테스트 프로그램도 CLUSTERDOWN The cluster is down 오류를 출력한다.
+
+-사실은 FAIL 메시지를 받기 전에 PFAIL(possible failure) 상태가 먼저 클러스터의 노드들에 전파된다. 이 상태는 노드가 마스터냐 슬레이브냐에 상관없이 다른 노드가 unreachable 상태라면 그 노드를 PFAIL 상태로 플래그하고 하트비트로 이 정보를 보낼 수 있다.
+
+-노드 A 가 B 를 PFAIL 로 설정하고나서, A 가 PFAIL 이나 FAIL 을 NODE_TIMEOUT*2 시간 동안 과반수의 마스터로부터 받으면, 이 PFAIL 이나 FAIL 메시지를 다른 노드로 브로드캐스트한다.
+
+-예제 시나리오에서 만약 마스터 두개를 거의 동시에 다운시킨다면 클러스터는 페일오버를 할 수가 없는데 이는 마스터의 과반수가 다운되서 PFAIL 을 FAIL 로 바꿀 수가 없다. 이 때문에 운영환경에선 절대로 과반수의 마스터를 같은 호스트에 배치해선 안된다.
+
+
+@ 레디스 클러스터 관리하기
+
+-클러스터는 단일 마스터-슬레이브 구조보다 훨씬 관리하기가 어렵다.
+
+-클러스터의 정보는 CLUSTER INFO 로 가져온다.
+ex) bin/redis-cli -h 192.168.1.57 -p 6381 -c CLUSTER INFO
+
+-클러스터의 노드들 정보느느 CLUSTER NODES 로 가져온다.
+ex) bin/redis-cli -h 192.168.1.57 -p 6381 -c CLUSTER NODES
+
+-수동으로 페일오버를 일으키키고 슬레이브를 마스터로 승격시킨다. CLUSTER FAILOVER 
+ex) bin/redis-cli -h 192.168.1.57 -p 6381 -c CLUSTER FAILOVER
+
+-슬레이브의 정보를 특정 마스터로부터 가져온다. CLUSTER SLAVES 7e069
+ex) bin/redis-cli -h 192.168.1.57 -p 6381 -c CLUSTER SLAVES 7e069
+
+-동작중인 클러스터에 샤드(마스터와 그 슬레이브 인스턴스들)을 추가할 수 있다.
+	1) 먼저 마스터와 슬레이브의 설정 파일을 준비한다. 포트는 6382
+	2) 두 인스턴스를 각각 192.168.1.57, 192.168.1.59 에서 시작한다
+	3) 마스터와 슬레이브를 모두 추가한다.
+	ex) bin/redis-cli -h 192.168.1.57 -p 6379 -c CLUSTER MEET 192.168...
+		-노드를 추가하려 할 때 오류가 발생한다면 그 노드가 데이터를 가지고 있거나 노드 설정 파일이 이미 존재하는 경우다.
+		Node .. is not empty. Either the node already knows other nodes (check with CLUSTER NODES) or contains some key in database 0.
+		-이럴 땐 다음을 확인한다.
+			1) dir 옵션의 디렉토리에서 노드 설정 파일을 삭제한다.
+			2) 노드에 redis-cli 로 접속해 FLUSHDB 커맨드를 실행한다.
+			3) 모든 RDB, AOF 파일을 삭제한다.
+	4) 두 노드를 확인한다.
+	ex) script/redis-trib.rb check 192.168.1.57:6381
+	5) 두 인스턴스의 레플리케이션을 설정한다
+	bin/redis-cli -h 192.168.1.57 -p 6382 -c CLUSTER REPLICATE 7a..
+	6) 레플리케이션 관계를 확인한다
+	ex) script/redis-trib.rb check 192.168.1.57:6381
+	7) 500개의 슬롯을 I_A 로부터 새로 추가된 인스턴스로 마이그레이트 한다.
+	ex) script/redis-trib.rb reshard --from bc7b4 ...
+	8) 클러스터를 다시 확인한다.
+	9) 동작중인 클러스터에서 샤드(마스터와 슬레이브 모두)를 제거한다
+		1) 슬레이브 노드를 제거
+		ex) script/redis-trib.rb del-node 192.168.1.57:6379 a693...
+		2) 제거할 마스터 노드에 할당된 슬롯을 마이그레이트한다
+		ex) script/redis-trib.rb reshard --to bc7b4...
+		3) 마스터 노드를 제거한다
+		ex) script/redis-trib.rb del-node 192.168.1.57:6379 7abe...
+		4) 클러스터 상태를 확인한다
+
+-슬롯이 노드 사이에 리샤드 되는 동안 클러스터로의 읽기/쓰기 요청은 영향을 받지 않는다.
+
+-슬롯 커맨드엔 CLUSTER ADDSLOTS, CLUSTER DELSLOTS, CLUSTER SETSLOTS 등의 명령이 있다. 클러스터의 요청 처리를 방해하지 않으면서 리샤딩 명령을 사용하는 것은 중요하다.
+
+<Chapter 8 Deploying to a Production Environment>
+
+-레디스를 리눅스 시스템에 디플로이하는 방법을 다룬다.
+
+@ 레디스를 리눅스에 디플로이 하기
+
+-다른 OS 에도 가능하지만 리눅스에 하는게 가장 흔하다. 운영환경에서의 성능 최적화를 위해 몇가지 리눅스 커널과 os 레벨 파라미터를 조정하는게 좋다.
+
+1) 메모리 관련 커널 파라미터를 수정한다
+sudo sysctl -w vm.overcommit_memory=1
+sudo sysctl -w vm.swappiness=0
+
+2) transparent huge page 기능을 비활성화 시킨다.
+echo never > /sys/kernel/mm/transparent_hugepage/enabled
+echo never > /sys/kernel/mm/transparent_hugepage/defrag
+
+3) 네트워크 최적화를 위해 네트워크 관련 커널 파라미터를 조정한다.
+sudo sysctl -w net.core.somaxconn=65535
+sudo sysctl -w net.ipv4.tcp_max_syn_backlog=65535
+
+마찬가지로 /etc/sysctl.conf 에 쓰면 된다.
+
+4) 프로세스 하나에서 최대로 열 수 있는 파일의 개수를 늘리기 위해 레디스 프로세스를 시작할 사용자로 전환해 ulimit 을 실행한다. 이 값은 /proc/sys/fa/file-max to nofile 보다 작아야 한다. 그러므로 cat 으로 미리 확인하고 설정하자.
+ulimit -n 288000
+
+-저장하려면 /etc/security/limits.conf 를 수정한다.
+redis soft nofile 288000
+redis hard nofile 288000
+
+확인은 ulimit -Hn -Sn 을 보면 된다.
+
+-overcommit_memory
+	-레디스는 백그라운드 세이브를 할 때 cow(copy-on-write)를 활용한다. 따라서 레디스 크기만큼의 램이 필요없긴 한데, 리눅스는 기본적으로 RAM 의 빈 공간을 확인해 모든 부모 프로세스의 메모리를 페이지들을 복제하려고 시도할 수 있다. 따라서 프로세스가 OOM-killed 당할 위험이 있다.
+		-로그엔 다음과 같이 뜬다: 
+		# Can't save in background: fork: Cannot allocate memory
+		# WARNING overcommit_memory is set to 0! Background save may...
+	-이걸 해결하려면 overcommit 을 1로 설정해서 프로그램이 malloc() 등으로 메모리 청크를 요청할 때 시스템이 메모리 공간이 부족한걸 알아도 항상 성공하도록 만들어줘야 한다.
+
+-vm.swappiness
+	-또다른 메모리 관련 설정. 리눅스 커널이 얼마나 자주 램의 내용을 스왑으로 복사할지 결정한다. 이 파라미터가 커질 수록 적극적으로 스왑한다.
+	-스왑이 활성화되면 레디스는 디스크의 메모리 페이지에 접근하려 할 수 있고 결과적으로 디스크 I/O 오퍼레이션 때문에 블락될 수 있다.
+	-따라서 이 값은 항상 0으로 설정하는 것이 바람직하다.
+	-리눅스 버전에 따라 0일 때의 취급이 다른데, 3.5 이후 버전에선 스왑을 완전히 비활성화시키고 그 전에선 단순히 out of memory 만 피한다. 근데 어떤 경우든 0이 권장된다.
+
+-다음은 리눅스 커널이 제공하는 transparent huge page(THP)를 비활성화시키는 것이다. 이 기능은 퍼시스트 과정에서 포크를 느리게 만들 수 있다. 따라서 이 기능을 비활성화시키는게 권장되며, 그렇지 않으면 다음 경고 메시지가 로그에 출력된다.
+	# WARNING you have Transparent Huge Pages (THP) support enabled
+
+-네트워크 관련으론 net.core.somaxconn, net.ipv4.tcp_max_syn_backlog 가 있고 둘다 기본값 128보다 65535가 권장된다.
+	-somaxconn 은 listen 함수로 전달되는 backlog 파라미터의 상한을 설정한다.
+	-tcp_max_syn_backlog 는 대기중인 커넥션의 큐 최대 길이를 설정한다.
+	-레디스에선 tcp-backlog 옵션이 있으며 기본값은 511이다.
+	-이 값들을 크게 설정하면 TCP 접속을 최적화할 수 있다.
+	-somaxconn 이 511보다 작으면 다음 경고가 출력된다.
+	WARNING: The TCP backlog setting of 511 cannot be enforced because /proc/sys/net/core/somaxconn...
+
+-마지막으로 프로세스가 열 수 있는 파일 개수 설정이 있다. 이 OS 파라미터는 레디스의 maxclients 설정값보다 커야하며 그렇지 않으면 다음 로그가 출력된다.
+	# You requested maxclients of 10000 requiring at least 10032 max file decriptors.
+	# Redis can't set maximum open files to 10032 because of OS error: Operation not permitted
+	# Current maximum open files is 4096. maxclients has been reduced to 4064 to compensate ...
+
+
+@ 레디스 보안
+
+-레디스 자체는 굉장히 한정적인 기능만을 제공하며 모든 클라이언트가 신뢰할 수 있다고 가정한다.
+
+-레디스 서버를 인터넷에 노출해선 안된다. 따라서 설정에서 신뢰할 수 있는 네트워크에 바인드해야 한다.
+	1) 설정 파일에 bind 와 port 를 지정한다.
+	ex)
+	bind 127.0.0.1 192.168.0.31
+	port 36379
+
+	2)레플리카와 센티넬도 설정해야 한다.
+	ex) 레플리카 redis.conf
+	slaveof 192.168.0.31 36379
+	ex) 센티넬 sentinel.conf
+	sentinel monitor mymaster 192.168.0.31 36379
+
+-레디스가 어떤 네트워크 인터페이스도 듣지 않고 리눅스 도메인 소켓만 듣도록 설정할 수도 있다. 그럼 오직 그 소켓에 권한이 있는 로컬 클라이언트만 레디스에 접근할 수 있다.
+	1) 설정 파일에 unixsocket 과 unixsocketperm 디렉티브를 지정하고 port 를 0으로 한다.
+	ex)
+	port 0
+	unixsocket /var/run/redis/redis.sock
+	unixsocketperm 766
+
+	2) 유닉스 소켓을 듣는 레디스 서버에 redis-cli 로 접속하려면 redis-cli -s <socket>을 쓴다.
+	ex) bin/redis-cli -s /var/run/redis/redis.sock
+
+-레디스가 제공하는 단순한 보안 메커니즘으로 레디스에 패스워드를 설정할 수 있다. 전체 레디스 서버에 설정될 수 있으며 모든 클라이언트는 명령을 요청하기 전 이걸 해야한다.
+	1) 레디스 서버에 패스워드를 설정하려면 설정 파일의 requirepass 섹션에 plain text 로 적는다.
+	ex) requirepass foobared
+
+	2) 인증이 활성화된 레디스 서버에 접속하려면 AUTH 명령을 실행한다. 없인 NOAUTH 오류가 발생한다.
+	ex) AUTH foobared
+
+	3) 레디스 서버가 레플리카를 가지고 있다면 마스터의 패스워드를 모든 슬레이브의 설정에도 추가한다.
+	ex) masterauth foobared
+
+-레디스는 특정 커맨드의 이름을 바꿀 수 있다. 이걸로 CONFIG 나 FLUSHDB 처럼 위험한 명령의 이름을 바꿔서 사용자가 함부로 사용할 수 없도록 할 수 있다. 또한 특정 명령들을 완전히 비활성화시키는 것도 가능하다.
+	1) 명령 이름을 바꾸려면 rename-command 디렉티브를 추가한다.
+	ex) rename-command CONFIG afdasfads
+	2) 명령을 비활성화하려면 rename 을 빈 문자열로 한다.
+	ex) rename-command CONFIG ""
+
+-레디스를 퍼블릭 네트워크에 노출하면 안된다. 기본 포트 6379를 바꿔서 막아볼 수는 있지만 이건 전혀 안전하지 않다.
+
+-레디스 패스워드는 설정 파일 안에 플레인 텍스트로 저장된다. 따라서 설정 파일은 반드시 관리자만 접근할 수 있게 해야한다. 또한 서버와 클라이언트 사이의 트래픽은 암호화되지 않기 때문에 AUTH 커맨드의 패스워드는 남이 엿볼 수 있다.
+
+-레디스 마스터의 패스워드는 슬레이브로 상속되지 않기 때문에 직접 지정해줘야 한다.
+
+-명령의 이름을 바꾸는거나 비활성화하는건 도움이 될 수 있지만 결국 이것도 설정파일에 들어있기 때문에 접근을 잘 제어해야 한다.
+
+-레디스엔 특별한 모드로 protected mode 가 있으며 protected-mode yes 설정으로 활성화할 수 있다. 이게 활성화되고 레디스가 모든 인터페이스를 듣고 패스워드 인증이 비활성화된 상태라면 레디스는 오직 루프백 인터페이스와 유닉스 소켓으로부터의 명령만 허용하며 다른 명령은 오류가 발생한다. 보호 모드는 기본적으로 활성화돼있으며 특별한 일이 없다면 비활성화시켜선 안된다.
+
+-OS 적인 보안 방법으로 레디스를 루트에서 실행하면 안되고 한정된 특권을 가진 사용자가 실행하도록 해야하며, SSH 로그인으로 접속할 수 없게 해야 한다. 그 외에도 방화벽에 화이트리스트를 세팅하는 것 등을 시도해볼 수 있다.
+
+
+@ 클라이언트 접속 옵션 설정
+
+-레디스 클라이언트에 대해 서버 사이드에서 몇가지 중요한 설정 파라미터가 있다.
+	1) 클라이언트 네트워크 파라미터를 설정하려면 redis.conf 에 다음을 추가한다.
+	ex)
+	timeout 0
+	tcp-backlog 511
+	2) 레디스 인스턴스와 센티넬에 대해 최대 클라이언트 수와 tcp-keepalive 간격을 지정하려면 다음을 설정 파일에 추가한다.
+	maxclients 10000
+	tcp-keepalive 300
+	3) 클라이언트 버퍼 파라미터를 지정하려면 redis.conf 에 다음을 추가한다.
+	client-output-buffer-limit normal 0 0 0
+	client-output-buffer-limit slave 512mb 256mb 60
+	client-output-buffer-limit pubsub 32mb 8mb 60
+
+-처음 두 파라미터는 레디스와 클라이언트 사이의 네트워크 관련 설정이다. timeout 은 클라이언트가 유휴 상태로 N 초가 지나면 서버가 연결을 끊도록 하는 것이다. 이 값은 setsockopt()에 전달돼 SO_SNDTIMEO 을 지정한다.
+
+-tcp-backlog 는 리퀘스트 큐에 대기중인 소켓 크기를 지정한다.(pending socket request queue) 커널 파라미터인 somaxconn 보다 작아야 한다. 대부분의 실제 운영환경에선 기본값보다 크게 10000 정도로 잡아두는게 적당하다.
+
+-maxclients 와 tcp-keepalive 는 레디스 인스턴스와 센티넬 모두에 적용될 수 있다. 이 두 파라미터는 반드시 지정하는게 좋은데, 클라이언트 연결이 maxclients 를 넘어가면 추가 연결은 다음 에러 메시지를 받고 바로 닫힌다.
+	ERR maxx number of clients reached
+
+-tcp-keepalive 에 0이 아닌 값이 설정돼 있으면 서버는 TCP ACK 을 그 시간 간격마다 네트워크 장비로 보내 연결이 여젼히 살아있는지 확인한다. 클라이언트가 여기 응답하지 않으면 죽은걸로 간주되어 서버가 연결을 닫는다. 클라이언트와 서버 사이에 하드웨어 방화벽이 있을 때 유용하다.
+	-파이어월이 유휴 상태가 지속되어 연결을 끊어버렸을 때 양쪽이 이 정보를 알지 못해서 커넥션이 여전히 살아있을 수 있고 그럼 커넥션 수가 점점 늘어나게 된다. 그때 이 옵션이 있으면 이미 끊긴 연결을 자동으로 정리해줄 수 있다. 기본값은 300이다.
+
+-마지막 세 파라미터는 클라이언트 아웃풋 버퍼 관련이다. 명령의 출력을 그대로 클라이언트에 보내지 않고 먼저 결과를 버퍼에 담았다가 한번에 보낸다. 클라이언트 종류가 다르면(일반, pub/sub, 슬레이브) 버퍼 크기도 다르다. 파라미터 형식은 다음과 같다.
+	client-output-buffer-limit <class> <hard limit> <soft limit> <soft seconds>
+	-하드 리밋과 소프트 리밋에 대해선 5장 참조.
+
+@ 메모리 정책 설정
+
+-레디스는 인메모리 db 이기 때문에 일반 db 보다 메모리 사용량이 많다. 또한 캐시로 사용 되는 경우가 많기 때문에 키를 자동 만료시키기 위한 타임아웃 말고도 캐시가 꽉찼을 때 conviction 정책(내보내기)을 둬야 한다.
+
+1)레디스의 현재 메모리 사용 상태를 보려면 INFO MEMORY 를 실행한다.
+
+2)최대 메모리값을 수정한다.
+ex) CONFIG SET MAXMEMORY 836900
+
+3)MAXMEMORY-POLICY 를 allkeys-lru 로 수정한다.
+ex) CONFIG SET MAXMEMORY-POLICY allkeys-lru
+
+4) 새 키를 생성해본다
+ex) SET new_key 1234567890
+
+-INFO 메모리는 지금 레디스 인스턴스의 모든 메모리 관련 정보를 출력한다. used_memory, maxmemory, maxmemory_policy 등이 관심가질만한 값이다.
+
+-used_memory 는 현재 할당된 메모리 공간으로 단위는 바이트다.
+
+-maxmemory 는 레디스가 사용할 수 있는 메모리 공간의 최대치로 기본값은 호스트의 메모리를 무제한으로 사용할 수 있음을 뜻하는 0이다. 이 값은 maxmemory 디렉티브로 바꿀 수 있다. 여기엔 AOF 버퍼와 슬레이브 아웃풋 버퍼는 포함되지 않는다.
+
+-maxmemory_policy 는 메모리 공간을 한계까지 썼을 때(used_memory - AOF_buffer_size - slave_output_buffer_size >= maxmemory) 어떤 것을 내보낼지 나타내는 정책으로 maxmemory-policy 디렉티브로 설정할 수 있다. 기본값은 noeviction 으로 아무것도 내보내지 않고 오류를 발생시킨다.
+	-noeviction: 아무것도 내보내지 않고 DEL 을 제외한 write 명령이 오면 오류를 발생시킨다.
+	-allkeys-lru: LRU(Least Recently Used) 정책에 따라 키를 방출시킨다.
+	-volatile-lru: 타임아웃 셋을 기준으로 LRU 적용. 아무것도 해당되지 않으면 noeviction
+	-allkeys-lfu: LFU(Least Frequently Used) 정책에 따라 키를 방출한다.
+	-volatile-lfu: lfu 의 volatile 버전
+	-allkeys-random: 아무 키나 방출한다
+	-volatile-random: random 의 volatile 버전
+	-volatile-ttl: 만료 시간이 거의 다된 키(minor TTL)부터 방출한다. 해당사항이 없으면 noeviction.
+
+-운영환경에선 이 값을 설정하는 것이 좋다. 특히 하나의 호스트에 여러 개의 레디스 인스턴스를 디플로이한다면 각 인스턴스가 서로에게 영향을 주지 않기 위해 더더욱 필요하다.
+
+-클라이언트 버퍼의 메모리 공간도 used_memory 에 포함되기 때문에 이 값이 데이터 오브젝트로만 쓰인다고 생각하면 안된다. maxmemory 계산에는 슬레이브 아웃풋 클라이언트 버퍼와 AOF 버퍼 크기는 빠진다.
+
+-maxmemory 값을 시스템 전체 메모리 크기에 너무 가깝게 세팅하는 것도 적절하지 않다. RDB 덤프 등 레디스가 포크하는 다른 프로세스에서 이용할 여지가 있기 때문이다.
+
+-레디스를 캐시 서버로 사용한다면 maxmemory-policy 는 noeviction 이 아닌 다른 것으로 지정해야 한다. 또한 키를 너무 자주 방출시키는 것은 서버 성능에 크게 영향을 미친다.
+
+@ 벤치마킹
+
+-레디스 벤치마크 툴인 redis-benchmark 를 활용한다. bin/redis-benchmark 경로다. 사용법은 -h 를 줘보면 된다.
+
+-레디스 벤치마크 결과는 오직 레디스 하나에 대한 결과만을 보여주기 때문에 어플리케이션 전체에 대한 스트레스 테스트로 생각해선 안된다. 또한 제대로 된 테스트를 위해선 운용환경과 같은 호스트에서 실행해야 한다.
+
+@ 로깅
+
+-레디스의 로그 레벨을 바꾸려면 설정 파일의 loglevel 을 수정한다.
+ex) 마스터 서버의 로그 레벨 바꾸기: loglevel debug
+
+-로그 파일의 위치를 바꾸려면 logfile 디렉티브를 바꾼다.
+ex) logfile "/var/log/redis/redis-server.log"
+
+-이것들은 CONFIG SET 으로도 가능하며 센티넬에 대해서도 마찬가지다.
+
+-레디스에는 네가지 로그 레벨이 있다: debug, verbose, notice, warning. 기본은 notice 고 일반적으론 이걸로 충분하다.
+
+-로그파일 경로를 빈 문자열로 두면 표준 출력으로 출력한다. 데몬 모드가 활성화된 상태에서 그러면 /dev/null 로 보낸다.
+
+-로그 포맷은 다음과 같다.
+	pid:role timestamp loglevel message
+	-pid: 레디스 서버나 센티넬의 프로세스 id
+	-role: 레디스 인스턴스의 역할을 나타내는 한글자
+		X: 센티넬
+		C: RDB/AOF 에 쓰는 자식 프로세스
+		S: 슬레이브
+		M: 마스터
+	-timestamp: 이벤트 타임스탬프
+	-loglevel: 로그 레벨을 나타내는 한글자
+		.: debug
+		-: verbose
+		*: notice
+		#: warning
+
+<Chapter 9 Administrating Redis>
+
+@ 레디스 서버 설정 관리
+
+-레디스 서버를 특정 설정 파일을 이용해 시작하려면 redis-server 다음에 설정파일 경로를 붙인다.
+ex) bin/redis-server conf/redis.conf
+
+-다른 설정 파일을 추가로 덧붙이려면 직접적으로 읽을 설정 파일 안에 include 를 추가한다.
+ex) include /redis/conf/redis-common.conf
+
+-특정 설정을 오버라이드하려면 레디스를 실행할 때 그 설정 디렉티브를 붙이면 된다.
+ex) bin/redis-server conf/redis.conf -loglevel verbose -port 6666
+
+-서버의 설정값을 가져오려면 CONFIG GET 을 실행한다.
+ex) CONFIG GET port
+1) "port"
+2) "6379"
+
+-서버의 설정값을 수정하려면 CONFIG SET 을 실행한다.
+ex) CONFIG SET loglevel debug
+OK
+
+-서버의 설정값을 파일로 쓰려면 CONFIG REWRITE 를 실행한다.
+ex) CONFIG REWRITE
+
+-레디스 INFO 명령으로 보고된 통계를 리셋하려면 CONFIG RESETSTAT 을 실행한다.
+
+
+-실행할 때 설정 파일을 지정하지 않으면 기본 설정으로 실행되며 이건 테스트 용도로만 써야 한다.
+
+-여러 레디스 인스턴스를 같은 호스트에서 실행할땐 redis-common.conf 같은 공유 설정파일을 만들고 나머지가 이걸 include 하면 좋다.
+
+-CONFIG REWRITE 는 현재 설정을 파일에 쓴다. CONFIG SET 으로 바꾼게 있으면 그것도 파일에 반영된다. 만약 설정 파일 없이 시작했다면 어디에 써야할지를 모르기 때문에 오류가 발생한다.
+
+-CONFIG RESETSTAT 은 INFO STATS 커맨드가 리턴하는 다음의 카운터들을 리셋한다.
+	-Keyspace hits
+	-Keyspace misses
+	-Number of commands processed
+	-Number of connections received
+	-Number of expired keys
+	-Number of rejected connections
+	-Lastest fork(2) time
+	-The aof_delayed_fsync counter
+
+@ bin/redis-cli 로 레디스 다루기
+
+-redis-cli 로 명령을 실행하려면 이거 다음에 그냥 명령을 같이 넣으면 된다.
+ex) bin/redis-cli HMSET hashkeyA field1 value1 field2 value2
+
+-커맨드 아웃풋을 raw 형식으로 보려면 -raw 옵션을 추가한다.
+ex) bin/redis-cli -raw HGETALL hashkeyA
+field1
+value1
+field2
+value2
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@ 백업과 복구
+
+@ 레디스 데이터 백업
+
+-레디스 서버에서 BGSAVE 를 실행한 다음 저장된 RDB 파일을 보관한다.
+bin/redis-cli BGSAVE
+cp /var/lib/redis/dump.rdb /mnt/backup/redis/dump.$(date+%Y%m%d%H%M).rdb
+
+@ RDB 파일에서 레디스 데이터 복구
+	1) 레디스에 AOF 가 활성화돼 있는지 확인한다
+		ex) bin/redis-cli CONFIG SET appendonly
+		1) "appendonly"
+		2) "yes"
+	2) AOF 가 활성화된 상태라면 이걸 먼저 비활성화한다.
+		bin/redis-cli CONFIG SET appendonly no
+		bin/redis-cli CONFIG REWRITE
+	3) 레디스 서버를 내리고 데이터 디렉토리의 AOF 와 RDB 파일 이름을 바꾸거나 지운다.
+		bin/redis-cli SHUTDOWN
+		rm *.aof *.rdb
+	4) 스냅샷 RDB 파일을 레디스 data 디렉토리에 복사하고 dump.rdb 로 이름을 바꾼다. 이 이름은 dbfilename 과 같아야 한다.
+	5) dump.rdb 에 적절한 권한을 주고 레디스 서버를 기동한다.
+		ex) chown redis:redis dump.rdb
+	6) 필요하다면 AOF 퍼시스턴스를 다시 활성화한다.
+		bin/redis-cli CONFIG SET appendonly yes
+		bin/redis-cli CONFIG REWRITE
+
+-BGSAVE 는 데이터 파일을 RDB 로 저장하므로 이 파일을 백업해두면 된다. crontab 을 지정해놓으면 좋다.
+
+-데이터를 복구하기 전에 AOF 를 비활성해야 하는데 그러지 않으면 AOF 로부터 복구하려고 시도한다. 만약 이 파일을 찾을 수 없다면 빈 데이터셋에서 시작되며 이런 경우 RDB 스냅샷이 키 변경으로 트리거되면 원래 RDB 파일은 덮어씌워진다.
+
+
+@ 메모리 모니터링
+
+-레디스의 메모리는 INFO 와 MEMORY 명령으로 확인할 수 있다.
+
+-전체적인 메모리 관련 메트릭을 보려면 INFO MEMORY 를 실행한다.
+	-MEMORY USAGE 는 키 길이와 키 만료에 대해서는 고려하지 않는다.
+
+-모든 메모리 추정까지 포함시키려면 MEMORY STATS 를 실행한다.
+ex) bin/redis-cli --csv MEMORY STATS
+
+-메모리 이슈에 대한 진단 커맨드로 MEMORY DOCTOR 를 제공한다.
+ex) bin/redis-cli MEMORY DOCTOR
+
+-bin/redis-cli 의 --bigkeys 옵션으로 가장 큰 키와 키 타입별 평균 키 크기를 확인할 수 있다.
+
+-INFO MEMORY 는 레디스 인스턴스의 메모리 사용량 추적을 위해 가장 널리 쓰이는 커맨드다. 리턴되는 메트릭은 다음과 같다.
+	-used_memory: 레디스가 얼로케이터로 할당한 전체 메모리 크기 바이트
+	-used_memory_human: 위 값의 사람이 읽기 쉬운 포맷
+	-used_memory_rss: OS 관점에서 본 레디스가 할당한 메모리
+	-used_memory_rss_human:
+	-used_memory_peak: 피크 사용량 바이트.
+	-used_memory_peak_human:
+	-used_memory_peak_perc: (used_memory/used_memory_peak)*100%
+	-used_memory_overhead: 레디스가 내부 데이터셋을 유지하기 위해 사용한 메모리 오버헤드. 모든 클라이언트 아웃풋 버퍼, 쿼리 버퍼, AOF 리라이트 버퍼, 레플리케이션 백로그를 포함한다.
+	-used_memory_startup: 레디스 서버가 시작될 때의 메모리 추정
+	-used_memory_dataset: used_memory - used_memory_overhead
+	-used_memory_dataset_perc: 100% * (used_memory_dataset/(used_memory -used_memory_startup)
+	-total_system_memory: 전체 시스템 메모리 캐퍼시티
+	-total_system_memory_human
+	-used_memory_lua: 루아 스크립트 저장 메모리 추정치
+	-used_memory_lua_human
+	-maxmemory: 레디스 인스턴스의 최대 메모리 세팅
+	-maxmemory_human
+	-maxmemory_policy: maxmemory 까지 도달했을 때 Eviction 정책
+	-mem_allocator: 메모리 할당기
+	-active_defrag_running: 조각모음 태스크가 없다면 0. 실행 중이라면 1
+	-lazyfree_pending_objects: lazy free pending object 가 없다면 0
+
+-MEMORY USAGE 는 키의 메모리 사용량을 추정한다. 레디스는 컬렉션 데이터 타입을 샘플링해 키 메모리 사용량을 추측한다. 샘플이 많아질 수록 결과는 더 정밀해진다.
+
+-MEMORY STATS 명령은 레디스의 모든 메모리 추정치를 보여준다. MEMORY INFO 와 겹치는 것도 많다.
+	-replication.backlog: 레플리케이션 백로그 메모리 추정. 다 바이트들.
+	-clients.slaves: 슬레이브 클라이언트 아웃풋 버퍼 메모리 추정
+	-clients.normal: 노멀 클라이언트 버퍼 메모리 추정
+	-aof.buffer: AOF 버퍼 메모리 추정
+	-overhead.hashtable.main: 레디스에서 데이터를 유지하는 메모리 비용
+	-overhead.hashtable.expires: 만료에 대한 메모리 추정
+	-keys.count: 전체 키 개수
+	-keys.bytes-per-key: (total.allocated - startup.allocated) / keys.count
+
+-MEMORY DOCTOR 는 메모리 이슈에 대한 힌트를 준다. 로직은 p293 참조.
+
+@ 클라이언트 관리하기
+
+-레디스는 클라이언트-서버 모델을 사용하는 TCP 서버이기 때문에 연결된 클라이언트를 관리하는 것이 중요하다.
+
+-전체 클라이언트 관련 메트릭을 가져오려면 INFO CLIENTS 와 INFO STATS 를 실행한다.
+
+-모든 클라이언트의 상세 정보를 알고싶다면 CLIENT LIST 명령을 실행한다.
+
+-CLIENT SETNAME name 으로 각 클라이언트에 이름을 붙여서 구분할 수 있다.
+ex) CLIENT SETNAME bin/redis-cli
+
+-클라이언트 연결을 죽이려면 CLIENT KILL client-host:client-post 를 실행한다. 클라이언트 사이드에서 Error: Server closed the connection 을 볼 수 있다.
+ex) CLIENT KILL 127.0.0.1:46254
+
+-CLIENT PAUSE 로 커넥션을 죽이는 대신 모든 레디스 클라이언트를 일정 시간동안 중지시킬 수도 있다
+ex) 60초 정지
+CLIENT PAUSE 60000
+DBSIZE
+(60초 후 동작)
+
+-pause 가 걸린 동안 레디스 서버는 모든 일반,펍섭 클라이언트로부터의 명령 처리를 중단한다. 모든 연결된 클라이언트는 멈추고 새로운 연결도 행이 걸린다. 하지만 레플리케이션들은 계속해서 동작한다. 데이터셋들은 스태틱함을 보장하므로 이때 레플리케이션 메커니즘으로 데이터 마이그레이션이 가능하다.
+
+
+-INFO CLIENTS 는 다음 네가지 메트릭을 리턴한다.
+	-connected_clients: 연결된 클라이언트의 개수. 슬레이브로부터의 연결은 포함되지 않는다.
+	-client_longest_output_list: 현 클라이언트 연결들 중에서 가장 긴 아웃풋 리스트.
+	-client_biggest_input_buf: 현 클라이언트 연결들 중에서 가장 큰 인풋 버퍼.
+	-blocked_clients: BLPOP,BRPOP,BRPOPLPUSH 등 블로킹 오퍼레이션으로 대기 중인 클라이언트의 개수.
+
+-INFO STATS 는 두가지를 리턴한다.
+	-total_connections_received: 레디스 서버가 시작하고 나서부터 받은 전체 커넥션 개수
+	-rejected_connections: maxclients 제한때문에 거절된 커넥션 개수. 이 값이 증가하기 시작하면 maxclients 한계에 도달했고 새 커넥션들은 거부될 것이라는 뜻이다.
+
+-CLIENTS LIST 는 각 커넥션의 상세정보를 보여준다.
+	-id: 고유한 64비트 클라이언트 ID
+	-addr: 클라이언트의 Address/Port
+	-fd: 소켓에 대한 파일 디스크립터
+	-age: 전체 연결 시간(초)
+	-idle: 연결 시간 도중 유휴 시간(초)
+	-flags: 클라이언트 상태: N 은 일반, S 는 슬레이브 등
+	-db: 현재 데이터베이스 ID
+	-sub: 채널 구독 개수
+	-psub: 패턴 매칭 구독 개수
+	-multi: MULTI/EXEC 컨텍스트의 커맨드 개수
+	-qbuf: 쿼리 버퍼 길이(0이면 대기중인거 없음)
+	-qbuf-free: 쿼리 버퍼의 남은 공간(0이면 버퍼가 가득찬 상태)
+	-obl: output fixed buffer 가 쓰는 공간
+	-oll: Output 리스트 길이. 버퍼가 가득차면 응답이 이 리스트에 큐잉된다.
+	-omem: 아웃풋 버퍼 메모리 사용량
+	-events: 파일 디스크립터 이벤트(r 은 읽기 가능 소켓, w 는 쓰기 가능 소켓)
+	-cmd: 이 클라이언트가 요청한 마지막 커맨드
+
+-Query buffer
+	-모든 커넥션에 대해 레디스는 쿼리 버퍼 메모리를 할당한다. 커넥션으로부터 받은 모든 커맨드는 실행되기 전에 그 커넥션의 쿼리 버퍼에 저장된다. 레디스 서버는 쿼리 버퍼에서 명령을 가져오고 실행한다.
+	-쿼리 버퍼의 크기는 0에서 1GB 사이로 1GB를 넘어가면 레디스 서버는 커넥션을 최대한 빠르게 닫아버린다. qbuf 와 qbuf-free 가 관련 메트릭을 제공한다.
+
+-Output buffer
+	-슬레이브 클라이언트 버퍼때 다뤘던 내용. 슬레이브를 포함한 모든 클라이언트에는 아웃풋 버퍼가 있다. 레디스 서버로부터 리턴되는 모든 데이터는 먼저 여기 저장됐다가 클라이언트로 보내진다.
+	-고정 버퍼(16KB)와 다이나믹 아웃풋 리스트 두 영역으로 이뤄져있다. obl 은 fixed buffer 가 사용한 공간, oll 은 다이나믹 아웃풋 리스트의 아이템 개수, omem 은 그 커넥션이 사용한 클라이언트 아웃풋 버퍼 공간을 바이트로 나타낸다.
+
+-age 와 idle 은 오랫동안 유휴 상태인 연결들을 찾아내는데 좋다. 이것들이 메모리 누수 포인트일 가능성이 있다.
+
+-쿼리 버퍼와 아웃풋 버퍼에 할당된 메모리는 INFO MEMORY 로 조회되는 used_memory_overhead 에 포함된다(단, 모니터 클라이언트는 제외)
+
+-used_memory =used_memory_overhead+used_memory_dataset 이므로 이 둘도 결국 used_memory 에 포함된다.
+
+@ 데이터 마이그레이션
+
+-하나의 레디스 인스턴스를 다른 하나의 레디스 인스턴스로 마이그레이션하는 방법은 다음과 같다.
+	1) 레디스 인스턴스를 두개 실행한다 (6379,6380)
+	2) 소스 인스턴스의 슬레이브로 만들어서 소스의 모든 데이터를 복제할 수 있다.
+	ex) SLAVEOF 192.168.1.7 6379
+	info Keyspace
+	3) 동기화가 끝나면 SLAVEOF NO ONE 으로 데스티네이션 인스턴스를 마스터로 다시 바꾼다.
+	ex) SLAVEOF NO ONE
+
+-두번째 방법은 AOF 퍼시스턴스 파일을 사용하는 것이다.
+	1) 두 인스턴스에서 AOF 퍼시스턴스를 활성화시키고 aof-use-rdb-preamble 을 yes 로 설정해야 한다. 이걸로 RDB 와 AOF 를 활용할 수 있다.
+	ex)
+	CONFIG SET appendonly yes
+	CONFIG SET aof-use-rdb-preamble yes
+	2) BGREWRITEAOF 를 소스에서 실행한다.
+	3) 타겟 인스턴스를 종료한다
+	ex) bin/redis-cli -p 6380 shutdown
+	4) append.aof 파일을 타겟 인스턴스의 데이터 디렉토리로 옮기고 타겟 인스턴스를 재시작한다.
+
+-세번째 방법은 MIGRATE 커맨드를 통해 특정한 키들을 다른 인스턴스로 옮기는 것이다.
+	KEYS='bin/redis-cli -p 6379 --scan --pattern user:* | awk '{printf("%s ",$1)}
+	bin/redis-cli -p 6379 MIGRATE 127.0.0.1 6380 "" 0 5000 REPLace keys $KEYS
+
+
+-하나의 인스턴스를 레디스 클러스터로 마이그레이션하는 첫번째 방법은 다음과 같다.
+	1) 레디스 클러스터가 모든 마스터를 가지고 있고 각 마스터가 슬레이브는 가지지 않도록 설정한다. 마이그레이션을 위해선 모든 슬롯을 하나의 마슽너로 옮겨야 한다.
+	2) AOF 퍼시스턴스를 활성화하고 aof-use-rdb-preamble 도 yes 로 설정한다.
+	3) 모든 슬롯을 가진 마스터를 종료하고AOF 퍼시스턴스 파일을 이 레디스 인스턴스의 데이터 디렉토리로 보낸다.
+	4) 레디스 인스턴스를 기동하고 AOF 파일의 로드를 확인한다.
+	5) redis-trib.rb 로 데이터셋을 리샤드 한다.
+	6) 모든 슬롯이 샤드됐는지 확인하기 위해 CLUSTER NODES 를 실행한다.
+	7) 클러스터의 모든 마스터 노드에서 DBSIZE 명령을 실행해볼 수 있다. 키 갯수를 모두 더해봐서 데이터가 전부 마이그레이션 됐는지 확인한다.
+	8) 마지막으로 슬레이브 노드를 각 마스터에 백업으로 추가한다.
+
+-두번째 방법은 다음과 같다.
+	1) 클러스터의 모든 마스터 노드의 슬롯 할당을 끝낸다.
+	2) 클러스터의 노드 중 하나를 종료하고 AOF 퍼시스턴스 데이터 파일을 노드의 데이터 디렉토리에 복사한 다음 노드를 재시작한다.
+	3) bin/redis-cli -c 로 클러스터에 접속한다. 클러스터의  다른 노드에 있는 키에 접근하려할 때 오류가 발생할 것이다.
+	4) 고치려면 redis-trib.rb 의 fix 명령을 실행한다.
+	-이 방식은 작은 레디스 클러스터에서 다른 더 큰 클러스터로 마이그레이트할 때 유용하다. 방법은 거의 비슷하며 클러스터 노드들의 AOF 파일 여러개를 대상 노드들로 복사해야 한다.
+
+-그냥 redis-trib.rb 로 데이터 마이그레이션을 직접 할 수도 있다.
+ex) script/redis-trib.rb import --replace --from 192.168.1.7:6379 to ...
+
+
+-앞에서 처음 둘은 데이터 파일을 이용한 마스터-슬레이브 동기화였다. 
+
+-세번째 방식은 MIGRATE 커맨드를 사용한 것이다. 이 커맨드는 소스 인스턴스에서 DUMP 를 실행하고 타겟 인스턴스에서 RESTORE 를 실행한다. 옵션으로 COPY 와 REPLACE 가 있다.
+	-COPY 면 소스 인스턴스로부터 복사한 데이터는 마이그레이션 후 지워지지 않는다.
+	-REPLACE 면 타겟 인스턴스에서 존재하는 키를 덮어쓸 수 있다.
+
+-다음 세개는 하나의 인스턴스에서 레디스 클러스터로 마이그레이션하는 것이다. 처음 둘은 AOF 퍼시스턴스를 활용했고 세번째는 SCAN 과 MIGRATE 로 소스의 키를 클러스터로 복사했다. 키와 슬롯을 계산하고 redis-trib.rb 는 키를 해당되는 슬롯으로 직접 보낸다. 따라서 키를 재할당하거나 슬롯을 리샤딩할 필요가 없다.
+
+-서드파티 마이그레이션 툴들도 있다. 오픈소스로는 CodisLabs 의 redis-port 나 VIPShop 의 redis-migrate-tool 이 있다.
+
+
+<Chapter 9 Troubleshooting Redis>
+
+@ 레디스 헬스 체킹
+
+-레디스 서버의 상태를 확인하는 것이 중요하다.
+
+-레디스 서버의 메트릭들을 가져오려면 INFO 명령들을 사용한다.
+ex)
+INFO stats
+INFO clients
+INFO persistence
+
+-레디스의 기본 통계를 모니터링 하려면 redis -cli --stat 을 사용한다.
+ex) bin/redis-cli --stat
+
+-INFO STAT 은 레디스 서버의 기본적인 정보를 출력한다. 주요 통계는 다음과 같다.
+	-total_connections_received: 서버가 허용한 전체 커넥션의 수. 이게 짧은 시간동안 확 뛴다면 서버 CPU 사용량이 커질 수 있다.
+	-instantaneous_ops_per_sec: 초마다 실행되는 명령 수
+	-rejected_connections:  maxclients 한계 때문에 거부된 연결 수. 이게 늘어나면 레디스의 메모리 사용량을 감시해야 한다.
+	-sync_full: 슬레이브가 이 서버와 전체 동기화한 횟수
+	-sync_partial_ok: 부분 동기화가 끝난 횟수
+	-sync_partial_err: 부분 동기화가 실패한 횟수
+	-evicted_keys: maxmemory 한계로 방출된 키 수
+	-keyspace_misses: 메인 딕셔너리에서 키 검색에 실패한 횟수. 이게 너무 높다면 어플리케이션을 최적화해서 키 쿼리 실패 횟수를 줄여야 한다.
+	-latest_fork_usec: 마지막 포크 동작에 걸린 시간을 마이크로초
+
+-Clients 섹션에선 다음을 봐야한다.
+	-client_longest_output_list: 클라이언트 연결의 가장 긴 아웃풋 리스트. 이게 1000을 넘어가면 경계해야 한다.
+	-client_biggest_input_buf: 클라언트 연결 중 가장 큰 인풋 버퍼. 이게 10MB 를 넘어가면 조심해야 한다.
+	-blocked_clients: 블로킹 콜(BLPOP,BRPOP,BRPOPLPUSH)로 대기중인 클라이언트 수.
+
+-퍼시스턴스 섹션에선 rdb_last_cow_size 와 aof_last_cow_size 를 확인한다. 각각 마지막 BGSAVE(RDB 덤프)와 BGREWRITEAOF(AOF 리라이트)의 COW 버퍼 크기다.
+
+-레디스의 메모리 사용량과 디스크 스페이스를 주의해야 한다. 디스크 스페이스가 가득차면 RDB 나 AOF 덤프를 할 수 없다.
+
+-redis-cli 의 --stat 옵션은 서버의 기본적인 메트릭을 실시간으로 출력하므로 메모리 사용량, 클라이언트 접속 등의 정보를 살펴볼 수 있다. 기본은 매 초마다 출력하며 -i <interval> 옵션으로 지정할 수도 있다.
+
+
+@ SLOWLOG 로 느린 쿼리 확인하기
+
+-환경설정에서 slowlog-log-slower-than 을 조정한다. 테스트 용도라면 아주 작은 값을 지정한다.
+ex) CONFIG SET slowlog-log-slower-than 5
+
+-모든 슬로우 로그를 보려면 SLOWLOG GET 을 실행한다.
+
+-슬로우 로그 레코드 개수를 보려면 SLOWLOG LEN 을 실행한다.
+
+-슬로우 로그 레코드를 리셋하려면 SLOWLOG RESET 을 실행한다.
+
+-레디스 슬로우 로그는 slowlog-log-slower-than 로 지정한 임계값(단위는 마이크로초)보다 실행이 더 오래걸리는 쿼리나 명령을 기록한다. 기본값은 10000(10 밀리초)이며, 음수값을 지정하면 슬로우 로그 기능이 비활성화되고, 0이면 모든걸 기록한다.
+
+-기록된 슬로우 쿼리나 명령은 FIFO 큐에 푸시되며 최대 크기는 slowlog-max-len 으로 지정할 수 있다. 기본값은 128이다.
+
+-SLOWLOG GET 으로 모든 레코드를 큐에서 가져오고 SLOWLOG GET N 으로 가장 최근의 N 개를 가져올 수 있다.
+
+-슬로우 로그 큐는 메모리에만 유지되고 디스크에는 저장되지 않으므로 빠르다.
+
+-슬로우 로그는 6개의 필드로 이루어진다.
+	-모든 슬로우 로그 항목에 대한 id
+	-커맨드가 실행된 유닉스 타임스탬프
+	-실행에 걸린 시간 마이크로초
+	-커맨드 구성을 나타내는 배열
+	-클라이언트 IP 주소와 포트(4.0만)
+	-CLIENT SETNAME 이 지정돼있으면 클라이언트 이름(4.0만)
+
+-레디스의 슬로우 로그 서브시스템은 커맨드의 실제 실행 시간만 나타내며 디스크 입출력이나 네트워크 전송 시간은 고려되지 않는다. 따라서 클라이언트에서 명령이 오래걸리는 것처럼 보여도 그게 네트워크 문제라면 슬로우 로그에는 나타나지 않을 수 있다.
+
+@ 지연 문제에 대한 해결
+
+-high latency 는 레디스 온라인 서비스에서 큰 문제일 수 있다.
+
+1) 예제에선 intrinsic-latency 테스트를 실행한다.
+ex) bin/redis-cli --intrinsic-latency 60
+
+2) 레디스 서비스를 시작하기 전에 확인해야 할 또다른 지연은 네트워크 왕복 레이턴시(network round-trip latency)다. redis-cli 를 -latency 옵션으로 실행해서 이걸 확인할 수 있다.
+ex) bin/redis-cli -h 192.168.1.7 --latency
+
+3) 레디스 서비스가 온라인 상태일 떄 레디스 지연이 커지면 알림을 받을 수 있다. --latency-history 와 -i 옵션을 사용하면 redis-cli 가 레디스 서버로의 PING 레이턴시를 감시하도록 할 수 있다. 또한 Logstash 나 Flume 같은 로그 컬렉터로 레이턴시 로그를 수집할 수도 있다.
+ex)
+bin/redis-cli --latency-history -i 10 >> latency.log &
+tail -n10 latency.log
+
+-경고를 받으면 어떤 커맨드가 문제가 되는지 확인할 수 있다.
+1) 커맨드 처리의 통계를 INFO COMMANDSTATS 로 확인할 수 있다.
+2) 레디스 실행 중 SLOWLOG 로 확인할 수 있다.
+
+-느린 커맨드가 아니라 CPU 를 과도하게 사용하는게 문제일 수도 있다.
+1) redis-server 프로세스의 CPU 사용량을 확인한다.
+ex) ps aux | head -1; ps aux | grep redis-server
+
+2) INFO STATS 로 total_connections_received 를 확인한다
+ex) bin/redis-cli INFO STATS | grep total_connections_received
+
+-또다른 포인트는 퍼시스턴스다.
+1) 마지막 포킹을 확인한다.
+ex) bin/redis-cli INFO | grep "fork"
+lastest_fork_usec
+
+2) aof_delayed_fsync 메트릭이 증가하는지 확인하고 aof_pending_bio_fsync 로 AOF 백그라운드 리라이트를 위해 대기중인 fsync 잡이 있는지 확인한다.
+ex)
+bin/redis-cli INFO | grep aof_delayed_fsync
+bin/redis-cli INFO | grep aof_pending_bio_fsync
+
+3) 실행 중인 레디스 로그를 확인해 느린 AOF fsync 가 있는지 확인한다
+ex) less log/redis.log
+sudo strace -p $(pidof redis-server) -f -T -tt -e fdatasync
+
+-레디스 인스턴스가 스왑 스페이스를 사용했는지 확인한다.
+ex) bin/redis-cli INFO | grep process_id
+awk '/VmSwap/{print $2 " " $3}' /proc/pid 번호/status
+
+-마지막으로 호스트의 네트워크 상태를 dstat 으로 확인한다.
+ex) dstat -nt
+
+-앞에선 먼저 베이스라인 레이턴시로 시스템 intrinsic 과 network round-trip 레이턴시들을 확인했다. 시스템 인트린직 레이턴시는 레디스와 관련없이 시스템의 레이턴시를 측정할 수 있다.
+
+-다음으로 redis-cli 로 레이턴시 메트릭을 로그로 썼다. 여기서 min,max,average latency 를 확인할 수 있으며 또한 레디스가 PING 커맨드에 응답하는 시퀀스를 볼 수 있다. 로그의 내용을 Elasticsearch 로 관리해 추가 분석이나 경고에 활용할 수 있다.
+
+-뭔가 느리다는걸 확인했으면 다음 절차를 따라 뭐가 문제인지 확인할 수 있다.
+
+-먼저 커맨드 레이턴시를 확인하기 위해 INFO COMMANDSTATS 를 실행했다. 이 명령은 요청 처리에 대한 기본 정보를 보여준다. 또한 SLOWLOGS 로 어떤 커맨드가 느리게 실행했는지를 확인했다. 여기서 문제를 확인했다면 어플리케이션에서 실행하는 명령을 덜 복잡하게 바꾸거나 논블로킹을 쓰도록 하는게 좋다.
+
+-다음으로 CPU 사용량을 확인했다. 레디스는 싱글 스레드 모델이기 때문에 redis-server 는 하나의 코어만 점유할 수 있다. 따라서 ps 로 본 redis-server 의 CPU 사용량이 100% 에 가깝다면 레디스 인스턴스가 과중됐다는 것이다.
+
+-CPU 처리 병목이 있다면 어플리케이션의 레디스 명령을 확인해야 한다. 많은 양의 데이터를 정렬하는 작업이나 하나의 레디스 인스턴스에 많은 연결을 맺는 것은 CPU saturation 문제를 일으킬 수 있다.
+
+-다음으로 전체 커넥션 개수를 확인했다. 이게 짧은 시간동안 갑자기 크게 증가한다면 어떤 클라이언트가 커넥션 관리를 제대로 하지 않고있다는 뜻이다.
+
+-잦은 연결과 연결 끊기는 클라이언트와 서버 양쪽에 부하를 주며 redis-server 의 CPU 사용량을 증가시킬 수 있다. 이런 경우 레디스 서버로의 연결 관리에 주의해야 한다.
+
+-다음으로 퍼시스턴스 비용을 확인했다. 레디스의 퍼시스턴스 메커니즘은 디스크 입출력 시간을 크게 사용할 수 있다. 하나는 포킹 지연으로 RDB 백그라운드 세이브와 AOF 리라이트 명령은 새 프로세스를 포크하므로 메인 프로세스에 지연을 줄 수 있다. 16GB 이상의 큰 데이터셋을 가진 레디스 서버는 포크 지연이 클 수 있다. 또한 slow AOF 레이턴시도 문제다.
+
+-예제에서 aof_delayed_fsync 와 aof_pending_bio_fsync 를 통해 레디스 서버가 느린 이유가 fsync 콜이 느려서라고 확인할 수 있다.  또한 AOF fsync 명령에 디스크가 느리다는 것도 확인할 수 있었다.
+
+-이런 문제를 확인할 수 있는 다른 방법은 strace 로 fdatasync 함수를 추적하는 것이다. OS 관점에선 iostat 커맨드를 사용해서 I/O 대기가 있는 것을 확인했는데 이건 디스크 I/O 가 느리다는 것을 나타낸다.
+
+-이런 경우 설정 옵션인 no-appendfsync-on-rewrite 를 yes 로 지정해서 완화할 수 있다. 이 옵션은 리라이트 프로세스가 수행중이라면 fsync 명령이 실행되지 않도록 한다. 하지만 fsync 를 전혀 수행하지 않으면 redis-server 프로세스가 백그라운드 리라이팅 동안 종료됐을 때 데이터를 잃어버릴 수 있다는 의미다.
+
+-만약 이 옵션으로도 부족하면 그땐 appendfsync 를 none 으로 설정해서 AOF 를 아예 비활성화 시키는 것을 고려해본다.
+
+-네트워크 혼잡(congestion)도 레디스 지연 문제의 이유 중 하나다. 예제에선 dstat 으로 네트워크가 혼잡한 상태인지 확인했다.
+
+-마지막으로 redis-server 프로세스가 스왑 스페이스를 사용하는지 확인했다. 프로세스가 스와핑을 해야한다는 것은 스왑 스페이스로부터 메모리로 페이지를 옮기는 동안 프로세스가 블록된다는 뜻이다.
+
+-이런 모든 방법을 다 시도했는데 여전히 문제를 찾을 수 없다면 내부적인 지연 감지 기능을 사용할 수 있다.
+
+1) latency watchdog 으로 지연이 생겼을 때의 콜스택을 확인한다.
+ex) bin/redis-cli config set watchdog-period 500
+bin/redis-cli debug sleep 3
+bin/redis-cli config set watchdog-period 0
+
+2) 레디스에서 사용할 수 있는 또다른 레이턴시 감지 프레임워크는 latency-monitor 다.
+ex) CONFIG SET latency-monitor-threshold 100
+DEBUG SLEEP 1
+DEBUG SLEEP .25
+LATENCY LATEST
+=>
+1) 1) "command"
+	2) (integer) 1514451674
+	...
+LATENCY HISTORY command
+
+-예제에선 내부 watchdog 을 레이턴시 임계값 100ms로 실행했다.
+
+-LATENCY LATEST 명령은 레이턴시 이벤트 이름과 이벤트가 발생했을 때의 유닉스 타임스탬프, 마지막 이벤트 레이턴시의 밀리초 단위, 그리고 이 이벤트에 대한 전체 최대 레이턴시를 보여준다.
+
+-LATENCY HISTORY 는 추적 중인 마지막 160개의 레이턴시 이벤트를 리턴한다.
+
+-마지막으로 하드웨어 문제는 이걸로는 추적하기 어려우니 하드웨어 진단도구들도 잘 사용해야한다는 것이다.
+
+
+@ 메모리 이슈 해결하기
+
+-메모리 이슈가 발생하면 경고를 받도록 해야한다.
+1) 먼저 used_memory_human 메트릭이 maxmemory_human 보다 큰지 확인한다.
+ex) bin/redis-cli INFO MEMORY | egrep "used_memory_human | maxmemory_human"
+
+2) 간단한 키값 쌍을 써서 제대로 동작하는지 확인한다.
+ex) set foo bar
+(error) OOM command not allowed when used memory > 'maxmemory'
+
+3) evicted_keys 가 증가하는 것을 확인한다
+ex) bin/redis-cli INFO Stats | grep evicted_keys
+
+4) redis-server 프로세스의 시스템 메모리 사용량과 스왑 스페이스 활용을 확인한다
+ex) bin/redis-cli INFO MEMORY | grep used_memory_rss_human
+bin/redis-cli INFO | grep process_id
+
+-만약 메모리 이슈가 있다고 판단되면 문제가 큰 데이터셋 때문인지, 비정상적인 내부 메모리 때문인지 확인해야 한다.
+ex) redis-cli INFO MEMORY | egrep "used_memory_dataset | used_memory_dataset_perc"
+
+-데이터셋 메모리 사용량을 확인하려면 다음을 따른다.
+
+1) redis-cli 를 --bigkeys 로 실행해 큰 키들을 찾는다.
+ex) bin/redis-cli --bigkeys
+
+2) 다른 방법은 SCAN 과 DEBUG OBJECT/MEMORY USAGE 명령을 반복적으로 사용하는 것이다.
+ex) bin/redis-cli --raw SCAN $BEGIN > $TMPFILE
+<scanbigkeys.sh
+#!/bin/bash
+
+BEGIN=0
+TOPNUM=10
+TMPFILE="/tmp/scan.out"
+RESULTFILE="result.out"
+
+> $RESULTFILE
+
+/redis/bin/redis-cli --raw SCAN $BEGIN > $TMPFILE
+
+while true
+do
+    for key in `sed '1d' $TMPFILE`
+    do
+        echo -n $key" " >> $RESULTFILE
+	/redis/bin/redis-cli --raw DEBUG OBJECT $key | awk '{print $NF}' | cut -d":" -f 2 >> $RESULTFILE
+    done
+    
+    CURSOR=`head -n1 $TMPFILE`
+  
+    if [[ $CURSOR -eq $BEGIN ]] 
+    then
+	echo "Scan ended!"
+	echo "The Top $TOPNUM key in your Redis is"
+	cat $RESULTFILE  | sort -nrk2  | head -n$TOPNUM
+        exit 
+    fi
+    /redis/bin/redis-cli --raw SCAN $CURSOR > $TMPFILE
+done
+
+bin/redis-cli --raw SCAN $CURSOR > $TMPFILE
+
+3) Redis RDB 툴로 메모리 리포트를 생성한다.
+ex) git clone https://github.com/sripathikrishnan/redis-rdb-tools
+cd redis-rdb-tools
+sudo python setup.py install
+rdb -c memory dump.rdb --bytes 128 -f memory.csv
+sort -t, -k4nr memory.csv | more
+
+-내부 메모리 사용을 검사하려면 다음을 따른다.
+1)쿼리 버퍼 메모리 이슈를 시뮬레이션하려면 redis-benchmark 도구를 사용한다.
+ex) bin/redis-benchmark -q -d 10240000 -n 10000000 -r 25000 -t set
+
+2) 메모리 메트릭을 확인한다. 특히 used_memory_human, used_memory_dataset, used_memory_overhead, used_memory_dataset_perc 에 주목한다.
+
+3) 클라이언트 쿼리 버퍼의 메모리 점유량을 확인하고 레디스 인스턴스에 간단한 키를 쓸 수 있는지 시험한다.
+ex) bin/redis-cli client list | awk `BEGIN{sum=0} {sum+=substr($12:6);sum+=substr 5120032868
+bin/redis-cli set foo bar
+
+4) 클라이언트 아웃풋 버퍼의 메모리 이슈를 시뮬레이션하려면 redis-benchmark 도구를 멈추고 maxmemory-policy 를 allkeys-lru 로 바꾼다.
+
+5) redis-cli 를 monitor 옵션과 함께 실행하고 출력을 log 파일로 리다이렉트한 후 redis-benchmark 를 다시 실행한다.
+ex) bin/redis-cli config set maxmemory-policy allkeys-lru
+nohup bin/redis-cli monitor > monitor.log &
+do
+  nohup bin/redis-benchmark -P 4 -t lpush -r 50000000 -n 1000000 -d 100 &
+done
+
+6) 잠깐 기다렸다 다음 명령으로 메모리 관련 메트릭을 가져온다.
+ex) bin/redis-cli dbsize;bin/redis-cli INFO MEMORY; bin/redis-cli INFO CLIENTS
+
+7) 최신 10개의 클라이언트 아웃풋 버퍼 메모리를 가져온 다음 레디스 인스턴스에 여전히 단순 키를 쓸 수 있는지 확인한다.
+
+8) 메모리 파편화 비용 문제는 파편화 비율이 1.5보다 높은지 확인한다.
+ex) bin/redis-cli INFO MEMORY | grep mem_fragmentation_ratio
+
+-레디스 4에서 중요한 메모리 중 하나가 클라이언트 쿼리 버퍼다. used_memory 가 이 비율을 포함하는데 클라이언트 쿼리 버퍼가 커지면 이것도 증가할 수 있다. 따라서 만약 이게 비정상적으로 증가한다면 used_memory 가 maxmemory 보다 훨씬 클 수 있다. 이 경우 메모리 정책이 적절히 설정됐다면 키의 방출이 시작된다.
+
+-또한 모니터 클라이언트 아웃풋 버퍼는 INFO MEMORY 로 리턴되는 used_memory_overhead 에 포함되지 않는다. 따라서 레디스에 키가 하나도 없어도 OOM 문제가 생길 수 있다.
+
+-다음 두 공식이 중요하다.
+	1) 레디스가 OOM 문제가 생길 수 있는지 판단하는 공식은 다음과 같다.
+		used_memory - AOF_buffer_size - slave_output_buffer_size >= maxmemory
+	2) used_memory_overhead 계산 공식은 다음과 같다.
+		used_memory_overhead = server_initial_memory_usage * repl_backlog + slave_clients_output_buffer + ...
+
+-OOM 문제는 레디스에서 가장 흔한 문제다. OOM 문제가 생기면 레디스는 정책에 따라 키를 방출하려 시도한다. 정책이 noeviction 이면 추가적인 쓰기 명령은 OOM 오류가 발생한다.
+
+-메모리 이슈가 생길 때 경고를 받는 방법이 중요하다. 메모리 사용량을 추적하는 방법은 4가지가 있다.
+	-처음 둘은 레디스 인스턴스에 저장된 데이터셋의 크기가 maxmemory 설정값보다 큰지 확인하는 것이다.
+	-다음 두가지는 레디스 서버(redis-server) 프로세스의 RSS(Resident Set Size)가 메모리를 너무 많이 차지해서 OS 가 스왑 스페이스를 사용하기 시작하거나 리눅스 OOM 킬러로 프로세스를 죽이려고 시도할 수 있다.
+
+-메모리 이슈가 있는 것을 확인하면 다음으로 문제의 원일을 확인해야 한다. 큰 데이터셋이 문제일 수도 있고 비정상적인 내부 메모리 사용이 문제일 수도 있다. used_memory_dataset 과 used_memory_dataset_perc 를 통해 이걸 확인할 수 있는데, used_memory_dataset_perc 가 90% 이상이거나, 아니면 내부 메모리 이슈다.
+
+-빅 데이터셋 이슈의 핵심은 레디스 인스턴스에서 큰 키를 찾아내는 것이다. 가장 간단한 방법은 redis-cli 를 --bigkeys 로 실행하는 것이며 다른 방법은 SCAN 과 DEBUG OBJECT 를 사용하거나 서드 파티 레디스 RDB 툴을 사용하는 것이다. 이 툴은 RDB 파일을 파싱해 메모리 리포트를 생성한다.
+
+-레디스 서버의 내부 메모리 비용의 경우 조금 더 복잡하다. 먼저 클라이언트 쿼리 버퍼가 문제인지 확인한다. redis-benchmark 로 데이터를 넣고 키의 페이로드는 각각 100MB 다. used_memory_human 이 maxmemory 보다 훨씬 크고 used_memory_dataset_perc 가 20% 미만인 것을 확인했다.
+
+-다음으로 모든 클라이언트의 쿼리 버퍼를 더하고 그게 4.6GB 정도의 레디스 메모리를 차지한 것을 확인했다. 이 때부터 oom 으로 더이상 쓰지 못하게 됐으며 이 경우 프로그램을 중단시키는게 좋다.
+
+-다음으로 모니터 클라이언트 아웃풋 메모리 이슈를 확인했다. 모니터링을 위해 redis-cli 를 모니터 옵션과 함께 시작할 수 있다. 그러다 모니터 데이터 수집이 끝난 다음에도 모니터 프로세스를 중단하지 않을 수도 있다. 테스트에서 redis-cli monitor 의 출력을 로그 파일로 리다이렉트 해 이런 경우를 시뮬레이션했다.트래픽이 클 때 모니터 클라이언트의 아웃풋 버퍼는 레디스 서버의 메모리를 많이 잡아먹을 수 있다. 이 오버헤드는 used_memory_overhead 에 드러나지 않는다. 해결법은 그냥 모니터 클라이언트를 종료시키는 것이다.
+
+-마지막으로 키를 쓰고 지우는 것이 잦을 경우 레디스는 약간의 메모리 파편을 RSS 메모리에 남겨둘 수 있다. 따라서 파편화 비율도 중요하다. 이 비율이 1.5보다 크다면 MEMORY PURGE 명령으로 메모리 파편을 정리할 수 있다. 만약 그래도 도움이 안된다면 레디스 인스턴스를 페일오버하고 재시작해 메모리 조각을 완전히 정리해야 한다.
+
+-레디스 4.0.1에서 모니터링 클라이언트 아웃풋 버퍼 메모리 사용은 used_memory_overhead 에 드러나지 않지만 깃헙 #4502 이슈에서 이를 해결했다.
+
+@ 크래시 이슈 해결
+
+1) DEBUG SEGFAULT 로 크래시 상황을 시뮬레이트한다.
+ex) bin/redis-cli  DEBUG SEGFAULT
+
+2) 크래시 후 레디스 인스턴스의 로그를 확인한다.
+
+3) 크래시 상황을 재현할 수 있다면 테스팅 환경에서 GNU Project Debugger(GDB) 로 redis-server 프로세스를 디버깅할 수 있다. 먼저 redis-server 의 프로세스 ID 를 확인한다.
+ex) bin/redis-cli info | grep process_id
+
+4) 다른 터미널을 열고 gdb 로 붙는다.
+ex) gdb redis/bin/redis-server 11239
+
+5) 프로세스를 진행한다.
+continue
+
+6) 레디스 인스턴스를 크래시 시키고 세그먼트 펄트 로그를 gdb 에서 확인한다.
+bin/redis-cli SEGFAULT
+c
+
+7) 백트레이스와 프로세서 레지스터 정보를 확인한다.
+bt
+info registers
+
+8) 값들을 확인한다
+ex) p /s (char*)c->argv[0]->ptr
+p server
+
+9) 코어 파일을 만든다.
+gcore
+
+10) gdb 를 종료한다.
+q
+
+-로그와 코어 파일을 레디스 개발자에게 보낼 수도 있다.(antirez@gmail.com)
+
+
+-레디스 인스턴스에 DEBUG SEGFAULT 로 세그펄트를 발생시면 인스턴스가 바로 터진다. 관련 정보는 INFO 명령으로 확인할 수 있다.
+
+-gdb 에서는 bt 로 스택트레이스를 확인하고 info registes 로 레지스터 정보를 확인할 수 있다.
+
+
+<Chapter 11 Extending Redis with Redis Modules>
+
+-레디스 4.0부터 레디스 모듈로 레디스의 기능을 확장할 수 있게 됐다.
+
+-레디스 모듈은 공유 C 라이브러리로 레디스 서버가 시작될 때나 런타임에 로드될 수 있다.
+
+-루아 스크립트와 비교한 레디스 모듈의 장점은 다음과 같다.
+	-C 라이브러리이기 때문에 더 빠르다
+	-새로운 데이터 타입을 만들 수 있다.
+	-레디스 모듈로 만든 커맨드는 기본 커맨드처럼 클라잉너트에서 바로 부를 수 있다.
+	-서드 파티 라이브러리를 레디스 모듈에서 링크할 수 있다.
+	-레디스 모듈에서 쓸 수 있는 API 가 루아 스크립트보다 훨씬 다양하다.
+
+@ 레디스 모듈 로딩하기
+
+-레디스 기능을 확장하는 많은 오픈 소스 레디스 모듈이 있다. 여기선 레디스 모듈을 서버로 불러오는 방법을 알아본다. JSON 데이터 타입을 지원해주는 ReJSON 모듈을 사용한다.
+
+1) 깃헙에서 ReJSON 소스 코드를 다운받는다.
+git clone https://github.com/RedisLabsModules/rejson.git
+
+2) 모듈 소스 코드 디렉리로 가서 make 로 컴파일한다.
+
+3) redis-cli 에서 모듈을 로드하려면 MODULE LOAD 커맨드로 모듈의 위치를 지정한다.
+ex) MODULE LOAD /redis/rejson/src/rejson.so
+
+4) 모듈이 로드됐는지 확인한다.
+ex) JSON.SET jsonKey . '{"foo":"bar", "baz":["aaa","bbb"]}'
+JSON.get jsonKey
+
+5) 모듈을 언로드하려면 MODULE UNLOAD 를 실행한다.
+ex) MODULE UNLOAD ReJSON
+
+6) 로드된 모듈 전체를 확인하려면 MODULE LIST 를 실행한다.
+ex) MODULE LIST
+1) 1)"name"
+	2)"ReJSON"
+	3)"ver"
+	4)(integer) 10001
+
+7) 설정 파일에서 loadmodule 디렉티브로 지정해서 로딩할수도 있다.
+ex) loadmodule /redis/rejson/src/rejson.so
+
+-레디스 모듈 로딩은 간단하다. 모듈이 로드되면 레디스 서버 로그에서도 확인할 수 있다.
+ex)  Module 'ReJSON' loaded from /redis/rejson/src/rejson.so
+
+-MODULE UNLOAD 명령은 모듈 경로 대신 이름을 받는다. 따라서 모듈 라이브러리 파일 이름을 모듈 이름과 같게 만드는게 편하다.
+
+-앞선 예제에선 ReJSON 모듈이 새로운 데이터 타입을 만들었기 때문에 런타임에 언로드될 수 없다. MODULE LOAD 로 로드된 모듈은 서버가 중단될 때 자동으로 언로드된다.
+
+-레디스 모듈 리스트는 다음에서 확인할 수 있다.
+https://redis.io/modules
+http://redismodules.com/
+
+@ 레디스 모듈 작성하기
+
+-레디스는 모듈을 작성하기 위한 C API 를 제공한다. 레디스 모듈은 C 바인딩 기능을 가진 모든 언어에서 작성할 수 있지만 C 로 만드는게 가장 간단하다.
+
+-예제에선 MYMODULE 모듈을 만들 것이다. 추가할 커맨드는 ZIP 으로 형식은 다음과 같다. 이 커맨드는 레디스 리스트 두개를 받아서 레디스 해시를 만든다. 필드는 field_list 의 원소고 값은 같은 인덱스에 있는 value_list 의 원소다. 만약 둘의 길이가 다르다면 긴 쪽이 짧은 쪽에 맞게 잘리며, field_list 에 중복이 있다면 가장 오른쪽 인덱스에 있는 것이 해시에 저장된다. 리턴값은 만들어진 해시 길이다.
+	MYMODULE.ZIP destination_hash field_list value_list
+ex) field_list=["john","alex","tom"], value_list=["20","30","40"] => destination=["john":"20","alex":"30","tom":"40"]
+
+
+1) mymodule.c 를 만들고 redismodule.h 헤더를 include 한다.
+2) RedisModule_OnLoad 를 구현한다.
+3) MyModule_Zip()을 구현한다. 이게 새 커맨드의 핸들러가 된다.
+4) ListLPopRPush()를 구현해 리스트로부터 원소를 읽는다. ListLPopRPush 와 MyModule_Zip 은 RedisModule_OnLoad 보다 앞에 나오거나 프로토타입을 지정해야 한다.
+5) redismodule.h 를 레디스 소스 코드 패키지에서 가져와 mymodule.c 디렉토리에 넣고 gcc 로 컴파일한다.
+ex) gcc -fPIC -shared -std=gnu99 -o -mymodule.so mymodule.c
+6) 생성된 모듈 라이브러리 파일을 적당한 위치로 옮기고 레디스에 로드한다.
+7) MODULE LOAD /redis/mymodule.so
+8) 새 커맨드를 테스트한다.
+ex) RPUSH fields john alex tom
+RPUSH values 20 30 40
+MYMODULE.ZIP myhash fields values
+HGETALL myhash
+
+
+<mymodule.c>
+#include "redismodule.h"
+
+static RedisModuleString *ListLPopRPush(RedisModuleKey *ListKey) {
+	RedisModuleString *value = RedisModule_ListPop(ListKey, REDISMODULE_LIST_HEAD);
+	RedisModule_ListPush(ListKey, REDISMODULE_LIST_TAIL, value);
+	return value;
+}
+
+int MyModule_Zip(RedisModuleCtx *ctx, RedisModuleString **argv, int argc) {
+	// MYMODULE.ZIP destination field_list value_list 
+	if (argc != 4) {
+		return RedisModule_WrongArity(ctx);
+	}
+	RedisModule_AutoMemory(ctx);
+	
+	// Open field/value list keys
+	RedisModuleKey *fieldListKey = RedisModule_OpenKey(ctx, argv[2], REDISMODULE_READ | REDISMODULE_WRITE);
+	RedisModuleKey *valueListKey = RedisModule_OpenKey(ctx, argv[3], REDISMODULE_READ | REDISMODULE_WRITE);
+	if ((RedisModule_KeyType(fieldListKey) != REDISMODULE_KEYTYPE_LIST &&
+			RedisModule_KeyType(fieldListKey) != REDISMODULE_KEYTYPE_EMPTY) ||
+			(RedisModule_KeyType(valueListKey) != REDISMODULE_KEYTYPE_LIST &&
+			RedisModule_KeyType(valueListKey) != REDISMODULE_KEYTYPE_EMPTY)) {
+		return RedisModule_ReplyWithError(ctx, REDISMODULE_ERRORMSG_WRONGTYPE);
+	}
+	
+	// Open destination key
+	RedisModuleKey *destinationKey = RedisModule_OpenKey(ctx, argv[1], REDISMODULE_WRITE);
+	RedisModule_DeleteKey(destinationKey);
+	
+	//Get length of lists
+	size_t fieldListLen = RedisModule_ValueLength(fieldListKey);
+	size_t valueListLen = RedisModule_ValueLength(valueListKey);
+	
+	if (fieldListLen == 0 || valueListLen == 0) {
+		RedisModule_ReplyWithLongLong(ctx, 0L);
+		return REDISMODULE_OK;
+	}
+	
+	size_t fCount = 0;
+	size_t vCount = 0;
+	while (fCount < fieldListLen && vCount < valueListLen) {
+		//Pop from left and push back to right
+		RedisModuleString *key = ListLPopRPush(fieldListKey);
+		RedisModuleString *value = ListLPopRPush(valueListKey);
+		//Set hash
+		RedisModule_HashSet(destinationKey, REDISMODULE_HASH_NONE, key, value, NULL);
+		fCount++;
+		vCount++;
+	}
+	
+	while (fCount++ < fieldListLen) {
+		ListLPopRPush(fieldListKey);
+	}
+	
+	while (vCount++ < valueListLen) {
+		ListLPopRPush(valueListKey);
+	}
+	
+	//Get hash length
+	RedisModuleCallReply *hlenReply = RedisModule_Call(ctx, "HLEN", "s", argv[1]);
+	if (hlenReply == NULL) {
+		return RedisModule_ReplyWithError(ctx, "Failed to call HLEN");
+	} else if (RedisModule_CallReplyType(hlenReply) == REDISMODULE_REPLY_ERROR) {
+		RedisModule_ReplyWithCallReply(ctx, hlenReply);
+		return REDISMODULE_ERR;
+	}
+	
+	RedisModule_ReplyWithLongLong(ctx, RedisModule_CallReplyInteger(hlenReply));
+	
+	RedisModule_ReplicateVerbatim(ctx);
+	
+	return REDISMODULE_OK;
+}
+
+int RedisModule_OnLoad(RedisModuleCtx *ctx, RedisModuleString **argv, int argc) {
+	if (RedisModule_Init(ctx, "mymodule", 1, REDISMODULE_APIVER_1) == REDISMODULE_ERR) {
+		return REDISMODULE_ERR;
+	}
+
+	if (RedisModule_CreateCommand(ctx, "mymodule.zip", MyModule_Zip, "write deny-oom no-cluster", 
+		1, 1, 1) == REDISMODULE_ERR) {
+		return REDISMODULE_ERR;
+	}
+
+	return REDISMODULE_OK;
+}
+RedisModule
+
+-RedisModule_OnLoad()는 레디스에 모듈이 로드됐을 때 불린다. 모든 레디스 모듈에서 엔트리 포인트 역할로 구현해야 한다.
+
+-보통 RedisModule_Init()에서 모듈을 초기화하고 모듈 이름, 버전, API 버전을 지정한다.
+
+-레디스 모듈은 레디스 서버 버전과 따로 가지만 API 버전에는 호환돼야 한다. 즉, 레디스 서버 버전이 달라도 어떤 API 버전을 사용하는지 서버가 안다면 모듈을 재컴파일할 필요는 없다. 현재 레디스 모듈 API 버전은 1(REDISMODULE_APIVER_1)이다.
+
+-다음으로 RedisModule_CreateCommand()에서 모듈의 커맨드를 만들어야 한다. 커맨드 이름, 커맨드 핸들러로의 포인터, 커맨드 동작을 나타내는 플래그 스트링을 전달한다.
+	-예제 커맨드의 커맨드 핸들러는 MyModule_Zip()이다.
+	-커맨드는 레디스 데이터셋을 변경하고 새로운 메모리 공간을 요청해 OOM 을 발생시킬 수 있다. 이건 레디스 클러스터를 지원하지 않는다.
+	-플래그의 전체 목록은 API 레퍼런스에서 확인할 수 있다.
+	-마지막 세개의 파라미터는 첫번째 키 인덱스, 마지막 키 인덱스, 커맨드의 키 스텝이다. 이 커맨드는 오직 하나의 키(destination hash)를 가지므로 (1,1,1)을 전달한다. 만약 MSET(MSET key value [key value]... 같은 것을 만들거라면 (1,-1,1)을 지정해야 한다. MSET 은 무한개의 키를 받으므로 last key index=-1 이 이를 뜻한다.
+
+-RedisModule_OnLoad 의 리턴값은 오류가 없다면 REDISMODULE_OK 여야 한다.
+
+-커맨드 핸들러 MyModule_Zip()은 세 개의 인자로 모듈 컨텍스트, 커맨드 인자 벡터, 커맨드 인자의 개수를 받는다.
+	-거의 모든 레디스 API 가 모듈 컨텍스트(module context)를 첫번째 인자로 받는다. 이 컨텍스트는 모듈 자체에 대한 레퍼런스를 받아올 때 쓰인다. 이 컨텍스트는 다른 모듈 API 로 전달될 수 있다.
+	-아규먼트 벡터는 명령을 실행하는 클라이언트가 전달하는 파라미터다.
+
+-함수 안에서는 먼저 커맨드 아규먼트의 수가 맞나 확인한다. 커맨드가 커맨드 자신을 포함해 파라미터 3개(destination_hash, field_list, value_list)를 받도록 돼 있으니 커맨드 인자 수는 총 4개여야 한다. 이어서 레디스가 리소스와 메모리를 자동으로 관리하도록 RedisModule_AutoMemory(ctx)를 부른다.
+
+-다음으로 레디스 키에 접근한다. 여기선 두 개의 리스트다. 레디스는 레디스 모듈이 레디스 데이터 공간에 접근할 수 있도록 두 세트의 API 를 제공한다.
+	-로우 레벨(low-level) API 는 굉장히 빠르게 레디스 키에 접근하고 데이터를 조작할 수 있다.
+	-하이 레벨(high-level) API 는 루아처럼 모듈 코드가 레디스 커맨드를 불러서 데이터를 조작할 수 있다.
+
+-예제에선 로우레벨 api 인 RedisModule_OpenKey()로 두 입력 리스트와 출력 해시를 열었다. 이 api 는 RedisModuleKey 를 가리키는 포인터를 리턴한다. 이 포인터는 레디스 키의 핸들러다.
+
+-다음으로 키 타입을 RedisModule_KeyType()으로 키 타입을 검사해서 입력들이 리스트거나 비어있는지 확인한다.
+
+-다음으로 두 리스트를 루프하면서 값들을 해시에 할당한다. 헬퍼 함수로 ListLPopRPush()를 만들어 리스트에서 원소들을 읽어온다. 이 함수는 원소를 왼쪽끝에서 뽑아내 리스트의 오른쪽 끝에 다시 넣고 원소의 값을 콜러에 리턴한다.
+
+-RedisModule_ValueLength()를 이용해 각 리스트의 길이를 가져오고 RedisModule_HashSet()으로 출력 해시에 값을 설정한다.
+
+-어느 한쪽 리스트에서 모든 값을 읽으면 반복이 멈추지만 원소가 남은 리스트의 순서를 보존하기 위해 계속해 값을 팝-푸시 해야한다.
+
+-새 명령이 새로 만든 해시의 길이를 리턴해야 하므로 RedisModule_Call()로 레디스 명령인 HLEN 을 실행한다. 이 api 는 레디스 커맨드를 실행해서 결과를 RedisModuleCallReply 포인터로 리턴한다. RedisModule_CallReplyInteger()는 결과값을 정수로 리턴하며 이걸 RedisModule_ReplyWithLongLong()으로 전달하고 새 명령의 콜러로 리턴한다.
+
+-RedisModule_Call()은 가변 파라미터를 받는다.
+	-첫번째 파라미터는 모듈 컨텍스트
+	-두번째 파라미터는 커맨드 이름을 나타내는 널종료 C 스트링이다.
+	-세번째 파라미터는 커맨드 인자에 대한 형식 지정자다. 인자들을 C 문자열이나, argv 파라미터로 받은 RedisModuleString 등으로 지정할 수 있기 때문이다.
+		-예제의 HLEN 은 argv 에서 RedisModuleString 으로 받아왔다.
+	-나머지는 명령의 인자들이다.
+-형식 지정자는 다음과 같다.
+	c --: Null 종료 C 문자열 포인터
+	b --: C 버퍼로 C 스트링 포인터와 size_t 길이가 필요
+	s --: RedisModuleString. argv 로 받거나 다른 레디스 모듈 API 가 리턴하는 오브젝트.
+	l --: Long integer
+	v --: RedisModuleString 객체의 배열
+	! --: 슬레이브들과 AOF 에 명령을 복제하도록 한다. 아규먼트 파싱에선 제외된다.
+
+-RedisModule_ReplicateVerbatim(ctx)는 명령의 verbatim(말[글자] 그대로(의), (=word for word))이 레디스 레플리카들로 전파된다는 것을 나타낸다.
+ex) MYMODULE.ZIP myhash field values 를 레디스 마스터에 실행하면 슬레이브들도 이걸 그대로 받는다.
+
+-RedisModule_OnLoad()는 아규먼트 벡터와 아규먼트 개수를 받는다. 이 아규먼트들은 모듈을 로딩할 때 지정될 수 있다.
+ex) MODULE LOAD mymodule arg1 arg2 arg3
+
+-모듈이 서로 다른 파라미터에 따라 다르게 동작하게 만들려고 할 때 유용하다.
+
+-전체 모듈 API 목록은 다음에서 확인할 수 있다.
+https://redis.io/topics/modules-api-ref
+https://redis.io/topics/modules-intro
+https://redislabs.com/blog/writing-redis-modules/
+
+-레디스 모듈 개발자를 위해 유틸리티 함수들과 매크로들을 제공하는 라이브러리로 RedisModuleSDK 가 있다.
+https://github.com/RedisLabs/RedisModulesSDK
+
+<Chapter 12 The Redis Ecosystem>
+
+@ Redisson 클라이언트
+
+-확장 기능을 제공하는 레디스 자바 클라이언트다. 자바 NIO 의 Netty 프레임워크에 기반한다.
+
+-DB 드라이버 레이어로 레디스 클라이언트를 확장하는데 그치지 않고 추가적인 기능들도 제공한다. 네이티브 레디스 자료형인 hash,list,set,string,Geo,HyperLogLog 등이 자바의 오브젝트인 List,Set,Object Bucket,Geospatial Bucket,HyperLogLog 등으로 캡슐화된다.
+
+-추가적으로 레디슨은 분산 데이터 타입인 Multimap, LocalCachedMap, SortedSet 을 지원하며 Distributed lock, MultiLock, ReadWriteLock, FairLock, RedLock, Semaphore, CountDownLatch 등도 구현돼 있다. 따라서 레디스를 사용한 분산 시스템에서 사용하기 좋다.
+
+-레디슨 라이브러리에 포함된 분산환경 툴로 분산 서비스인 Remote Service, Executor Service, Scheduler Service 등이 있다.
+
+-레디슨은 인메모리 데이터 그리드로 간주할 수도 있다. 레디슨 노드는 독립적인 태스크 프로세서 노드로써 시스템 서비스를 실행하고 레디슨 클러스터에 자동으로 조인할 수 있다.
+
+-레디슨은 레디스 유저들의 관심사를 분리시키는 것이 주 목적이다. 개발자는 데이터 모델링과 어플리케이션 로직에 집중할 수 있다. 또한 다른 Redis commands mapping table 을 활용하면 레디스 클라이언트에서 레디슨으로 데이터를 마이그레이션하는 것도 간단하다.
+
+https://github.com/redisson/redisson/
+
+@ Twemproxy
+
+-nutcracker 로도 알려져있다. Twitter 가 개발한 빠른 경량 레디스 프록시다. 이 프로젝트의 목표는 백엔드 레디스 서버로의 클라이언트 커넥션을 줄이기 위해 프록시와 데이터 샤딩 솔루션을 제공하는 것이다.
+
+-Twemproxy 는 자동으로 데이터를 설정된 백엔드 레디스 인스턴스에 나눈다. 여러가지 해싱 모드를 지원하며 적절한 해싱 기능을 이용하면 신뢰성 있는 레디스 샤드를 유지할 수 있다.
+
+-또한 장애 상태의 백엔드를 비활성화시키고 나중에 다시 실행하도록 할 수 있다.
+
+-Twemproxy 를 쓴다고 단일 실패점 문제가 생기진 않으며 이를 방지하기 위해 Twemproxy 인스턴스를 같은 백엔드 레디스 서버들에 실행할 수 있다.
+
+-Twemproxy 의 한계로 레디스의 모든 명령을 지원하지 않는다(ex: PUB/SUB) 또한 벡앤드 레디스 노드들을 추가하거나 제거하는 것이 불편하다. Twemproxy 재시작 전엔 설정이 적용되지 않으며, 해싱이 작동하고 있어도 노드를 추가하거나 제거했을 때 자동으로 리밸런싱되지 않는다.
+
+https://github.com/twitter/twemproxy
+
+
+@ Codis: 프록시 기반 고성능 레디스 클러스터 솔루션
+
+-Twemproxy 가 프록시 기반 샤딩 솔루션이지만, 횡 확장성(horizontal scalability)의 한계와 관리 대시보드가 없다는 단점을 해결하기 위해 CodisLabs 가 제공하는 레디스 데이터 샤딩 프록시로 Codis 가 있다.
+
+-고성능 고가용성을 보장하며 사용성도 Twemproxy 보다 훨씬 좋고 Twemproxy 와 완벽히 호환된다.
+
+-Redis 와 Twemproxy 로부터의 마이그레이션용 툴로 redis-port 가 제공된다.
+
+-코디스 서버는 레디스 3.2.8 브랜치에 기반한 특별한 레디스 인스턴스다. 슬롯 관련 명령과 데이터 마이그레이션을 위한 추가적인 자료구조와 명령들을 정의해뒀다.
+
+-codis-group 은 부분적인 데이터셋으로 함께 동작하는 codis-server 들이다. Codis Cluster 에서 데이터셋은 CRC32 알고리즘에 따라 1024개의 슬롯으로 분산된다.
+
+-codis-group 컨셉은, 각 그룹이 하나의 마스터와 최소 하나의 슬레이브를 가진다. 레디스 센티넬이 코디스 서버들의 장애복구를 관리한다.
+
+-codis-proxy 는 메인 프록시 서버로 클라이언트 연결에 대한 레디스 프로토콜을 구현한다. 여러 개의 코디스 프록시가 같은 프로덕트 클러스터에 디플로이될 수 있다. 이 프록시들의 상태는 동기화된다.
+
+-codis-dashboard 는 codis-server 을 관리하고 codis-group 을 추가하거나 삭제할 수 있는 관리도구다.
+
+-jodis-client 는 Zookeeper 를 감시하면서 실시간으로 사용가능한 프록시를 찾아 명령을 라운드-로빈 방식으로 보낸다.
+
+https://github.com/CodisLabs/codis
+
+-지금까지의 확장들을 비교하면 다음과 같다.
+	-클러스터 재시작 없이 리샤딩
+		-Codis: 가능
+		-Twemproxy: 불가능
+		-Redis Cluster: 가능
+	-파이프라인
+		-Codis: 가능
+		-Twemproxy: 가능
+		-Redis Cluster: 불가능
+	-멀티 키 오퍼레이션에 대한 해시 태그
+		-Codis: 가능
+		-Twemproxy: 가능
+		-Redis Cluster: 가능
+	-리샤딩 도중 멀티 키 오퍼레이션
+		-Codis: 가능
+		-Twemproxy: 불가능
+		-Redis Cluster: 불가능
+	-레디스 클라이언트 지원
+		-Codis: 모든 클라이언트
+		-Twemproxy: 모든 클라이언트
+		-Redis Cluster: 클러스터 프로토콜을 지원해야 함
+
+@ CacheCloud 레디스 관리 시스템
+
+-많은 숫자의 레디스 인스턴스를 디플로이하고 관리하는 것은 힘들다. 이 때 Sohu(NASDAQ:SOHU) TV 에서 개발한 CacheCloud 를 사용할 수 있다.
+
+-캐시클라우드는 레디스 중앙관리 플랫폼으로 레디스 서비스 프로비저닝, 퍼포먼스 모니터링, 트러블슈팅을 담당한다. 레디스 스탠드얼론, 레디스 센티넬, 레디스 클러스터 등 다양한 종류의 레디스 아키텍처를 지원한다.
+
+-캐시클라우드가 지원하는 기능은 다음과 같다.
+	-서비스 프로비저닝: 사용자가 레디스를 어플리케이션에 쉽게 적용할 수 있게 해준다. 개별 인스턴스, 센티넬 HA, 레디스 클러스터 모두를 지원하며 접근이 허용되면 자동으로 디플로이할 수 있다.
+	-퍼포먼스 모니터링: 관리자가 캐시클라우드가 관리하는 레디스 인스턴스들의 중요한 성능 지표를 대시보드 하나에서 쉽게 관측할 수 있다.
+	-이슈 경고: 캐시클라우드가 관리하는 레디스 인스턴스에서 어떤 이슈가 발생하면 사용자에게 알린다.
+	-설정 / 관리자 오퍼레이션 관리: 거의 모든 관리자 오퍼레이션과 설정 변경을 캐시클라우드에서 가능하기 때문에 터미널보다 편하고 안전하다
+	-클라이언트 접근 관리: 레디스 클라이언트의 지표를 수집할 수 있는 자바 클라이언트를 제공하므로 이걸 바탕으로 문제 해결을 쉽게 할 수 있다.
+
+https://github.com/sohutv/cachecloud
+
+
+@ Pika - 레디스 호환 NoSQL 데이터베이스
+
+-레디스 인스턴스의 데이터셋 크기가 너무 크면 레플리케이션과 퍼시스턴스가 문제가 될 수 있다. 퍼시스턴스 파일로부터의 복구가 느려지며, 레디스의 데이터셋 크기가 커질 수록 퍼시스턴스가 시작될 때 포크 시간도 길어진다. 무엇보다도 슬레이브가 여러 개라면 전체 동기화가 큰 부담이 된다. 램은 SSD 나 하드보다 훨씬 비싸다.
+
+-Qihoo 360이 개발한 Pika 는 대규모(large-scale), 고성능(high-performance), 레디스 호환 스토리지 시스템이다. 피카는 데이터를 메모리 대신 디스크에 저장하며 멀티스레드 구조이기 때문에 성능이 빠르다. 다중 데이터 구조를 지원하며 레디스 프로토콜을 완전히 지원한다. 레디스에서 피카로 옮겨갈 때 사용자는 클라이언트 사이드 코드를 바꿀 필요가 없다.
+
+-피카에는 네 개의 주요 구성요소가 있다.
+	-Pink: 네트워크 프로그래밍 라이브러리로 POSIX 스레드(pthread)에 대한 래퍼다. 프로토 버퍼와 레디스 프로토콜을 지원하며 이걸 이용해 고성능 서버를 만들 수 잇다.
+	-Nemo: 피카의 저장소 엔진으로 Rocksdb 에 기반한다. 레디스 데이터 타입인 List,Hash,Set,Zset 등을 지원한다.
+	-Binlog: 인덱스와 오프셋 체크포인트들의 시퀀스 로그다. 마스터와 슬레이브 사이의 동기화를 이걸로 한다.
+	-Working thread: 여러 개의 스레드가 읽기, 쓰기를 동시에 하며 Nemo 엔진이 스레드 안전성을 보장해준다.
+
+https://github.com/Qihoo360/pika
+
+
+<Appendix Windows Environment Setup>
+
+-윈도우즈에서 레디스를 사용한다면 VirtualBox 에 우분투를 설치해서 사용하는게 좋지만, 꼭 윈도우를 쓰겠다면 다음과 같이 한다.
+	1) 윈10에 Ubuntu 서브시스템을 설치한다.
+	https://docs.microsoft.com/en-us/windows/wsl/about
+	2) Cygwin 과 관련 패키지를 설치한다.
+	https://cygwin.com/setup-x86-x86_64.exe
+	C:\tools\cygwin 에 설치하고 Base 와 Devel 카테고리를 설정해 Make, Cmake, bash 를 설치한다.
+	3) 레디스를 컴파일해 설치한다.
+	4) C 프로그래밍 IDE CLion 을 여기선 썼다.
+	5) 이 책의 echodemo.tar.gz 를 실행한다.
+	6) IDE 를 열어 프로젝트를 임포트한다.
